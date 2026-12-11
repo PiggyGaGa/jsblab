@@ -1,0 +1,70 @@
+# 目录结构与文件放置规则
+
+当前已建立同仓双包目录骨架与 uv workspace。两个成员已配置 uv_build、增加最小 __init__.py 并成功完成可编辑构建/安装；其他职责目录仍只有说明文档，**尚无动力学或训练功能**。导入检查由用户运行，模型和测试脚本按实现阶段增加。
+
+```text
+jsblab/
+├── AGENTS.md                         协作约束
+├── README.md                         项目入口
+├── pyproject.toml                    虚拟 uv workspace 根
+├── uv.lock                           共享解析结果，纳入版本控制
+├── .python-version                   开发解释器选择
+├── .venv/                            uv 同步时创建，不提交
+├── requirements/                     需求、决策、架构、测试计划与变更记录
+├── docs/                             使用与开发说明；当前为目录指南
+├── thirdparty/                       用户准备的上游源码参考，不是 workspace 成员
+├── packages/
+│   ├── jsbsim_torch/                 独立批量仿真后端
+│   │   ├── README.md
+│   │   ├── pyproject.toml            后端依赖与 uv_build 配置
+│   │   ├── src/jsbsim_torch/
+│   │   │   ├── __init__.py           最小包入口，仅含说明
+│   │   │   ├── math/                 单位、坐标与批量数学工具连接
+│   │   │   ├── models/               模型描述、导入、校验
+│   │   │   ├── dynamics/             物理子模型与刚体方程
+│   │   │   ├── sim/                  批量状态、积分、步进、局部重置
+│   │   │   └── assets/               可随后端分发的最小参考模型与来源说明
+│   │   ├── tests/                    后端行为验证；用户运行
+│   │   └── tools/                    离线参考数据、配平连接和性能工具
+│   └── jsblab/                       任务环境与训练集成
+│       ├── README.md
+│       ├── pyproject.toml            训练成员元数据与本地后端引用
+│       ├── src/jsblab/
+│       │   ├── __init__.py           最小包入口，仅含说明
+│       │   ├── entity/               后端组件与状态视图
+│       │   ├── scene/                飞行器与任务传感器组合
+│       │   ├── sensor/               策略侧测量、噪声和采样历史
+│       │   ├── managers/             MDP term 聚合与生命周期
+│       │   ├── envs/                 控制周期与回合编排、通用 MDP 项
+│       │   ├── tasks/                任务注册、配置工厂与任务专属项
+│       │   ├── rl/                   rsl-rl 薄适配
+│       │   ├── asset_zoo/            后端机型引用、任务初态与可选显示资产
+│       │   ├── scripts/              训练、评估、回放和导出入口
+│       │   └── utils/                少量非领域辅助
+│       └── tests/                    环境与 rsl-rl 适配验证；用户运行
+└── tests/integration/                跨包边界及完整训练流程验证；用户运行
+```
+
+每个已建立的职责目录使用 README 保存边界及需求—测试映射，使目录可由 Git 跟踪；不额外放置 `.gitkeep`。细分目录在有真实文件时再创建，例如 dynamics 下的气动/推进模块、envs 下的 mdp、tasks 下的具体机型。上图省略职责目录中的 README。
+
+## 放置规则
+
+| 内容 | 位置与规则 |
+| --- | --- |
+| 需求与设计决策 | requirements 是唯一需求入口；docs 解释使用和目录，不复制需求正文。 |
+| 第三方源码参考 | thirdparty/jsbsim 与 thirdparty/jsbgym；来源和 checkout 与正式基线的区别见 thirdparty/README.md。只作参考，不通过私有路径导入，不改动用户 checkout。 |
+| 物理计算与数据 | jsbsim_torch 的 math/models/dynamics/sim；不得依赖上层环境、奖励或训练器。 |
+| 物理模型资产 | 后端 assets 保存最小模型、参数及来源；models 保存加载/校验逻辑。训练侧引用模型，不复制同一套物理参数。 |
+| 任务与算法配置 | 任务工厂在 tasks；训练预设跟随任务组织，由 rl/scripts 消费，不放入后端模型。 |
+| 通用与专属 MDP | 跨任务复用项在 envs，特定任务项在 tasks；managers 只管理计算与生命周期。 |
+| 实验入口与开发工具 | 面向使用者的 train/evaluate/play/export 放 jsblab.scripts；离线物理参考/性能工具放后端 tools。不建立重复入口。 |
+| 测试 | 后端 tests 对应物理/批量/独立性；训练包 tests 对应 MDP 与 wrapper；根 tests/integration 对应跨包工作流。用例编号统一在 requirements/test.md。 |
+| 生成数据 | 未来运行输出放明确指定的运行目录，不放 src/assets 或源码测试目录。日志/检查点/大型参考结果不默认提交；实际产生前再设置输出和忽略规则。 |
+
+## uv 管理与后续打包
+
+两个成员各自使用 pyproject.toml 中的 uv_build 构建声明，采用 src 布局；未来后端物理资产须随包分发，不能依赖仓库根目录或相邻检出的绝对路径。根是虚拟 workspace，不是第三个发行包，jsblab 通过 uv workspace source 引用后端。统一使用根 .venv 和 uv.lock，不引入 Git submodule 或第二套环境管理流程。详见 [environment.md](environment.md)。
+
+环境说明提供元数据同步入口；尚不提供训练或测试运行命令，因为相应功能未实现。用户运行测试的规则保持不变。
+
+关联：SCP-014/015、ARC-009/011、BKE-001/007；人工审阅 TST-209，未来行为测试 TST-101～109。本次记录 CHG-006。

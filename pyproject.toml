@@ -1,0 +1,3 @@
+# Virtual workspace root: not a third distribution package.
+[tool.uv.workspace]
+members = ["packages/jsbsim_torch", "packages/jsblab"]
