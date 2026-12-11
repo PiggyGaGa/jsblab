@@ -73,4 +73,6 @@ JSBSim 的模型组成以其 [XML schema](https://github.com/JSBSim-Team/jsbsim/
 
 ## 协作与实现约束
 
+开发分支为 `develop`，后续在该分支或由其派生的功能分支开发，不直接在 `main` 开发；分支名不使用 `codex/` 前缀。所有 commit 的标题和正文使用英语。
+
 优先复用成熟功能，保持依赖精简，优先稳定公共接口及兼容版本范围。测试前先通知用户并提供脚本与命令，由用户运行；助手不得自行运行测试。每次变更关联需求与测试用例，状态及证据见[变更记录](requirements/changes.md)和[测试计划](requirements/test.md)。不明确的设计可参考 mjlab。完整规则见 [AGENTS.md](AGENTS.md) 及 SCP-008～012。

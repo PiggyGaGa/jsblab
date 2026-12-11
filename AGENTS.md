@@ -36,6 +36,8 @@ uv run ruff check --fix
 
 Commit messages must be written in English, including both the subject and body. This applies to all future commits in this repository. See SCP-018 and TST-216.
 
+Development must take place on `develop` or a feature branch based on it, not directly on `main`. Branch names must not use the `codex/` prefix. Check the active branch before editing or committing. See SCP-019 and TST-217.
+
 首批机型/任务以用户提供的 thirdparty/jsbgym（sryu1/jsbgym 0.4.3）为语义参考：C172/c172p、HeadingControlTask 与 TurnHeadingControlTask、STANDARD、11 维观测和三舵面动作。不得误用原版 17 维观测；不安装/导入 JSBGym 或因此引入 Gymnasium。thirdparty/jsbsim 当前为开发 HEAD，正式物理基线仍从现有 v1.3.3 tag 读取，不私自切换用户 checkout。见 requirements/12-first-aircraft-and-tasks.md、DEC-019/020、TST-214/215。
 
 当前落实需求、架构、版本基线和 uv 环境配置，尚未获得开始功能代码的指令。需求文档入口为 `requirements/README.md`；SCP-008～017 定义以上约束，VAL-009 与对应 TST 审阅项记录执行依据。

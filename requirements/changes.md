@@ -125,3 +125,12 @@
 - 提交标题：Initialize uv workspace and define JSBSim training requirements。
 - 提交审阅：通过只读 Git 差异、暂存清单及历史查看确认范围和英文信息；提交结果以 Git 历史为准，不将提交成功等同于功能或数值验收通过。
 - 测试状态：按用户要求不运行测试、导入检查、类型检查、仿真、基准或训练，不新增可执行测试。
+
+## CHG-013：建立 develop 分支并明确开发分支约定
+
+- 用户指令：创建开发分支，后续不直接在 main 开发；随后明确分支名称不加 codex。
+- 操作：确认 main 工作区干净且位于 66fffbd，创建并切换 develop，不创建 codex/develop、不更改 main 指向。
+- 规则：在 AGENTS.md 和 README 记录 develop 或其派生功能分支开发、禁止直接在 main 开发，分支名不使用 codex/ 前缀；提交继续遵循英语标题/正文要求。
+- 关联需求：SCP-019、SCP-011/018；关联审阅 TST-217/216。
+- 提交：在 develop 保存本次协作规则和需求/验证追踪更新，英文标题为 Establish develop branch workflow。最终结果以 Git 历史和分支状态为准。
+- 范围与状态：仅分支操作和规则文档变更，不修改功能代码，不推送远程，不运行测试、导入检查、仿真或训练。
