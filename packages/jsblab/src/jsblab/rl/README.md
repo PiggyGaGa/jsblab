@@ -1,5 +1,10 @@
-# rl
+# rsl-rl adapter
 
-rsl-rl VecEnv 薄适配、观测组与结束信息转换及必要配置连接。复用现成 runner、算法、网络和存储，不另写 PPO。
+`RslRlVecEnvWrapper` converts named observation groups to a TensorDict and maps
+native termination and truncation to rsl-rl completion and timeout fields. The
+adapter exposes the native episode length buffer to the runner.
 
-关联 SCP-013、RL-001～012、ARC-006/011；人工审阅 TST-209，未来 TST-103/105/106。
+Set the rsl-rl algorithm class to `jsblab.rl:FinalObservationPPO` to bootstrap
+truncations using the value of the final observation.
+
+See the [environment contract](../../../../../requirements/22-jsblab-environment.md).

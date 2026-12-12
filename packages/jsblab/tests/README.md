@@ -1,5 +1,6 @@
-# 环境与适配测试
+# Environment and VecEnv tests
 
-未来验证动作/观测/奖励、终止及自动重置、历史缓存和 rsl-rl wrapper。算法端到端运行与跨包边界在根目录 tests/integration 组织，避免重复用例。
-
-目前无测试脚本。关联 VAL-003/005/006、ARC-011；人工审阅 TST-209，未来 TST-103/105/106。提供脚本和命令后由用户运行。
+`test_env.py` uses a three-row synthetic point-force model to exercise the
+environment, action mapping, reset events, observation histories and noise,
+and rsl-rl rollout storage on CPU.
+Run it using the [generic milestone verification command](../../../requirements/23-generic-milestone.md#user-run-verification).

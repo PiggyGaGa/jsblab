@@ -1,0 +1,19 @@
+{
+  "model": "generic zero-wrench local six-DOF, no aircraft/aerodynamics/propulsion",
+  "integration": "RK4, dt=1/60, decimation=1, eager, no autograd",
+  "device": "cuda:0",
+  "dtype": "float32",
+  "torch": "2.14.1+cu130",
+  "python": "3.10.12",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "hardware": "NVIDIA GeForce RTX 3060",
+  "num_envs": 256,
+  "physics_steps": 200,
+  "warmup": 20,
+  "elapsed_seconds": 1.4616934079967905,
+  "env_physics_steps_per_second": 35027.86543326357,
+  "half_batch_reset_seconds": 0.010385586007032543,
+  "peak_allocated_bytes": 8715264,
+  "faulted_envs": 0,
+  "validation": "Timing only; no JSBSim speedup or flight-model accuracy claim"
+}

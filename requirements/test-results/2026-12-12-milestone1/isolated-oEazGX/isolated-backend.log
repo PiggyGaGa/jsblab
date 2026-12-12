@@ -1,0 +1,10 @@
+/home/liana/.cache/uv/archive-v0/FeiOURy9QB1dyMrt/lib/python3.10/site-packages/torch/_subclasses/functional_tensor.py:368: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:84.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+Python 3.10.12 | Torch 2.14.1+cu130 | jsbsim-torch 1.3.3 | device cpu
+Interpreter prefix /home/liana/.cache/uv/builds-v0/.tmpcmcod8 | backend import /home/liana/.cache/uv/archive-v0/FeiOURy9QB1dyMrt/lib/python3.10/site-packages/jsbsim_torch/__init__.py
+test_standalone_model_load_advance_and_partial_reset (__main__.BackendIsolationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.471s
+
+OK

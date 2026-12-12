@@ -13,7 +13,7 @@ Implementation progress and verification evidence are maintained separately in [
 | Package | Responsibility |
 | --- | --- |
 | [jsbsim_torch](packages/jsbsim_torch/README.md) | Standalone units/frames/tables, physical components, model construction, batched simulation and offline validation. |
-| [jsblab](packages/jsblab/README.md) | Scene/entity interfaces, task composition and rsl-rl adaptation around backend public contracts. |
+| [jsblab](packages/jsblab/README.md) | Batched task environments, task managers, and rsl-rl adaptation around backend public contracts. |
 
 Dependency direction is `jsblab → jsbsim_torch → PyTorch`; the training side additionally uses rsl-rl. The backend must not depend on tasks, rewards, a training framework, rendering, or one native JSBSim instance per environment. Reassess a separate backend repository only after stable interfaces and independent acceptance justify it.
 
@@ -29,7 +29,7 @@ uv sync --locked --all-packages
 
 Programs use `uv run --locked --package <member> <entry>`. Backend core dependency is Torch; training dependencies belong to jsblab. Installation compatibility ranges and recorded experiment versions have different purposes. See [environment conventions](docs/environment.md).
 
-Verification that executes project logic belongs to the user unless explicitly authorized otherwise. Existing commands and resource estimates are documented in [backend tests](packages/jsbsim_torch/tests/README.md). Planned cases without scripts must not be presented as executable commands.
+Verification that executes project logic belongs to the user unless explicitly authorized otherwise. Commands and resource estimates are documented in the [backend test guide](packages/jsbsim_torch/tests/README.md) and the [environment test guide](packages/jsblab/tests/README.md).
 
 ## Architecture and contracts
 

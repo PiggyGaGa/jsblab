@@ -13,7 +13,7 @@
 | SCP-001 | P0 | 飞行状态推进和训练采样热路径应基于 PyTorch 批量张量运算。 | 热路径剖析，确认没有逐环境 JSBSim 实例调用。 |
 | SCP-002 | P0 | 应保留原生 JSBSim 作为离线数值对照，明确参考版本、配置和差异。 | 对照报告可由固定输入重建。 |
 | SCP-003 | P0 | 动力学、运行时、任务及算法适配应分层解耦。 | 更换奖励或训练器不改变底层力与力矩模型。 |
-| SCP-004 | P0 | 应支持至少一种机型、一个闭环任务及 rsl-rl PPO 的完整训练和评估流程。 | 通过 VAL-001～VAL-007 的相关阶段门槛；具体机型见 DEC-001。 |
+| SCP-004 | P0 | Demonstrate an aircraft with one closed-loop task and an rsl-rl PPO training, evaluation, and inference workflow. | The C172P demonstration is Milestone 2 under DEC-028. Acceptance follows the applicable VAL-001–007 criteria. |
 | SCP-005 | P1 | 应通过模型和任务扩展覆盖固定翼与多旋翼，并为 VTOL/复合构型保留扩展契约。 | 增加另一类机型时复用运行时和训练流程。 |
 | SCP-006 | P0 | 所有对外能力应声明实现状态、适用包线和已知限制。 | README、兼容清单与验证证据一致。 |
 | SCP-007 | P0 | 模型、配置、第三方代码及参考数据应记录来源和许可证。 | 所用资产可追溯，发布前完成许可证核查。 |
@@ -30,6 +30,7 @@
 | SCP-018 | P0 | 本仓库所有后续 Git commit 的标题和正文必须使用英语。 | TST-216 人工审阅提交信息，提交结果以 Git 历史为证据，不运行测试脚本。 |
 | SCP-019 | P0 | 创建并使用 develop 开发分支，后续在 develop 或其派生功能分支开发，不直接在 main 开发；分支名称不使用 codex/ 前缀，编辑/提交前确认当前分支。 | TST-217 通过 Git 状态、分支指向及协作规则人工审阅；不运行测试脚本。 |
 | SCP-020 | P0 | 先实现 jsbsim_torch 通用功能，暂不实现特定机型；面向最终覆盖各类飞机强化学习任务，不以单机型约束物理模块、接口或开发顺序。 | TST-219 人工审阅、TST-301～309 模块验证；后续跨构型验收单独补充。 |
+| SCP-021 | P0 | Deliver the necessary generic `jsbsim_torch` and `jsblab` modules as Milestone 1. Use C172P to demonstrate training and inference as Milestone 2. | DEC-028 and TST-229 define and review the two milestone boundaries. [Milestone contract](23-generic-milestone.md). |
 
 SCP-008～020 为用户已声明或认可的约束。用户已授权通用实现并回传 51 项模块通过输出（CHG-016），契约/边界见 [13-generic-backend.md](13-generic-backend.md)。状态见 [test.md](test.md)，约束审阅对应 VAL-009，隔离独立性对应 VAL-010，均不因模块通过而自动完成。
 

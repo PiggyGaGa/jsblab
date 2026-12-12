@@ -1,1 +1,1 @@
-"""UAV task environments and rsl-rl integration; functionality is not yet implemented."""
+"""Batched flight task environments and rsl-rl integration."""

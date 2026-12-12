@@ -147,3 +147,13 @@ DEC-015/016 已确认同仓双包和训练优先原则；DEC-003 的具体兼容
 ## 后续决策记录约定
 
 后续每项决策记录：编号、确认日期、结论、理由、替代方案、受影响需求与验收、用户确认来源。DEC-001/002 已落实参考机型/任务，其他具体技术选型按状态继续细化；用户已确认的约束无需重复请求批准，任务源码迁移细节及其验收另行审阅。
+
+### DEC-028 — Generic foundation followed by C172 training and inference
+
+- Confirmed by the user. Milestone 1 delivers the necessary reusable modules
+  in both packages. Milestone 2 uses C172P for the training and inference
+  demonstration.
+- Milestone 1 uses synthetic models and declared backend evidence for
+  acceptance. Milestone 2 follows the C172P and JSBGym reference contracts.
+- Traceability includes SCP-021, VAL-001–007/009–011, CHG-041, and TST-229.
+  [Milestone contract](23-generic-milestone.md).

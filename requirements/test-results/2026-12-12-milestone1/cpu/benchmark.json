@@ -1,0 +1,19 @@
+{
+  "model": "generic zero-wrench local six-DOF, no aircraft/aerodynamics/propulsion",
+  "integration": "RK4, dt=1/60, decimation=1, eager, no autograd",
+  "device": "cpu",
+  "dtype": "float32",
+  "torch": "2.14.1+cu130",
+  "python": "3.10.12",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "hardware": "x86_64",
+  "num_envs": 256,
+  "physics_steps": 200,
+  "warmup": 20,
+  "elapsed_seconds": 0.7118261010036804,
+  "env_physics_steps_per_second": 71927.67998786164,
+  "half_batch_reset_seconds": 0.00019470100232865661,
+  "peak_allocated_bytes": null,
+  "faulted_envs": 0,
+  "validation": "Timing only; no JSBSim speedup or flight-model accuracy claim"
+}

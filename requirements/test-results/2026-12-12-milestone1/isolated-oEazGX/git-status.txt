@@ -1,0 +1,48 @@
+ M .gitignore
+ M README.md
+ M packages/jsblab/README.md
+ M packages/jsblab/pyproject.toml
+ M packages/jsblab/src/jsblab/__init__.py
+ M packages/jsblab/src/jsblab/envs/README.md
+ M packages/jsblab/src/jsblab/managers/README.md
+ M packages/jsblab/src/jsblab/rl/README.md
+ M packages/jsblab/tests/README.md
+ M packages/jsbsim_torch/src/jsbsim_torch/sim/simulation.py
+ M requirements/00-scope.md
+ M requirements/07-validation-and-milestones.md
+ M requirements/08-open-decisions.md
+ M requirements/09-software-architecture.md
+ M requirements/12-first-aircraft-and-tasks.md
+ M requirements/README.md
+ M requirements/changes.md
+ M requirements/implementation-status.md
+ M requirements/test.md
+ M tests/integration/README.md
+ M thirdparty/README.md
+?? packages/jsblab/LICENSE.mjlab
+?? packages/jsblab/src/jsblab/envs/__init__.py
+?? packages/jsblab/src/jsblab/envs/manager_based_rl_env.py
+?? packages/jsblab/src/jsblab/envs/types.py
+?? packages/jsblab/src/jsblab/managers/__init__.py
+?? packages/jsblab/src/jsblab/managers/action_manager.py
+?? packages/jsblab/src/jsblab/managers/event_manager.py
+?? packages/jsblab/src/jsblab/managers/manager_base.py
+?? packages/jsblab/src/jsblab/managers/observation_manager.py
+?? packages/jsblab/src/jsblab/managers/reward_manager.py
+?? packages/jsblab/src/jsblab/managers/termination_manager.py
+?? packages/jsblab/src/jsblab/rl/__init__.py
+?? packages/jsblab/src/jsblab/rl/final_observation_ppo.py
+?? packages/jsblab/src/jsblab/rl/vecenv_wrapper.py
+?? packages/jsblab/src/jsblab/utils/__init__.py
+?? packages/jsblab/src/jsblab/utils/buffers/
+?? packages/jsblab/src/jsblab/utils/noise/
+?? packages/jsblab/tests/test_env.py
+?? requirements/22-jsblab-environment.md
+?? requirements/23-generic-milestone.md
+?? requirements/test-results/2026-12-12-jsblab-env-cpu.log
+?? requirements/test-results/2026-12-12-jsblab-env-discovery-failed.log
+?? requirements/test-results/2026-12-12-milestone1.md
+?? requirements/test-results/2026-12-12-milestone1/
+?? tests/integration/backend_isolation.py
+?? tests/integration/verify_milestone1.sh
+?? thirdparty/outputs/

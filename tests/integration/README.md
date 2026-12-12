@@ -1,5 +1,11 @@
-# 跨包集成验证
+# Cross-package acceptance
 
-未来验证 jsblab 经 jsbsim_torch 公开接口完成环境转移、rsl-rl 训练/评估、恢复和导出。后端独立性测试由后端包 tests 负责，集成环境不能替代其最小依赖验证。
+`verify_milestone1.sh` runs the generic Milestone 1 checks in three groups.
+The CPU group covers the `jsblab` environment, synthetic rsl-rl PPO,
+and CPU backend evidence. The CUDA group covers device-specific backend
+evidence. The isolated group exercises the backend in an independent uv
+environment with the example model and selective reset.
 
-目前无测试脚本。关联 SCP-004/014、RL-001～009、ARC-011；人工审阅 TST-209，未来 TST-103/105/106。不得自动运行，交由用户执行。
+See the [milestone contract](../../requirements/23-generic-milestone.md#user-run-verification)
+for commands, prerequisites, resource estimates, evidence paths, and exit
+conditions. The user runs these checks.

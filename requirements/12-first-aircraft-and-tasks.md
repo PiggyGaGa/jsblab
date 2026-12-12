@@ -1,5 +1,9 @@
 # 后续对照案例：C172 / JSBGym 任务资料
 
+SCP-021 and DEC-028 select C172P for the Milestone 2 training and inference
+demonstration. The technical details below document the earlier case review.
+[Milestone contract](23-generic-milestone.md).
+
 状态：此前按本地 JSBGym 整理的机型/任务参考资料。**最新 SCP-020/DEC-021 已明确先通用功能、暂不实现机型；本文件不再规定当前首发机型、任务或开发顺序。** 下文“首批”均指此前案例约定，保留供后续对照审阅，不将其动作数、观测数、频率、油箱或发动机写入通用后端。此前仅静态阅读，未验证源任务或整机轨迹。
 
 ## 1. 参考来源

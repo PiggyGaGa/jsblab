@@ -1,7 +1,12 @@
-# assets
+# Backend assets
 
-用于独立加载和对照的最小物理模型、参数及来源元数据；目前没有模型资产。未来按需增加机型文件，并记录来源、许可、单位、哈希和适用包线，随包分发所需资源。
+This directory is reserved for generic backend examples and reference
+fixtures, with their source metadata. Aircraft XML and model selection belong
+to the application supplying the asset root. jsblab supplies its aircraft
+catalog through [jsblab.asset_zoo](../../../../jsblab/src/jsblab/asset_zoo/README.md).
 
-不保存训练检查点、大型生成轨迹或显示专属资产，训练侧引用这里的物理模型。
+The backend's `models` layer owns input decoding, validation, and model
+assembly. Its public import interface accepts caller-supplied resources.
 
-关联 SCP-007/014、FDM-008/009、BKE-008、ARC-011；人工审阅 TST-209，未来 TST-102/107/109。
+Traceability includes SCP-007/014, BKE-008/012, FDM-008/009, ARC-011, and
+TST-109/112/230.

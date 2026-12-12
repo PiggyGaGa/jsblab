@@ -169,6 +169,15 @@ class Simulation:
         """Owned snapshot; later stepping/resetting cannot overwrite the caller's data."""
         return self._state.clone()
 
+    def read_initial_state(self, env_ids=None) -> FlightState:
+        """Owned constructor-state rows, in index order, for preparing a reset."""
+        if env_ids is None:
+            return FlightState(self._initial.clone())
+        ids = self.env_indices(env_ids)
+        if ids.numel() == 0:
+            raise ValueError("An initial state selection must contain at least one row")
+        return FlightState(self._initial[ids])
+
     def mass_properties(self) -> MassProperties:
         """Current gross properties; cold owned copy with domain validation."""
         properties, invalid = self._stage_mass(self._state)

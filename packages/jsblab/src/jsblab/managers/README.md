@@ -1,5 +1,10 @@
-# managers
+# Managers
 
-动作、观测、奖励、终止、指令及事件等 term 的聚合与生命周期。优先复用 mjlab 中可独立使用的成熟部分，不复制飞行动力学。
+Observation, reward, and termination managers evaluate named task terms over the
+entire batch. Configure stateless functions or callable classes with optional
+per-environment reset hooks.
 
-关联 ENV-002～009、SCP-008、ARC-005/011；人工审阅 TST-209，未来 TST-103/105。
+Observation terms support fixed delays and flattened history. Enable additive
+noise per observation group with `jsblab.utils.noise`.
+
+See the [environment contract](../../../../../requirements/22-jsblab-environment.md).

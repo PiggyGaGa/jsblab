@@ -53,16 +53,13 @@
 | 学习效果 | 跟踪误差、成功率、约束违反、样本预算和墙钟预算；TBD | DEC-002、DEC-010 |
 | 统计可靠性 | 训练种子数、评估回合数和汇总方式；TBD | DEC-010 |
 
-## 建议阶段
+## Product milestones
 
-| 阶段 | 交付与退出条件 | 前置 |
-| --- | --- | --- |
-| M0 通用范围 | 用户已授权通用实现，固定来源，声明坐标/数值/接口/解析标准；机型不作前置。 | SCP-020 / DEC-021。 |
-| M1 通用批量数学与物理 | L0/L1 通用子集与状态/重置共同设计，用户执行 VAL-001/011；逐项记录覆盖，不先构建逐实例运行架构。 | M0 |
-| M2 后端独立运行与性能 | 完成 CPU/GPU 批量传播、局部重置与随机流验证、VAL-010 独立性及首份性能报告；再接上层任务。 | M1 |
-| M3 模型与任务环境 | 通用基础经验证后接入具体模型，完成原生物理对照，再实现任务及面向 rsl-rl 的契约验证。 | M2 |
-| M4 训练闭环 | PPO 训练、评估、恢复及导出通过 VAL-003/005/006。 | M3 |
-| M5 首版验收 | 首批范围通过 VAL-001～007 及 VAL-009/010，精度、性能、学习效果均满足冻结门槛；测试结果来自用户运行或明确授权的代跑。 | M4 |
-| M6 通用化扩展 | 第二类机型、更多任务/模型及 VAL-008，按增量需求验收。 | M5 |
+| Milestone | Delivery and acceptance |
+| --- | --- |
+| 1. Generic foundation | Deliver the necessary generic modules in `jsbsim_torch` and `jsblab`. Exercise backend isolation, numerical and performance evidence, generic batch task composition, and the rsl-rl interface with synthetic models. |
+| 2. C172 training and inference | Integrate C172P and the first reference task, verify the selected model and task, train and evaluate the policy, and demonstrate checkpoint-based inference and an equivalent policy export. |
 
-阶段只规定依赖与验收，不代表已经承诺的实施日期。任何范围变更需同步检查优先级提升、模型依据和验收门槛。
+See [the milestone contract](23-generic-milestone.md) for the exit criteria and
+traceability. Implementation and results are recorded in the
+[implementation ledger](implementation-status.md).

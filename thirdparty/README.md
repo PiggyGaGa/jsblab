@@ -1,16 +1,20 @@
-# 本地第三方参考
+# Local reference checkouts
 
-用户已准备以下源码 checkout，供设计、移植和离线对照阅读；它们不属于 uv workspace 成员，不通过 PYTHONPATH 或私有路径导入，不自动增加为训练运行依赖。
+These checkouts provide source for design, porting, and offline comparisons.
+The uv workspace declares its runtime dependencies in the two member packages.
 
-| 目录 | 来源 | 记录 |
+| Checkout | Origin | Reference |
 | --- | --- | --- |
-| jsbsim/ | https://github.com/JSBSim-Team/jsbsim.git | 本轮读取时 HEAD 7a99f438711842fc86231ab6e3be37e184359b73，CMake 标识 1.3.4.dev1；正式移植基线仍为仓库已有的 v1.3.3 tag。 |
-| jsbgym/ | https://github.com/sryu1/jsbgym.git | 本轮读取时 HEAD 80adc75514ac2cf2d7120cc436a1cbfa49ba0bc8，项目版本 0.4.3；首批任务语义参考。 |
+| `jsbsim/` | [JSBSim-Team/jsbsim](https://github.com/JSBSim-Team/jsbsim) | Baseline tag `v1.3.3`. The checkout inspected for CHG-011 sat at `7a99f438711842fc86231ab6e3be37e184359b73` with CMake version `1.3.4.dev1`. |
+| `jsbgym/` | [sryu1/jsbgym](https://github.com/sryu1/jsbgym) | CHG-011 inspected commit `80adc75514ac2cf2d7120cc436a1cbfa49ba0bc8`, version `0.4.3`, for the first reference tasks. |
+| `mjlab/` | [mujocolab/mjlab](https://github.com/mujocolab/mjlab) | CHG-038 copied the initial jsblab modules from the clean checkout at `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. |
 
-两个 checkout 读取时均无工作区修改，本轮没有改变其文件、分支、tag 或远程地址。正式 JSBSim 基线文件可用 `git -C thirdparty/jsbsim show v1.3.3:<仓库内路径>` 读取，不需要切换用户工作区。未来导出参考快照/运行工具时显式校验来源，不能误把开发 HEAD 当正式版本。
+The parent Git repository ignores the local checkouts. Reference files can be read
+at a fixed revision with `git -C thirdparty/jsbsim show v1.3.3:<path>`. The mjlab
+port records each copied source blob and the Apache 2.0 license in the
+[jsblab environment contract](../requirements/22-jsblab-environment.md).
 
-Git 跟踪本说明与 requirements 中的来源/提交记录；根 .gitignore 忽略这两个本地克隆目录。不把嵌套仓库作为 gitlink 提交，也不引入 Git submodule；忽略规则不会删除或改动已有克隆。另一台机器使用参考源码时按本说明的来源和固定提交准备本地 checkout。
-
-jsbgym 仅作为任务语义参考，实际训练使用 jsbsim_torch、jsblab 和 rsl-rl。不因源码已克隆而声称测试通过。
-
-完整基线及任务契约见 [JSBSim 基线](../requirements/11-jsbsim-baseline.md)和[首批任务](../requirements/12-first-aircraft-and-tasks.md)。关联 BKE-012、TST-214/215，记录 CHG-011。
+See the [JSBSim baseline](../requirements/11-jsbsim-baseline.md) and the
+[reference task contract](../requirements/12-first-aircraft-and-tasks.md).
+Traceability includes CHG-011 and CHG-038, SCP-006/008/012/020, BKE-012, and
+TST-205/214/215/228.

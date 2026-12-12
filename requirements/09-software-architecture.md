@@ -1,5 +1,9 @@
 # 软件框架与整体架构草案
 
+The initial environment port uses `thirdparty/mjlab`. Its effective contract
+and exact copy provenance are recorded in [contract 22](22-jsblab-environment.md).
+The source paths below describe the earlier architecture review.
+
 状态：**待用户审阅，未开始代码实现**。本轮只阅读参考源码并整理设计，没有运行测试、仿真或训练。本文类名、目录和接口均为提案。
 
 已确认范围更新（CHG-004/014 / DEC-014）：原生 PyTorch 批量环境通过薄适配层接入 rsl-rl。以下架构按此范围修订；其他架构提案仍待审阅。
@@ -74,7 +78,7 @@ jsblab/
 │   │   │   ├── models/             规范化模型描述、校验与 JSBSim 导入
 │   │   │   ├── dynamics/           环境、质量、气动、推进、执行机构及刚体方程
 │   │   │   ├── sim/                批量状态/参数、积分、推进与局部重置
-│   │   │   └── assets/             包内最小物理模型及来源元数据
+│   │   │   └── assets/             Generic backend examples and reference fixtures
 │   │   ├── tests/                  未来后端测试；用户执行
 │   │   └── tools/                  未来离线对照、数据准备及性能脚本
 │   └── jsblab/
@@ -88,19 +92,23 @@ jsblab/
 │       │   ├── envs/               环境编排及通用飞行 MDP terms
 │       │   ├── tasks/              任务注册、配置与机型覆盖
 │       │   ├── rl/                 rsl-rl wrapper 与必要配置连接
-│       │   ├── asset_zoo/          后端模型引用、任务初态与显示资产
+│       │   ├── asset_zoo/          Aircraft catalog, XML assets, and configuration
 │       │   ├── scripts/            train/evaluate/play/export 入口
 │       │   └── utils/              少量通用辅助
 │       └── tests/                  未来环境与适配测试；用户执行
 └── tests/integration/              未来跨包验证；用户执行
 ```
 
-两个成员分别声明自身直接依赖，jsblab 经 `workspace = true` 引用本地后端；统一使用 uv sync/run、根 .venv 和 uv.lock，不使用 Git submodule 或精确提交依赖。成员打包已启用，后续最小参考资产与物理参数来源随后端交付，训练侧引用模型标识，不复制同一套物理参数。
+Both members declare their direct dependencies and use the shared uv
+workspace. jsblab references the local backend through `workspace = true`.
+The application distributes the aircraft catalog and supplies its asset root
+to the backend. [Aircraft asset ownership](23-generic-milestone.md#aircraft-asset-ownership).
 
 | 模块 | 负责 | 边界 | 对应需求 |
 | --- | --- | --- | --- |
 | jsbsim_torch.math | 物理单位和坐标约定，封装已有批量数学函数。 | 不实现通用数学库。 | NUM-001～010、SCP-008 |
-| jsbsim_torch.models / 参考资产 | 定义机型拓扑、参数、初值、源文件与支持项；导入发生在构建阶段。 | 不在每步解析 XML；训练侧不复制物理模型。 | FDM-007～009、SCP-007 |
+| jsblab.asset_zoo | Own the built-in aircraft catalog, XML assets, and model configuration. | Tasks select the aircraft and pass its entry point and asset root. | FDM-007–009, SCP-007, ARC-011 |
+| jsbsim_torch.models | Parse and validate the supplied model data and assemble its physical components. | Construction resolves references and prepares the tensors consumed during stepping. | FDM-007–009, SCP-014, ARC-011 |
 | jsbsim_torch.dynamics | 根据当前状态和参数计算导数、力/力矩、子系统响应。 | 不读奖励或回合状态；不自行重置、不拥有全局随机状态。 | FDM-001～014 |
 | jsbsim_torch.sim | 调度物理子模型与积分，拥有状态、工作缓冲、物理时钟和随机过程状态。 | 不定义任务成功条件、策略动作含义或 rsl-rl 数据类型。 | SIM-001～011 |
 | entity + scene | 提供飞行器名称、组件索引、状态视图及组合配置。 | 不复制物理状态，不按视觉需求改变物理地理原点。 | SCP-003、SIM-004、APP-005 |

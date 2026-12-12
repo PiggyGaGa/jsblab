@@ -1,6 +1,8 @@
 # 需求与测试计划
 
-Latest result, CHG-037: **245/245 CUDA methods Passed** on NVIDIA GeForce RTX 3060 in 38.018 s, zero failures/errors/skips. [Archived CUDA report/log](test-results/2026-12-12-fuel-cuda-verification.md) records matching unchanged sources with the [31/245 CPU runs](test-results/2026-12-12-fuel-cpu-verification.md). All current declared method groups have CPU/CUDA pass evidence. The report's source-file manifest matches current tested files before the requested English commit. Post-fuel constant-mass native regression remains Pending user execution. No assistant test execution, code/dependency/tolerance change or other acceptance inference.
+CHG-044/045: **Milestone 1 Passed**. CPU and CUDA checks passed. The corrected TST-109 isolated probe Passed after two initial failures at the package-location assertion. TST-228/229 Passed static review. [Milestone 1 evidence](test-results/2026-12-12-milestone1.md).
+
+CHG-037: **245/245 CUDA methods Passed** on NVIDIA GeForce RTX 3060 in 38.018 s with zero failures, errors, or skips. [Archived CUDA report/log](test-results/2026-12-12-fuel-cuda-verification.md) records matching unchanged sources with the [31/245 CPU runs](test-results/2026-12-12-fuel-cpu-verification.md). CHG-044 subsequently passed the post-fuel constant-mass native regression.
 
 Latest result, CHG-034: **both CPU/CUDA float32 native reports Passed all 12 metrics**. The complete TST-334 CPU/CUDA x float32/float64 matrix is **4/4 Passed**, with zero failed/nonfinite elements, original tolerances and matching native-reference/backend digests. [Complete matrix, archived reports and errors](test-results/2026-12-12-native-comparison-matrix.md). The planned CUDA/native execution stage is complete for the declared native subset and recorded RTX 3060. No assistant verification or code/dependency/tolerance change; manual review, isolated installation, performance and additional native-module coverage remain separate.
 
@@ -46,13 +48,13 @@ CHG-023 delivered 74 methods for TST-320–328 and runner TST-329. CHG-024 recor
 | --- | --- | --- | --- |
 | TST-101 | NUM-001～010、FDM-001～002、VAL-001 | 单位、坐标、解析运动及数值收敛。 | 通用子集 TST-301～305/309 已由用户运行通过（CHG-016）；全球坐标等未覆盖部分仍计划，不将完整集合标记通过。 |
 | TST-102 | FDM-003～009、SCP-002、VAL-002 | 通用模块及后续目标模型的原生数值对照。 | TST-312 generation Passed, CHG-031; TST-313/334 exported CPU/CUDA float32/float64 subset Passed, CHG-032–034. Complete aircraft and other native-module comparisons remain outside this subset. |
-| TST-103 | SIM-001～008、ENV-001～008、RL-003～005、SCP-013、VAL-003 | 批次、重置、随机流、环境终止与 rsl-rl rollout 契约。 | TST-309 的通用确定性子集已由用户运行通过（CHG-016）；随机过程、环境及 RL 契约仍计划。 |
-| TST-104 | SIM-009、SCP-001、VAL-004 | 仿真/采样/训练性能与显存。 | 通用无外力刚体 TST-310 已编写，待用户选择运行；机型/端到端训练及相对加速比未覆盖。 |
+| TST-103 | SIM-001–008, ENV-001–008, RL-003–005, SCP-013, VAL-003 | Batch, reset, random streams, termination semantics, and rollout compatibility. | Backend subset TST-309 and all 23 environment/PPO methods TST-339–346 Passed, CHG-044. |
+| TST-104 | SIM-009, SCP-001, VAL-004 | Throughput and accelerator memory at declared simulation, sampling, and training workloads. | Generic zero-wrench benchmark TST-310 Passed on CPU/CUDA, CHG-044. Aircraft and training workloads remain Planned. |
 | TST-105 | RL-001～008、APP-001～002、SCP-013、VAL-005 | 原生批量环境经 rsl-rl 适配完成 PPO 训练闭环和任务指标验证。 | 计划（脚本未实现）。 |
 | TST-106 | RL-007、RL-009、VAL-006 | 恢复等级和策略导出一致性。 | 计划（脚本未实现）。 |
 | TST-107 | SCP-006～007、VAL-007 | 文档状态、模型来源及许可证人工审阅。 | 计划（待首版交付）。 |
 | TST-108 | APP-003～007、FDM-010～013、VAL-008 | 后续机型与任务扩展、鲁棒性评估。 | 计划（脚本未实现）。 |
-| TST-109 | SCP-014、BKE-001/003/008/010、ARC-009、VAL-010 | 最小隔离环境独立导入、加载通用函数模型、批量推进和局部重置；后续机型/离线初态另验收。 | 已提供隔离 uv 命令及模块脚本，待用户单独选择执行；共享 workspace 结果不证明独立性。 |
+| TST-109 | SCP-014, BKE-001/003/008/010, ARC-009, VAL-010 | Independently install the backend, load a generic model, advance two rows, and partially reset. | Corrected probe Passed, 1/1, CHG-045. Both original failures are retained under CHG-044. |
 | TST-110 | SCP-016、ARC-012、DEC-017 | 确认根环境、成员选择、可编辑来源及包入口；用户运行 docs/environment.md 中的导入检查，两个 __file__ 指向本仓库对应 src。 | 待用户运行导入检查；用户已报告依赖同步，本轮 uv lock/sync 成功构建并安装两个成员，不代表完整用例已通过。 |
 | TST-111 | APP-010、ENV-013/014、ENV-005～007、VAL-003/005 | 同一物理真值与动作下对照本地 JSBGym 的 11 维观测、航迹误差、STANDARD 奖励、299 次有效预算及 terminated 语义；再比较完整后端轨迹与批量重置。包括 ±180°、有风时 track/yaw 不同及初始观测不重复扣步等边界。 | 计划（脚本未实现），未来通知用户后交付运行。 |
 | TST-112 | BKE-012、SCP-002/017、FDM-008～010、VAL-002 | 核查所用源码和 c172p/eng_io320/prop_75in2f 来自 v1.3.3，完整记录模型依赖、单位/算子、燃油质量及参考初始化；开发 HEAD 结果不得充当正式基线。 | 计划（脚本未实现），本轮只完成静态盘点。 |
@@ -108,7 +110,7 @@ CHG-023 delivered 74 methods for TST-320–328 and runner TST-329. CHG-024 recor
 | TST-307 | FDM-006 子集、BKE-014、VAL-011 | `test_controls.py`：非对称映射、一阶导数/限速、正分段行程；不覆盖完整 FCS。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 | TST-308 | FDM-004/005 子集、NUM-002、BKE-014、VAL-011 | `test_aerodynamics_propeller.py`：气动系数轴/移矩、规定转速推力、功率、反扭矩和陀螺项。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 | TST-309 | NUM-005～008、FDM-001/002、SIM-001～008 确定性子集/011、BKE-002/003/005/013/014、VAL-001/003/011 | `test_simulation.py`：解析弹道/旋转、RK4 收敛、显式系统阶段、批次、重置、故障、快照、边界写入；无随机系统或 RL 验证。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
-| TST-310 | SIM-009、SCP-001、VAL-004 | `packages/jsbsim_torch/tools/benchmark.py`：无外力刚体物理吞吐、半批重置、CUDA 显存和硬件；不是完整机型/训练基准。 | 已编写，待用户选择运行；无性能数据或冻结门槛。 |
+| TST-310 | SIM-009, SCP-001, VAL-004 | `packages/jsbsim_torch/tools/benchmark.py` records zero-wrench throughput, half-batch reset, CUDA memory, and hardware. | Passed on CPU and CUDA with zero faulty rows, CHG-044. |
 
 ## 通用原生模块对照（CHG-017）
 
@@ -176,7 +178,7 @@ These acceptance items reuse existing scripts and add no unittest methods. CHG-0
 | TST-333 | BKE-002/005/030–032, NUM-001–008/010, declared FDM/SIM subsets, VAL-001/003/011, SCP-006/010/011 | verify_generic.py --device cuda:0: all current 245 methods completed with no failure/error/skip/expected failure/unexpected success, passed status, unchanged sources and actual CUDA; retain log/report/device metadata. | Passed: 245/245 on cuda:0 / NVIDIA GeForce RTX 3060, CHG-037; unchanged recorded sources match CPU and current files. Historical CHG-031 evidence retained. |
 | TST-334 | BKE-015, NUM-001–004/010, FDM-001/003/009 subsets, VAL-002, SCP-002/006/010/011/017 | Existing native exporter and validation.reference; one fixed attributed dataset, 12 metrics independently passing for CPU/CUDA x float32/float64, matched reference digest and explicit device/dtype. Native generation prerequisite is TST-312; individual numerical comparisons are TST-313. | Passed: 4/4 cells, 12/12 metrics each. Float64 CHG-032/033, float32 CHG-034; common reference/backend digests and original tolerances. |
 
-TST-329's fuel selectors and full CPU/CUDA discovery/reporting are evidenced by CHG-036/037. TST-313/334's changed-shared-source constant-mass native regression remains Pending user execution. Earlier native passes retain their recorded scope and do not cover fuel/variable-CG physics. Reuse the generated reference with fresh report names; no assistant execution or regenerated baseline is needed.
+TST-329's fuel selectors and full CPU/CUDA discovery/reporting are evidenced by CHG-036/037. TST-313/334's post-fuel constant-mass native regression Passed in all four device/precision cells, CHG-044. Earlier native passes retain their recorded source scope. Native comparison coverage here is the exported constant-mass subset.
 
 ## Fuel and variable-mass verification (CHG-035)
 
@@ -188,3 +190,67 @@ All 31 methods Passed on CPU and within full 245-method CPU/CUDA regressions, CH
 | TST-336 | BKE-031, FDM-001/002/010, NUM-002–008, SIM-001/004/011, VAL-001/003 | test_dynamic_mass.py, 7 methods: analytical gross properties/rates, intrinsic inertia/finite differences, open-system linear/angular momentum flux, CG kinematics, exact no-flow reduction, diagnostics/datum/dtype/batch. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 | TST-337 | BKE-032, BKE-013/016, FDM-001/002/010, NUM-005–008, SIM-001–008/011, VAL-001/003/011 | test_fuel_simulation.py, 9 methods: fixed-datum CG motion, logarithmic variable-mass force/torque, depletion, per-physics demand, rollback, partial reset/replay, invalid state/checkpoint transactions and owned gross/base/rate readouts. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 | TST-338 | BKE-025/026/030–032, FDM-007/008/010, NUM-002/007/008, SIM-001/004/005/007/011 | test_fuel_assembly.py, 7 methods: dry/gross initial values/current-CG loads, per-row contents/environment velocities, fuel/mass/function signals, combined checkpoints/identity, explicit initial state, schema rejection and float32 batch. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+
+## Initial jsblab environment port (CHG-038)
+
+[Contract 22](22-jsblab-environment.md) records the copied source blobs, command,
+CPU resource estimate, and output location. The current tests use a synthetic
+model through the public runtime API.
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-228 | SCP-006/008/011/012/014/020, ARC-005/007/011, VAL-009 | Review mjlab copy provenance, license notices and package metadata, dependency direction and requirement coverage. | Passed static review, CHG-045. |
+| TST-339 | ENV-001–007/011, SIM-001/004–008, ARC-004/005, VAL-003 | Five native tests cover analytical held-action motion, reward sums, mixed endings and finite horizons, final observations, isolated resets/faults, and action validation. | Passed on CPU, 5/5, CHG-040. |
+| TST-340 | ENV-001/005/006, RL-001/003/004/011, SCP-013, ARC-006, VAL-003 | Two tests cover public VecEnv metadata, group layout, done/timeout/final observations, and held observations copied by rsl-rl rollout storage. | Passed on CPU, 2/2, CHG-040. |
+
+The synthetic RL-005 value-target checks now use TST-345. C172 training
+acceptance TST-105 remains part of Milestone 2.
+
+CHG-039: the first invocation **Failed during discovery** because the relative
+start directory was resolved from `thirdparty/`. Zero methods ran.
+[Original traceback](test-results/2026-12-12-jsblab-env-discovery-failed.log).
+
+CHG-040: the user ran the corrected command. **All seven methods Passed** on
+CPU in 0.078 s of unittest time, with zero failures, errors, or skips.
+[CPU test log](test-results/2026-12-12-jsblab-env-cpu.log).
+
+## Milestone 1 action and reset composition (CHG-041)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-229 | SCP-020/021, VAL-009/010/011, DEC-028 | Review generic milestone boundaries, C172P demonstration scope, source-copy records, and traceability. | Passed static review, CHG-045. |
+| TST-341 | ENV-001/002/007, RL-003, ARC-004/005, VAL-003 | Three methods for named/vector control order and units, fixed channels, clipping, held commands, row history, invalid mappings, and nonfinite input handling. | Passed on CPU, 3/3, CHG-044. |
+| TST-342 | ENV-006–009, SIM-004–006/011, ARC-004/005, VAL-003/011 | Three methods for stable random resets across row order and reset modes, explicit state precedence, owned defaults, and invalid-candidate isolation. | Passed on CPU, 3/3, CHG-044. |
+
+The TST-339/340 CHG-040 evidence is historical. The updated source regression Passed in CHG-044.
+
+## Milestone 1 observation processing (CHG-042)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-343 | SCP-012/021, ENV-003/006/007/010, RL-003/004/010, ARC-004–006, VAL-003 | Three tests cover fixed-lag history with analytical samples, cache stability and wraparound, row-local manual and automatic backfill, ownership of final snapshots, and fault detection despite delay. | Passed on CPU, 3/3, CHG-044. |
+| TST-344 | SCP-008/021, ENV-003/007/008/010, SIM-006, RL-006, VAL-003 | Three tests cover uniform and Gaussian replay by identity, physics tick and episode, corruption disabled for evaluation, processing order, and invalid configurations. | Passed on CPU, 3/3, CHG-044. |
+
+TST-339–344 contribute 19 of the 23 methods in the
+[Milestone 1 CPU command](23-generic-milestone.md#user-run-verification).
+
+## Milestone 1 acceptance suite (CHG-043)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-345 | ENV-005/006, RL-003–005/010, ARC-006, VAL-003 | Three tests verify numerical targets for true ends, timeouts, and continuing rows, reject missing final observations for timeouts, and preserve the GRU critic state of continuing rows. | Passed on CPU, 3/3, CHG-044. |
+| TST-346 | SCP-013/021, RL-001/002/003, ARC-006, VAL-003/005 | One synthetic batch completes a public rsl-rl runner update and changes finite actor parameters. | Passed on CPU, 1/1, CHG-044. |
+| TST-109 | SCP-014, BKE-001/003/008/010, ARC-009, VAL-010 | Verify the independently installed wheel and absence of jsblab and rsl-rl, load the generic JSON model, step two rows, and partially reset. | Corrected probe Passed, 1/1, CHG-045. |
+| TST-310 | SIM-009, SCP-001, VAL-004 | CPU and CUDA modes record the declared zero-wrench benchmark and verify zero faulted rows. | Passed on CPU and CUDA, CHG-044. |
+| TST-313/334 | BKE-015, SCP-002/021, VAL-002 | Both CPU and CUDA modes compare float32 and float64 to the shared archived JSBSim reference. All 12 metrics must pass per cell. | Passed all 4 cells, 12/12 metrics each, CHG-044. Historical passes retained. |
+
+The [acceptance suite](23-generic-milestone.md#user-run-verification) also
+runs the 245-method backend regression on CPU and CUDA and the 23-method
+environment/PPO suite on CPU. The suite outcomes and TST-228/229 review
+findings are recorded in the [closure evidence](test-results/2026-12-12-milestone1.md).
+
+## Milestone 2 aircraft asset ownership (CHG-046)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-230 | SCP-007/012/014/021, FDM-007–009, ARC-011, BKE-012 | Review the documented mjlab reference, jsblab's ownership and selection of aircraft XML, and the standalone backend's caller-supplied model interface. TST-112 covers real XML loading and baseline provenance. | Pending user review. Manual review. |

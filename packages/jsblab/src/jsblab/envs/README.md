@@ -1,5 +1,8 @@
-# envs
+# Environments
 
-编排控制子步、奖励/终止、最终观测保存与回合重置；维护可复用飞行 MDP 项。通用项与具体任务项分开，物理状态由后端拥有。
+`ManagerBasedRlEnv` advances a configured simulation once per control step,
+computes task signals, captures the transition, and resets completed rows. Its
+public interface uses native PyTorch tensors. The runtime owns the vehicle state,
+physics clock, and episode keys.
 
-关联 ENV-001～012、ARC-004/011；人工审阅 TST-209，未来 TST-103/105。
+See the [environment contract](../../../../../requirements/22-jsblab-environment.md).

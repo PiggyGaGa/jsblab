@@ -28,6 +28,8 @@ This directory defines the PyTorch flight-dynamics backend, batched UAV environm
 | [19-generic-ground-contact.md](19-generic-ground-contact.md) | Translating planes, compliant point/skid loads, friction, strict assembly and contact verification. |
 | [20-cuda-native-verification.md](20-cuda-native-verification.md) | User-run CUDA regression and native CPU/CUDA precision matrix, prerequisites, acceptance and artifacts. |
 | [21-fuel-and-variable-mass.md](21-fuel-and-variable-mass.md) | Reservoir bounds, co-moving fuel loss, stage mass/CG/inertia, kinematics, assembly and user-run verification. |
+| [22-jsblab-environment.md](22-jsblab-environment.md) | mjlab port provenance, native batch environment, VecEnv adapter, and CPU acceptance. |
+| [23-generic-milestone.md](23-generic-milestone.md) | Two milestone exit criteria, generic action and reset contracts, and CPU acceptance. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

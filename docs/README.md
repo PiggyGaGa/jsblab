@@ -24,7 +24,7 @@ jsblab/
 │   │   │   ├── dynamics/             物理子模型与刚体方程
 │   │   │   ├── sim/                  批量状态、积分、步进、局部重置
 │   │   │   ├── validation/           显式调用的离线原生数据检查/比较，不进热路径
-│   │   │   └── assets/               可随后端分发的最小参考模型与来源说明
+│   │   │   └── assets/               Generic backend examples and reference fixtures
 │   │   ├── tests/                    后端行为验证；用户运行
 │   │   └── tools/                    离线参考数据、配平连接和性能工具
 │   └── jsblab/                       任务环境与训练集成
@@ -39,7 +39,7 @@ jsblab/
 │       │   ├── envs/                 控制周期与回合编排、通用 MDP 项
 │       │   ├── tasks/                任务注册、配置工厂与任务专属项
 │       │   ├── rl/                   rsl-rl 薄适配
-│       │   ├── asset_zoo/            后端机型引用、任务初态与可选显示资产
+│       │   ├── asset_zoo/            Aircraft catalog, XML assets, and configuration
 │       │   ├── scripts/              训练、评估、回放和导出入口
 │       │   └── utils/                少量非领域辅助
 │       └── tests/                    环境与 rsl-rl 适配验证；用户运行
@@ -55,7 +55,7 @@ jsblab/
 | 需求与设计决策 | requirements 是唯一需求入口；docs 解释使用和目录，不复制需求正文。 |
 | 第三方源码参考 | thirdparty/jsbsim 与 thirdparty/jsbgym；来源和 checkout 与正式基线的区别见 thirdparty/README.md。只作参考，不通过私有路径导入，不改动用户 checkout。 |
 | 物理计算与数据 | jsbsim_torch 的 math/models/dynamics/sim；不得依赖上层环境、奖励或训练器。 |
-| 物理模型资产 | 后端 assets 保存最小模型、参数及来源；models 保存加载/校验逻辑。训练侧引用模型，不复制同一套物理参数。 |
+| Aircraft model assets | `jsblab.asset_zoo` stores aircraft XML, referenced files, and model configuration. Tasks select the aircraft and pass its asset root to `jsbsim_torch.models` for loading and validation. |
 | 任务与算法配置 | 任务工厂在 tasks；训练预设跟随任务组织，由 rl/scripts 消费，不放入后端模型。 |
 | 通用与专属 MDP | 跨任务复用项在 envs，特定任务项在 tasks；managers 只管理计算与生命周期。 |
 | 实验入口与开发工具 | 面向使用者的 train/evaluate/play/export 放 jsblab.scripts；离线物理参考/性能工具放后端 tools。不建立重复入口。 |
@@ -64,7 +64,10 @@ jsblab/
 
 ## uv 管理与后续打包
 
-两个成员各自使用 pyproject.toml 中的 uv_build 构建声明，采用 src 布局；未来后端物理资产须随包分发，不能依赖仓库根目录或相邻检出的绝对路径。根是虚拟 workspace，不是第三个发行包，jsblab 通过 uv workspace source 引用后端。统一使用根 .venv 和 uv.lock，不引入 Git submodule 或第二套环境管理流程。详见 [environment.md](environment.md)。
+Both packages use their own uv_build metadata and a shared uv workspace.
+Aircraft resources resolve relative to the jsblab asset root in an installed
+package. Backend examples use their own packaged or caller-supplied paths.
+See [environment.md](environment.md).
 
 环境同步见 environment.md；分模块测试与可选基准命令见 [后端测试](../packages/jsbsim_torch/tests/README.md)。当前无训练入口，测试由用户运行。
 

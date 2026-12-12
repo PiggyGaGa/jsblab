@@ -24,3 +24,4 @@ dist/
 # Local reference checkouts; track their provenance in thirdparty/README.md.
 /thirdparty/jsbsim/
 /thirdparty/jsbgym/
+/thirdparty/mjlab/

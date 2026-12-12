@@ -1,0 +1,12 @@
+test_faults_are_isolated_and_final_observations_are_finite (__main__.BatchedEnvTests) ... ok
+test_finite_horizon_marks_budget_as_terminal (__main__.BatchedEnvTests) ... ok
+test_invalid_action_metadata_leaves_the_batch_untouched (__main__.BatchedEnvTests) ... ok
+test_mixed_endings_keep_the_final_transition (__main__.BatchedEnvTests) ... ok
+test_subset_reset_replaces_only_selected_state_and_episode_sums (__main__.BatchedEnvTests) ... ok
+test_rollout_storage_copies_held_observations_after_step (__main__.RslRlVecEnvTests) ... ok
+test_vecenv_maps_masks_groups_and_runner_episode_buffer (__main__.RslRlVecEnvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.078s
+
+OK

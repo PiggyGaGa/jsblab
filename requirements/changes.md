@@ -368,3 +368,65 @@
 - Archive: requirements/test-results/2026-12-12-fuel-cuda-verification.md and generic-backend-245-tests-cuda.{json,log}; preserve original report/log verbatim with hashes/environment/timestamps/resources. All current declared method groups now have CPU/CUDA pass evidence for the matching source snapshot.
 - Commit scope: generic translating-plane/contact and co-moving fuel/mass/runtime/assembly changes since the preceding backend commit, associated tests, sampled-overflow fixture correction, native exporter access fix, requirements and historical/current evidence. Exclude unrelated jsblab files, third-party clones, .venv, generated outputs/build trees and temporary commit text. No push is requested. Resulting commit identity and branch are verified in Git history.
 - Status/execution: current CPU/CUDA module regression Passed. Post-fuel shared constant-mass native regression, native fuel equivalence, full FDM-010, additional devices, isolated installation, performance, aircraft/training and manual reviews remain separate. Assistant performs static inspection, archival/documentation and the authorized Git commit; no tests, imports, formatting that changes tested sources, compilation, comparisons, simulations or benchmarks are run.
+
+## CHG-038: Port the first jsblab environment modules from mjlab
+
+- Source: the user selected the clean `thirdparty/mjlab` checkout at `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Copy the seven source files and upstream Apache 2.0 license before applying local changes. Track the original file blobs and adaptations in [contract 22](22-jsblab-environment.md). Add the checkout to the existing pattern of locally ignored references.
+- Implementation: use `ConfiguredSimulation` for the control step and selective reset. Adapt observation, reward, and termination managers for flight tensors, episode accounting, fault handling, and pre-reset transition snapshots. Adapt the rsl-rl wrapper to TensorDict observations, integer dones, final observations, and timeout flags. Runtime dependency constraints and backend physics sources are unchanged. Package metadata includes the copied license.
+- Traceability: SCP-006/008–014/020, SIM-001/004–008, ENV-001–007/011, RL-001/003–005/011, ARC-004–007/011, VAL-003/009. Review source and dependency boundaries under TST-228/205/206/218. Exercise the native environment and rollout storage under TST-339/340, within TST-103.
+- Status: TST-339/340 Pending user execution. Contract 22 provides the CPU command, acceptance expectations, resources, and log destination. TST-228 awaits manual review. Full aircraft tasks, PPO training, and final-observation PPO bootstrap remain Planned. No project verification was executed by the assistant.
+
+## CHG-039: Anchor the jsblab CPU test command at the repository root
+
+- Evidence: the user-run command Failed in unittest discovery. The matching raw traceback was saved under `thirdparty/outputs/`. From the `thirdparty/` working directory, the relative test path resolves to a nonexistent location. The [archived traceback](test-results/2026-12-12-jsblab-env-discovery-failed.log) preserves the original output.
+- Correction: the contract 22 command resolves the parent checkout root and runs the existing `test_env.py` entry point directly. The runtime and test methods are unchanged. The next log stays under the root `outputs/`.
+- Requirements and status: SCP-010/011, VAL-003/009, TST-003/004/339/340. The failed invocation ran zero tests. Both test cases remain Pending user execution. The assistant did not execute the test script.
+
+## CHG-040: Archive the successful jsblab CPU run
+
+- Evidence: the user ran the direct-script command from CHG-039. All seven tests Passed on CPU in 0.078 s of unittest time, with zero failures, errors, or skips. The [archived log](test-results/2026-12-12-jsblab-env-cpu.log) is a verbatim copy of `outputs/jsblab-env-cpu.log`. Its SHA-256 is `42be3e535fc8f7e6ffb454ebd5ccab53849d43715f1a6ab2558705e37e9f5a1c`. The log was written on 2026-12-12 at 21:35:25 +08:00 according to its filesystem timestamp.
+- Workspace context: develop was at `440177b096e46847d8cd456ac271b2b25d17c26e` with the jsblab port in the working tree. Local Python 3.10 environment metadata lists Torch 2.14.1, rsl-rl-lib 6.1.0, and TensorDict 0.15.7. The log did not print runtime versions, peak memory, or a tested-source digest.
+- Acceptance: TST-339 Passed 5/5 and TST-340 Passed 2/2 for the initial CPU portion of TST-103, covering the environment and rollout storage contracts in CHG-038. Traceability includes ENV-001–007/011, SIM-001/004–008, RL-001/003/004/011, ARC-004–006, SCP-010/011/013, and VAL-003/009. TST-228 manual review, PPO training, and final-observation PPO bootstrap remain separate.
+- Execution: archive the user log, preserve the failed discovery evidence, and update the test and implementation ledgers. The assistant did not rerun the suite.
+
+## CHG-041: Define the two milestones and extend generic task composition
+
+- Scope: SCP-021 and DEC-028 record the user's order. Complete the required generic functionality in both packages before the C172P training and inference demonstration. TST-229 reviews the scope, dependencies, and acceptance gates.
+- Reuse and sources: copy and compare `managers/action_manager.py` and `managers/event_manager.py` from `thirdparty/mjlab` at `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Retain the upstream action split/history and ordered reset dispatch. Substitute named Torch controls and backend-managed reset candidates for MuJoCo-specific operations. Record file blobs and license in [contract 23](23-generic-milestone.md).
+- Implementation: named policy and fixed control mapping, optional affine scale/offset and bounds, diagnostics, and selective action history. Compose reproducible reset hooks using existing backend `CounterRandom` identities and episode counters. Add the owned, indexed `Simulation.read_initial_state` accessor. The existing reset validation commits candidate state before advancing episode keys. No dependency or numerical integration change.
+- Requirements and tests: SCP-008–014/020/021, ENV-001/002/006–009, SIM-004/005/006/011, ARC-004–007, VAL-003/009/011. TST-341/342 add three methods each. The shared command includes TST-339/340 for a total of 13 methods.
+- Status: new checks and the environment regression are Pending user execution. TST-229 is Pending user review. Historical passes retain their recorded source scope. No project verification was run by the assistant.
+
+## CHG-042: Port history and seeded noise for generic observations
+
+- Copy provenance: copy and compare `utils/buffers/circular_buffer.py` and `utils/noise/noise_cfg.py` from `thirdparty/mjlab` commit `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Retain the circular history backfill and additive noise transforms. Use a single history buffer per delayed term and reuse the backend's CounterRandom API. Blob IDs, license, and deviations are recorded in [contract 23](23-generic-milestone.md#observation-history-delay-and-noise).
+- Implementation: optional fixed control-step delay, term-major flattened history, and group-controlled uniform and Gaussian noise. A control step advances history once and saves the completed transition. Selective reset backfills the selected rows and cached reads leave history unchanged. Noise keys use physical ticks and runtime episodes. No backend physics or dependency changes.
+- Traceability: SCP-008–014/020/021, ENV-003/006–008/010, SIM-006, RL-003/004/006/010, ARC-004–006, VAL-003/009. TST-343/344 add three methods each. The shared command covers TST-339–344 for a total of 19 methods.
+- Status: Pending user execution for the new cases and current regression. CHG-040 remains evidence for the previous source. No project verification was run by the assistant.
+
+## CHG-043: Prepare the complete Milestone 1 acceptance suite
+
+- RL-005 implementation: opt into `FinalObservationPPO` using rsl-rl's public configured algorithm hook. Bootstrap only timeout rows from their final pre-reset observations, preserve recurrent state, log the original reward, and use the existing runner and rollout storage. Reviewed mjlab's local `src/mjlab/rl/runner.py` for integration. Its checkpoint and export behavior is separate from the current validation.
+- Acceptance entry points: use a single user-run script for CPU, CUDA, and isolated backend checks. Reuse the existing backend regression runner, v1.3.3 comparator and archived baseline, and throughput benchmark. The isolated check uses the published backend example and public runtime interface. Source manifests, per-check statuses, and logs are written to fresh run directories.
+- Requirements and tests: SCP-001/002/010/011/013/014/021, ENV-005/006, RL-001–005/010, BKE-001/015, SIM-009, VAL-002–005/009–011. TST-345 adds three methods and TST-346 adds one. The closure checks also use TST-109/228/229/310/313/333/334/339–344.
+- Status: user chose to execute the checks. Current suite and baseline measurements are Pending user execution, with signoff awaiting the reports and manual review. No backend physics, dependencies, or numerical tolerances changed. The assistant checked shell syntax and source references without executing the acceptance commands.
+
+## CHG-044: Archive Milestone 1 CPU/CUDA acceptance and correct the isolation probe
+
+- User execution: environment/PPO 23/23 Passed on CPU. Backend 245/245 Passed on CPU and CUDA, and all four native precision/device cells Passed 12/12 against the archived JSBSim reference. Both throughput workloads finished with zero faulted rows. Actual versions, devices, timings, and matched source/reference hashes are recorded in [Milestone 1 evidence](test-results/2026-12-12-milestone1.md).
+- Isolated package evidence: both invocations Failed at the check that the backend import sits below `sys.prefix`, after installation and import. The local uv cache contains the wheel's recorded package entry. Revised TST-109 compares the imported module to the installed wheel manifest and excludes workspace imports. It retains the checks that jsblab and rsl-rl are absent and the public runtime checks execute in isolation.
+- Traceability: SCP-001/002/010/011/013/014/021, ENV-001–011 declared subsets, RL-001–006/010, BKE-001/015, SIM-009, VAL-002–005/009–011. TST-310/313/333/334/339–346 Passed for the stated scope. TST-109 has two retained failures and the corrected run is Pending user execution. TST-228/229 require manual signoff.
+- Scope and execution: preserve CPU, CUDA, and failure logs and manifests. Change only the isolation probe and documentation. The assistant inspected and archived results and did not rerun verification.
+
+## CHG-045: Close Milestone 1 after the isolated runtime and static reviews
+
+- User execution: TST-109 Passed 1/1 in 1.471 s on the corrected isolated wheel probe, `isolated.oEazGX`. Preserve the CHG-044 failures and archive the new log, status, and manifests. Before/after manifests match and differ from the CPU/CUDA snapshot only for the corrected isolation test. [Closure evidence](test-results/2026-12-12-milestone1.md).
+- Static review: the assistant checked all 11 mjlab source blobs and port notices, the byte-identical license and jsblab package metadata, the one-way runtime dependency, and the declared Milestone 1 and C172P acceptance boundaries. TST-228 and TST-229 Passed static review. The live runtime evidence comes from the user's commands.
+- Requirements and status: SCP-006/008/010–014/020/021, BKE-001/003/008/010, ARC-005/007/009/011, VAL-009–011, DEC-028, TST-109/228/229. Milestone 1 Passed for the declared generic scope, using the CPU, CUDA, and native results in CHG-044 and the isolated pass in CHG-045. C172P training and inference remain Milestone 2. No code, tests, or dependencies changed in this archival update.
+
+## CHG-046: Put the aircraft catalog and XML in jsblab
+
+- Decision: follow the mjlab application/engine boundary raised by the user. The aircraft catalog, physical XML, referenced engine files, and model configuration belong to `jsblab.asset_zoo`. A jsblab task chooses the aircraft and supplies its XML entry point and root to `jsbsim_torch.models`. The standalone backend can consume caller-supplied assets.
+- Reference: local `thirdparty/mjlab` at `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Reviewed G1's `asset_zoo/robots/unitree_g1/g1_constants.py`, adjacent `xmls/g1.xml`, and `tasks/velocity/config/g1/env_cfgs.py` selection. Preserve JSBSim's aircraft/engine layout in the jsblab asset root.
+- Scope: update the ownership and placement documentation for Milestone 2. Keep the existing acceptance evidence for Milestone 1. Actual C172P XML import, resource loading, and source verification follow TST-112.
+- Traceability: SCP-007/012/014/021, FDM-007–009, ARC-011, BKE-012, TST-112/230. TST-230 is a manual documentation review, Pending user review.
