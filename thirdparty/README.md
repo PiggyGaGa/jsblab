@@ -11,6 +11,6 @@
 
 Git 跟踪本说明与 requirements 中的来源/提交记录；根 .gitignore 忽略这两个本地克隆目录。不把嵌套仓库作为 gitlink 提交，也不引入 Git submodule；忽略规则不会删除或改动已有克隆。另一台机器使用参考源码时按本说明的来源和固定提交准备本地 checkout。
 
-jsbgym 使用 Gymnasium，但本项目当前只借鉴其任务语义，实际训练仍接 rsl-rl，不导入 jsbgym 的注册、渲染或单实例执行层。不因源码已克隆而声称测试通过。
+jsbgym 仅作为任务语义参考，实际训练使用 jsbsim_torch、jsblab 和 rsl-rl。不因源码已克隆而声称测试通过。
 
 完整基线及任务契约见 [JSBSim 基线](../requirements/11-jsbsim-baseline.md)和[首批任务](../requirements/12-first-aircraft-and-tasks.md)。关联 BKE-012、TST-214/215，记录 CHG-011。

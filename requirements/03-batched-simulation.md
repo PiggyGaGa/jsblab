@@ -4,6 +4,10 @@
 
 包归属：`jsbsim_torch`。批量状态、参数及局部重置应与首个动力学实现共同设计，不先建立逐实例模拟器再将批量化视为后期优化。后端通过公开接口供 jsblab 使用，自身不依赖任务或训练框架。
 
+通用 RK4/连续子系统/重置/故障/快照的 TST-309 共 14 项已由用户运行通过（CHG-016），设备/版本未确认；无随机过程、离散调度、多 GPU 或性能通过证据。子集和同步点见 [13-generic-backend.md](13-generic-backend.md)。
+
+The historical result above does not cover the CHG-022 extensions. [Contract 17](17-generic-runtime-and-models.md) defines explicit counter streams, sampled periods/phases, parameter transactions and combined episode checkpoints. TST-320/325–327 and continuous regression are planned; new scripts/execution are deferred at the user's request. See [implementation-status.md](implementation-status.md).
+
 ## 需求
 
 | 编号 | 优先级 | 需求 | 验收依据 |

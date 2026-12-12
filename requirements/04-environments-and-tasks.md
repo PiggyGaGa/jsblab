@@ -8,7 +8,7 @@
 
 | 编号 | 优先级 | 需求 | 验收依据 |
 | --- | --- | --- | --- |
-| ENV-001 | P0 | 提供原生 PyTorch 批量交互契约，通过薄适配层对接 rsl-rl VecEnv；当前不适配 Gymnasium。 | 张量设备、形状、观测组、奖励、done 与 extras 满足声明的 rsl-rl 兼容契约；无需安装或导入 Gymnasium。 |
+| ENV-001 | P0 | 提供原生 PyTorch 批量交互契约，通过薄适配层对接 rsl-rl VecEnv。 | 张量设备、形状、观测组、奖励、done 与 extras 满足声明的 rsl-rl 兼容契约。 |
 | ENV-002 | P0 | 明确动作的维度、顺序、单位、归一化、限幅和映射层级。 | 原始动作、处理后指令和实际执行量可对照；越界/非法输入行为确定。 |
 | ENV-003 | P0 | 观测按命名组组合，声明坐标系、单位、尺度、历史长度和可用信息。 | 观测维度可校验；actor 与 critic 信息隔离，避免特权信息泄漏。 |
 | ENV-004 | P0 | 奖励按命名项组合，区分按时间积分的项与一次性终止项。 | 分项日志之和等于总奖励；控制周期变化的缩放规则明确。 |
@@ -32,7 +32,7 @@
 | info / extras | 批量诊断、回合统计、结束原因和最终观测；设备及生命周期明确。 |
 | reset | 接受种子、可选环境子集和初始条件，返回重置后的观测及信息。 |
 
-这是内部契约提案，通过 rsl-rl 薄适配层转换为其公共 VecEnv 契约；不声称兼容所有 rsl-rl 版本。原生训练路径保持设备张量，当前不提供 Gymnasium adapter、spaces 或 NumPy 兼容出口，也不需要自建通用 spaces 库；动作/观测元数据按实际需要声明。
+这是内部契约提案，通过 rsl-rl 薄适配层转换为其公共 VecEnv 契约；不声称兼容所有 rsl-rl 版本。原生训练路径保持设备张量，动作/观测元数据按实际需要声明。
 
 建议原生训练环境使用结束当步重置，但需先保存转移末态；适配层将 terminated/truncated 映射为 rsl-rl 所需的 done、timeout 及最终观测信息。具体语义以声明的公共契约为准，见 DEC-006。
 
@@ -42,4 +42,4 @@
 
 ## 技术依据
 
-接口设计参考 [rsl-rl VecEnv](https://github.com/leggedrobotics/rsl_rl/blob/main/rsl_rl/env/vec_env.py) 及本地 [mjlab wrapper](../../mjlab/src/mjlab/rl/vecenv_wrapper.py)。终止、截断和自动重置属于环境自身必须定义的语义，不以依赖 Gymnasium 为前提。
+接口设计参考 [rsl-rl VecEnv](https://github.com/leggedrobotics/rsl_rl/blob/main/rsl_rl/env/vec_env.py) 及本地 [mjlab wrapper](../../mjlab/src/mjlab/rl/vecenv_wrapper.py)。终止、截断和自动重置属于环境自身必须定义的语义。

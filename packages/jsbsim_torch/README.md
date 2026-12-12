@@ -1,11 +1,19 @@
 # jsbsim_torch
 
-独立 PyTorch 批量仿真后端。优先实现并行训练及首批机型所需的物理能力，不依赖 jsblab、rsl-rl 或 Gymnasium。
+Standalone PyTorch batched flight-dynamics backend for reusable aircraft models. Distribution name: `jsbsim-torch`; import name: `jsbsim_torch`. The backend depends on Torch, independently of task environments and training frameworks.
 
-当前版本 1.3.3，与移植基线 JSBSim v1.3.3 一致；完整上游提交及核查信息见 pyproject.toml 的 upstream 元数据和 [基线记录](../../requirements/11-jsbsim-baseline.md)。目前只有包入口，版本号不代表全部 JSBSim 功能已经支持。
+Release version 1.3.3 identifies the JSBSim v1.3.3 migration baseline, not complete compatibility. Source provenance and upgrade policy are defined in [the baseline contract](../../requirements/11-jsbsim-baseline.md).
 
-`src/jsbsim_torch/` 放后端模块与包内物理资产，`tests/` 放行为验证，`tools/` 放离线参考与性能工具。目前有最小 __init__.py 和目录说明，已通过 uv_build 完成可编辑构建/安装；尚无物理功能，导入检查待用户执行。
+The package separates units/frames/tables, physical components, model construction, runtime state and offline validation:
 
-发行名为 `jsbsim-torch`，导入名为 `jsbsim_torch`。统一使用根 uv workspace；环境规则见 [environment.md](../../docs/environment.md)。未来程序通过 `uv run --locked --package jsbsim-torch <实际入口>` 执行。
+- `math`: SI conversion, FRD/NED quaternion operations and clamped tables.
+- `dynamics`: rigid bodies, mass, atmosphere/wind, local flow, aerodynamic/propeller loads, shaft dynamics and control helpers.
+- `models`: strict function XML, SI component assembly, signal validation and attributed initial-state ingestion.
+- `sim`: common continuous/sampled state, RK4, integer-step scheduling, reset, faults, explicit random streams, parameters and checkpoints.
+- `validation` and `tools`: offline native references, comparisons and performance tooling.
 
-功能需求见 [10-jsbsim-torch.md](../../requirements/10-jsbsim-torch.md)，放置规则见 [docs](../../docs/README.md)。关联 SCP-014/015、BKE-001～010、ARC-009/011；TST-207～209，未来 TST-101～104/109。
+Core contracts: [backend feature list](../../requirements/10-jsbsim-torch.md), [local-frame physics](../../requirements/13-generic-backend.md), [composition](../../requirements/15-generic-composition.md), [3D tables](../../requirements/16-three-dimensional-tables.md), and [runtime/model assembly](../../requirements/17-generic-runtime-and-models.md). Coordinate/envelope and rotor-inertia limits are explicit in those contracts.
+
+Use the shared uv workspace: `uv sync --locked --all-packages`; programs use `uv run --locked --package jsbsim-torch <entry>`. See [environment conventions](../../docs/environment.md). Test execution belongs to the user; commands for existing scripts are in [tests/README.md](tests/README.md).
+
+Implementation and verification records belong in [implementation-status.md](../../requirements/implementation-status.md), [test.md](../../requirements/test.md) and [changes.md](../../requirements/changes.md). Traceability: SCP-014/015/020, BKE-001–026 and their declared subsets, TST-223/320–328; CHG-022 documentation review.

@@ -1,5 +1,9 @@
-# dynamics
+# Physical components
 
-大气、重力、风、质量、气动、推进、执行机构和刚体方程。按实际模型需要再拆分模块，优先批量训练必需功能；不包含奖励、回合或策略。
+Provide atmosphere/wind, local flight quantities, mass/inertia, aerodynamic and propulsion loads, actuator/control helpers and rigid-body equations. Use explicit SI parameters and state, with no aircraft coefficients, rewards, episode policy or training framework.
 
-关联 FDM-001～014、BKE-002/004、ARC-011；人工审阅 TST-209，未来 TST-101/102/108。
+Continuous memory belongs to common runtime state; discrete filters/PID/delay are pure transitions called only at sampled boundaries. Dynamic fixed-axis rotors use absolute axial speed and carrier inertia; do not duplicate axial inertia or fixed-RPM reaction torque. OU gusts and calibrated torque envelopes have explicit scope and do not imply complete upstream model equivalence.
+
+Contracts: [core physics](../../../../../requirements/13-generic-backend.md) and [generic extensions](../../../../../requirements/17-generic-runtime-and-models.md). Progress and verification belong in [the status ledger](../../../../../requirements/implementation-status.md).
+
+Traceability: FDM-001–014 declared subsets, BKE-021–024, ARC-011; TST-223/321–324 and physical regression; CHG-022.

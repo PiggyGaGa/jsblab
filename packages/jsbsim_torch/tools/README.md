@@ -1,7 +1,13 @@
-# 后端离线工具
+# Backend offline and verification tools
 
-未来用于连接原生 JSBSim 生成配平/参考数据、整理数据以及执行性能计量。工具可按需依赖原生 JSBSim，后端运行时不依赖这些工具。
+These user-run tools support verification, native reference data and performance measurement without introducing native JSBSim into the backend training hot path.
 
-目前无脚本；测试、数值对照、基准及验证均交由用户运行，不在导入包时自动执行。
+| Tool | Purpose | Contract |
+| --- | --- | --- |
+| verify_generic.py | Full or selected unittest execution, explicit device selection, logs, environment/source records and strict JSON status. | [Generic verification](../../../requirements/18-generic-verification.md), TST-329. |
+| benchmark.py | No-external-force rigid-body throughput, partial reset cost and CUDA allocation; not complete-aircraft performance. | [Test guide](../tests/README.md), TST-310. |
+| export_reference.py and native_reference/ | Export fixed-baseline sources into a separate build directory, construct a C++ module reference producer and save attributed data. | [Native reference](../../../requirements/14-native-module-reference.md), TST-312. |
 
-关联 SCP-002/008/010、BKE-008、ARC-011；人工审阅 TST-209，未来 TST-102/104。
+The native comparator is `jsbsim_torch.validation.reference` (TST-313). Scripts do not imply automatic aircraft trim/trajectory conversion. Commands, resources and output locations are in the linked contracts. Verification execution belongs to the user unless explicitly authorized otherwise.
+
+Progress/evidence: [implementation ledger](../../../requirements/implementation-status.md). Traceability: SCP-002/008/010/011, BKE-008/015, VAL-009, TST-224/329 and CHG-023.

@@ -1,0 +1,35 @@
+{
+  "format": "generic-flight-model/v1",
+  "model_id": "abstract-point-force-example-v1",
+  "units": "SI",
+  "controls": {"force": 1},
+  "mass": {
+    "mass": 1.0,
+    "cg": [0.0, 0.0, 0.0],
+    "inertia": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+    "inertia_convention": "locked"
+  },
+  "environment": {
+    "origin_altitude": 1000.0,
+    "terrain_altitude": 0.0,
+    "steady_wind": [2.0, 0.0, 0.0]
+  },
+  "parameters": {
+    "actuator_tau": {"shape": [1], "value": [0.2]}
+  },
+  "components": [
+    {
+      "kind": "actuator", "name": "force_state", "width": 1,
+      "tau": "parameter/actuator_tau", "lower": [0.0], "upper": [10.0],
+      "rate": [50.0], "command": "control/force"
+    },
+    {
+      "kind": "point_loads", "name": "load", "axes": [[1.0, 0.0, 0.0]],
+      "points": [[0.0, 0.0, 0.0]], "thrust": "output/force_state"
+    },
+    {
+      "kind": "gaussian_wind", "name": "gust", "tau": [1.0, 1.0, 1.0],
+      "sigma": [0.1, 0.1, 0.1], "stream": 100, "period_steps": 2
+    }
+  ]
+}

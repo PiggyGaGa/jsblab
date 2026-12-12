@@ -1,0 +1,326 @@
+"""Batch-first RK4 runtime; pure stage callbacks, no native simulator dependency."""
+
+from dataclasses import dataclass
+import math
+from typing import Protocol
+
+import torch
+from torch import Tensor
+
+from ..dynamics.atmosphere import StandardAtmosphere, air_data
+from ..dynamics.mass import MassProperties
+from ..dynamics.rigid_body import derivative
+from ..dynamics.state import FlightState, ModelOutput, Wrench
+from ..math.rotation import normalize_quaternion, rotate
+
+FAULT_STATE = 1
+FAULT_MODEL = 2
+FAULT_CONTROL = 4
+
+
+class DynamicsModel(Protocol):
+    def __call__(self, state: FlightState, controls: Tensor, time: Tensor) -> ModelOutput:
+        """Pure, row-independent stage evaluation. No mutation or random draws."""
+        ...
+
+
+class MassAwareDynamicsModel(Protocol):
+    def evaluate_with_mass_properties(self, state: FlightState, controls: Tensor, time: Tensor,
+                                      properties: MassProperties) -> ModelOutput:
+        """Pure stage evaluation with read-only CURRENT runtime mass properties."""
+        ...
+
+
+@dataclass(frozen=True)
+class SimulationConfig:
+    dt: float = 1 / 60
+    decimation: int = 1
+
+    def __post_init__(self):
+        if not math.isfinite(self.dt) or self.dt <= 0:
+            raise ValueError("Physics dt must be positive and finite")
+        if type(self.decimation) is not int or self.decimation < 1:
+            raise ValueError("Control decimation must be a positive integer")
+
+    @property
+    def control_dt(self):
+        return self.dt*self.decimation
+
+    @classmethod
+    def from_periods(cls, physics_dt: float, control_dt: float):
+        if not all(math.isfinite(t) and t > 0 for t in (physics_dt, control_dt)):
+            raise ValueError("Physics/control periods must be positive and finite")
+        ratio = control_dt/physics_dt
+        decimation = round(ratio)
+        if decimation < 1 or not math.isclose(ratio, decimation, rel_tol=1e-9, abs_tol=1e-9):
+            raise ValueError("Control period must be an integer multiple of physics dt")
+        return cls(physics_dt, decimation)
+
+
+@dataclass
+class StepResult:
+    fault_codes: Tensor
+    physics_steps: Tensor
+
+
+def _valid_state(data):
+    norm = torch.linalg.vector_norm(data[:, 6:10], dim=-1)
+    return torch.isfinite(data).all(-1) & torch.isfinite(norm) & (norm > torch.finfo(data.dtype).eps)
+
+
+def _initial_data(state: FlightState):
+    if not bool(_valid_state(state.data).all()):
+        raise ValueError("Initial/reset state must be finite with a nondegenerate quaternion")
+    data = state.data.detach().clone()
+    data[:, 6:10] = normalize_quaternion(data[:, 6:10])
+    return data
+
+
+class Simulation:
+    """Fixed-topology CPU/CUDA simulation with per-row parameters and fault latches.
+
+    Integration is RK4 with force and system derivatives re-evaluated at all
+    four stages; controls are held across decimation. Quaternion projection is
+    applied only at the end of each physical step. No autograd graph is retained.
+    Faulted rows freeze at their last finite committed state until explicit reset.
+    """
+
+    def __init__(self, initial_state: FlightState, properties: MassProperties, *,
+                 model: DynamicsModel | MassAwareDynamicsModel | None = None, model_id: str | None = None,
+                 config: SimulationConfig | None = None, gravity_ned: Tensor | None = None):
+        self.config = config or SimulationConfig()
+        self._state = FlightState(_initial_data(initial_state))
+        self._initial = self._state.data.clone()
+        self.num_envs = self._state.data.shape[0]
+        self.device, self.dtype = self._state.data.device, self._state.data.dtype
+        self._properties = self._copy_properties(properties)
+        self._model = model
+        self._sampled_update = getattr(model, "sampled_update", None)
+        if getattr(model, "has_sampled_components", True) is False:
+            self._sampled_update = None
+        if self._sampled_update is not None and not callable(self._sampled_update):
+            raise TypeError("sampled_update must be callable")
+        self._mass_evaluator = getattr(model, "evaluate_with_mass_properties", None)
+        if self._mass_evaluator is not None and not callable(self._mass_evaluator):
+            raise TypeError("evaluate_with_mass_properties must be callable")
+        if model is not None and (not isinstance(model_id, str) or not model_id.strip()):
+            raise ValueError("A custom model requires an explicit nonempty model_id for snapshot provenance")
+        self.model_id = model_id if model is not None else "zero-wrench/v1"
+        if gravity_ned is None:
+            gravity_ned = torch.zeros((self.num_envs, 3), device=self.device, dtype=self.dtype)
+            gravity_ned[:, 2] = 9.80665
+        self._check_tensor(gravity_ned, (self.num_envs, 3))
+        if not bool(torch.isfinite(gravity_ned).all()):
+            raise ValueError("Gravity must be finite")
+        self._gravity = gravity_ned.detach().clone()
+        self._ticks = torch.zeros(self.num_envs, device=self.device, dtype=torch.long)
+        self._faults = torch.zeros_like(self._ticks)
+        self._atmosphere = StandardAtmosphere(device=self.device, dtype=self.dtype)
+
+    def _check_tensor(self, tensor, shape, dtype=None):
+        if (not isinstance(tensor, Tensor) or tensor.shape != shape or tensor.device != self.device
+                or tensor.dtype != (self.dtype if dtype is None else dtype)):
+            raise ValueError(f"Expected tensor {shape}, device={self.device}, dtype={dtype or self.dtype}")
+
+    def _copy_properties(self, properties):
+        self._check_tensor(properties.mass, (self.num_envs,))
+        return MassProperties(properties.mass, properties.cg_body, properties.inertia)
+
+    @property
+    def time(self):
+        return self._ticks.to(self.dtype)*self.config.dt
+
+    @property
+    def fault_codes(self):
+        return self._faults.clone()
+
+    @property
+    def physics_steps(self):
+        return self._ticks.clone()
+
+    def read_state(self) -> FlightState:
+        """Owned snapshot; later stepping/resetting cannot overwrite the caller's data."""
+        return self._state.clone()
+
+    def mass_properties(self) -> MassProperties:
+        """Cold-path owned copy, including validation/device synchronization."""
+        return self._copy_properties(self._properties)
+
+    @torch.no_grad()
+    def step(self, controls: Tensor | None = None) -> StepResult:
+        if controls is None:
+            controls = self._state.data.new_empty((self.num_envs, 0))
+        if controls.ndim != 2:
+            raise ValueError("Controls must have shape [N,A]")
+        self._check_tensor(controls, (self.num_envs, controls.shape[1]))
+        bad_control = ~torch.isfinite(controls).all(-1)
+        controls = torch.where(bad_control[:, None], 0., controls)
+        dt = self.config.dt
+        for _ in range(self.config.decimation):
+            flags = bad_control.to(torch.long)*FAULT_CONTROL
+
+            def stage(data, time):
+                nonlocal flags
+                valid = _valid_state(data)
+                flags = flags | (~valid).to(torch.long)*FAULT_STATE
+                # Quarantining numerical stage inputs also protects model lookups.
+                state = FlightState(torch.where(valid[:, None], data, self._state.data))
+                if self._mass_evaluator is not None:
+                    output = self._mass_evaluator(state, controls, time, self._properties)
+                elif self._model is not None:
+                    output = self._model(state, controls, time)
+                else:
+                    output = ModelOutput(Wrench.zeros_like(state), torch.zeros_like(state.systems))
+                self._check_tensor(output.wrench.force_body, (self.num_envs, 3))
+                self._check_tensor(output.wrench.moment_body, (self.num_envs, 3))
+                self._check_tensor(output.systems_dot, state.systems.shape)
+                model_valid = (torch.isfinite(output.wrench.force_body).all(-1)
+                               & torch.isfinite(output.wrench.moment_body).all(-1)
+                               & torch.isfinite(output.systems_dot).all(-1))
+                flags = flags | (~model_valid).to(torch.long)*FAULT_MODEL
+                safe = ModelOutput(Wrench(torch.where(model_valid[:, None], output.wrench.force_body, 0.),
+                                          torch.where(model_valid[:, None], output.wrench.moment_body, 0.)),
+                                   torch.where(model_valid[:, None], output.systems_dot, 0.))
+                return derivative(state, self._properties, safe, self._gravity)
+
+            original, time = self._state.data, self.time
+            data = original
+            if self._sampled_update is not None:
+                systems = self._sampled_update(self._state, controls, time, self._properties, self._ticks, dt)
+                self._check_tensor(systems, self._state.systems.shape)
+                valid_sample = torch.isfinite(systems).all(-1)
+                flags = flags | (~valid_sample).to(torch.long)*FAULT_MODEL
+                data = original.clone()
+                data[:, 13:] = torch.where(valid_sample[:, None], systems, original[:, 13:])
+            k1 = stage(data, time)
+            k2 = stage(data+0.5*dt*k1, time+0.5*dt)
+            k3 = stage(data+0.5*dt*k2, time+0.5*dt)
+            k4 = stage(data+dt*k3, time+dt)
+            candidate = data+(dt/6)*(k1+2*k2+2*k3+k4)
+            candidate[:, 6:10] = normalize_quaternion(candidate[:, 6:10])
+            valid = _valid_state(candidate)
+            flags = flags | (~valid).to(torch.long)*FAULT_STATE
+            accepted = (flags == 0) & (self._faults == 0)
+            self._state.data.copy_(torch.where(accepted[:, None], candidate, original))
+            self._ticks.add_(accepted.to(torch.long))
+            self._faults.bitwise_or_(flags)
+        return StepResult(self._faults.clone(), self._ticks.clone())
+
+    def _indices(self, env_ids):
+        if env_ids is None:
+            return torch.arange(self.num_envs, device=self.device)
+        if not isinstance(env_ids, Tensor):
+            env_ids = torch.as_tensor(env_ids, device=self.device)
+        if env_ids.device != self.device or env_ids.ndim != 1:
+            raise ValueError("env_ids must be a 1D index/mask on the simulation device")
+        if env_ids.numel() == 0:
+            return env_ids.to(dtype=torch.long)
+        if env_ids.dtype == torch.bool:
+            if env_ids.shape != (self.num_envs,):
+                raise ValueError("Reset mask must have shape [N]")
+            env_ids = env_ids.nonzero(as_tuple=False).flatten()
+        elif env_ids.dtype != torch.long:
+            raise TypeError("env_ids must be int64 indices or a bool mask")
+        if not bool(((env_ids >= 0) & (env_ids < self.num_envs)).all()):
+            raise IndexError("env_ids outside the batch")
+        if env_ids.unique().numel() != env_ids.numel():
+            raise ValueError("env_ids must not contain duplicates")
+        return env_ids
+
+    def env_indices(self, env_ids=None):
+        """Cold-path validated indices for public batch parameter/reset APIs."""
+        return self._indices(env_ids).clone()
+
+    @torch.no_grad()
+    def reset(self, env_ids=None, *, state: FlightState | None = None):
+        """Reset selected body/system memory, clocks and fault latches, atomically.
+
+        `state` uses [M,13+S] in index order. None restores constructor state.
+        Mass/gravity parameters are retained. Reset validation is a cold path.
+        """
+        ids = self._indices(env_ids)
+        if state is None:
+            data = self._initial[ids]
+        else:
+            self._check_tensor(state.data, (ids.numel(), self._state.data.shape[1]))
+            data = _initial_data(state)
+        self._state.data[ids] = data
+        self._ticks[ids], self._faults[ids] = 0, 0
+
+    @torch.no_grad()
+    def configure_mass(self, properties: MassProperties, env_ids=None):
+        """Set [M] parameters at a reset boundary; no implicit moving-CG dynamics."""
+        ids = self._indices(env_ids)
+        self._check_tensor(properties.mass, (ids.numel(),))
+        checked = MassProperties(properties.mass, properties.cg_body, properties.inertia)
+        if not bool(((self._ticks[ids] == 0) & (self._faults[ids] == 0)).all()):
+            raise ValueError("Mass changes require reset first; continuous mass flow is not implemented")
+        self._properties.mass[ids] = checked.mass
+        self._properties.cg_body[ids] = checked.cg_body
+        self._properties.inertia[ids] = checked.inertia
+
+    @torch.no_grad()
+    def refresh(self, *, wind_ned: Tensor | None = None, origin_altitude_m: float = 0.):
+        """Pure derived readings, no clock/RNG/history updates; returns owned tensors."""
+        if not math.isfinite(origin_altitude_m):
+            raise ValueError("Origin altitude must be finite")
+        if wind_ned is None:
+            wind_ned = torch.zeros_like(self._state.position_ned)
+        self._check_tensor(wind_ned, (self.num_envs, 3))
+        state = self._state
+        atmosphere = self._atmosphere(origin_altitude_m-state.position_ned[:, 2])
+        air = air_data(state.velocity_body, state.quaternion, wind_ned, atmosphere.density)
+        return {"velocity_ned": rotate(state.quaternion, state.velocity_body),
+                "air_velocity_body": air.velocity_body, "airspeed": air.speed,
+                "alpha": air.alpha, "beta": air.beta, "dynamic_pressure": air.dynamic_pressure,
+                "low_speed": air.low_speed, "temperature": atmosphere.temperature,
+                "pressure": atmosphere.pressure, "density": atmosphere.density,
+                "atmosphere_valid": atmosphere.valid}
+
+    def state_dict(self):
+        """Tensor-only state plus metadata; custom model code/config is caller-owned.
+
+        model_id MUST identify the model configuration, including constant tensors.
+        Same device/version/model is the replay contract; RNG is absent by design.
+        """
+        return {"format_version": 1, "model_id": self.model_id,
+                "dt": self.config.dt, "decimation": self.config.decimation,
+                "state": self._state.data.clone(), "initial": self._initial.clone(),
+                "mass": self._properties.mass.clone(), "cg": self._properties.cg_body.clone(),
+                "inertia": self._properties.inertia.clone(), "gravity": self._gravity.clone(),
+                "physics_steps": self._ticks.clone(), "fault_codes": self._faults.clone()}
+
+    @torch.no_grad()
+    def load_state_dict(self, snapshot):
+        """Validate the entire snapshot before mutating; no implicit dtype/device cast."""
+        expected = {"format_version", "model_id", "dt", "decimation", "state", "initial",
+                    "mass", "cg", "inertia", "gravity", "physics_steps", "fault_codes"}
+        if set(snapshot) != expected:
+            raise ValueError("Snapshot fields do not match format v1")
+        if (snapshot["format_version"] != 1 or snapshot["model_id"] != self.model_id
+                or snapshot["dt"] != self.config.dt or snapshot["decimation"] != self.config.decimation):
+            raise ValueError("Snapshot model/integration configuration mismatch")
+        for name in ("state", "initial"):
+            self._check_tensor(snapshot[name], self._state.data.shape)
+            if not bool(_valid_state(snapshot[name]).all()):
+                raise ValueError("Snapshot state is nonfinite or quaternion is degenerate")
+            norms = torch.linalg.vector_norm(snapshot[name][:, 6:10], dim=-1)
+            tolerance = 64*torch.finfo(self.dtype).eps
+            if not torch.allclose(norms, torch.ones_like(norms), atol=tolerance, rtol=tolerance):
+                raise ValueError("Snapshot quaternions must already be normalized")
+        for name in ("physics_steps", "fault_codes"):
+            self._check_tensor(snapshot[name], (self.num_envs,), torch.long)
+            if not bool((snapshot[name] >= 0).all()):
+                raise ValueError("Snapshot clocks/fault codes cannot be negative")
+        if not bool((snapshot["fault_codes"] <= 7).all()):
+            raise ValueError("Snapshot contains unknown fault bits")
+        self._check_tensor(snapshot["gravity"], (self.num_envs, 3))
+        if not bool(torch.isfinite(snapshot["gravity"]).all()):
+            raise ValueError("Snapshot gravity must be finite")
+        checked = self._copy_properties(MassProperties(snapshot["mass"], snapshot["cg"], snapshot["inertia"]))
+        self._state.data.copy_(snapshot["state"])
+        self._initial.copy_(snapshot["initial"])
+        self._gravity.copy_(snapshot["gravity"])
+        self._ticks.copy_(snapshot["physics_steps"])
+        self._faults.copy_(snapshot["fault_codes"])
+        self._properties = checked

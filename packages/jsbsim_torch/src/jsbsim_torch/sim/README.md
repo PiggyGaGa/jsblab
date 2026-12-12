@@ -1,5 +1,9 @@
-# sim
+# Simulation runtime
 
-统一拥有批量物理状态、有效参数、积分历史、物理时钟和派生量，负责 step、refresh 和局部 reset。通过公开接口供上层使用，不导入训练框架。
+Own batched physical state, effective mass parameters, clocks, faults, reset and snapshots. Continuous components read the same RK4 stage. Sampled components update explicit named memory at integer-step periods/phases, then hold during RK stages. A failed substep commits neither physical nor sampled state.
 
-关联 SIM-001～012、BKE-001～005、ARC-011；人工审阅 TST-209，未来 TST-103/104/109。
+CounterRandom uses explicit identity/counter/stream/episode inputs without global RNG state. BatchedParameters exposes validated reset-boundary updates; combined model checkpoints also preserve parameters and episodes. Continuous-only users retain the basic Simulation API.
+
+Contracts: [composition](../../../../../requirements/15-generic-composition.md) and [runtime/model assembly](../../../../../requirements/17-generic-runtime-and-models.md). Progress and verification belong in [the status ledger](../../../../../requirements/implementation-status.md).
+
+Traceability: SIM-001–012, BKE-013/016/020/024/025, ARC-011; TST-223/320/325–327 and existing runtime regression; CHG-022.

@@ -1,6 +1,6 @@
-# 首批机型与任务：C172 / JSBGym 对照契约
+# 后续对照案例：C172 / JSBGym 任务资料
 
-状态：按用户“沿用 JSBSim Gym 已有目标约定”及“本地 jsbgym 可作参考”的指令落实首批范围。机型/任务与来源已确定，数值实现及量化验收容差仍待设计。本轮仅阅读源码和更新文档，不执行上游或本项目代码。
+状态：此前按本地 JSBGym 整理的机型/任务参考资料。**最新 SCP-020/DEC-021 已明确先通用功能、暂不实现机型；本文件不再规定当前首发机型、任务或开发顺序。** 下文“首批”均指此前案例约定，保留供后续对照审阅，不将其动作数、观测数、频率、油箱或发动机写入通用后端。此前仅静态阅读，未验证源任务或整机轨迹。
 
 ## 1. 参考来源
 
@@ -11,7 +11,7 @@
 
 已读取 jsbgym 的 README、pyproject.toml、jsbgym/aircraft.py、tasks.py、properties.py、environment.py、simulation.py、rewards.py、assessors.py、utils.py、__init__.py 和 minimal_ic.xml。引用均指上述本地源码快照，不能用其他 fork 的同名类替代。
 
-本地 JSBGym 是原版 Gym-JSBSim 的后续项目；其状态为 11 维，不沿用此前网上原版的 17 维定义。借鉴任务语义不表示安装或导入 JSBGym/Gymnasium；实际执行仍为 jsbsim_torch + jsblab + rsl-rl。
+本地 JSBGym 是原版 Gym-JSBSim 的后续项目；其状态为 11 维，不沿用此前网上原版的 17 维定义。JSBGym 仅作任务语义参考，实际执行使用 jsbsim_torch + jsblab + rsl-rl。
 
 本地 jsbsim 当前 checkout 为 7a99f438711842fc86231ab6e3be37e184359b73，其 CMake 版本为 1.3.4.dev1，**不是正式基线**。仓库已有 v1.3.3 tag，本轮通过 git show 读取该快照，未切换、重置或修改用户的第三方 checkout。详见 [基线记录](11-jsbsim-baseline.md)。
 
@@ -27,7 +27,7 @@
 | 训练/显示 | rsl-rl PPO；对应上游 NoFG 任务范围，不启动 FlightGear 或绘图。 |
 | 后续机型 | 本地 JSBGym 还列出其他机型，但不因存在配置就纳入首批物理移植。 |
 
-对应上游任务标识为 C172-HeadingControlTask-Shaping.STANDARD-NoFG-v0 与 C172-TurnHeadingControlTask-Shaping.STANDARD-NoFG-v0，仅作语义和结果追踪，不作为本项目 gym.make 入口。首个闭环先通过第一任务，再扩展随机转向任务。
+对应上游任务标识为 C172-HeadingControlTask-Shaping.STANDARD-NoFG-v0 与 C172-TurnHeadingControlTask-Shaping.STANDARD-NoFG-v0，仅作语义和结果追踪。首个闭环先通过第一任务，再扩展随机转向任务。
 
 C172 用作固定翼控制与数值基准；后续无人机机型仍按通用框架目标扩展。
 
@@ -66,7 +66,7 @@ JSBGym 的初始化采用 run_ic 后设置发动机运行等控制，没有显�
 
 舵面实际位置、侧滑角和 steps_left 不在本地 JSBGym 的观测向量内；可以作为诊断或内部状态，不能无说明地增加到首批策略输入。首批 actor/critic 使用相同 11 维信息，观测噪声/额外域随机化默认关闭，转向任务自身的目标采样保留。
 
-后端内部仍为 SI。对照任务的观测边界转换回上述单位和顺序，以便逐字段比较；训练归一化由显式配置管理。TensorDict 转换仅在 rsl-rl 边界，不引入 Gymnasium spaces。
+后端内部仍为 SI。对照任务的观测边界转换回上述单位和顺序，以便逐字段比较；训练归一化由显式配置管理。TensorDict 转换仅在 rsl-rl 边界。
 
 ## 5. 航迹误差与 STANDARD 奖励
 
@@ -109,16 +109,16 @@ reward     = (r_altitude + r_track) / 2
 
 XML blob 标识：c172p.xml 为 979e5fc1f03253732e3d0656ccc0ad0606acbcf9；eng_io320.xml 为 bbfb976f0a592c8b62baa39785f174c7e70c17f3；prop_75in2f.xml 为 82925a39e8c4804df9922406a5bb9d1f81a69c4c。这里是 Git blob ID，不是文件 SHA-256。
 
-此表是首轮源码盘点，不表示所有执行细节已审计。FDM-010 和 NUM-010 中被选定模型实际依赖的部分提升为 P0；只提升必要子集，不扩大为所有时变质量和任意维查表。机型资产的来源及文件内说明须随使用方式记录，本轮不复制资产。
+此表是此前案例盘点，不表示所有执行细节已审计。未来明确接入本案例时，必须支持其实际燃油/质量及查表依赖；这不是当前通用阶段的机型实现要求。资产来源及文件内说明须随使用方式记录，当前不复制机型资产。
 
 ## 8. 需求与后续验证
 
 | 编号 | 优先级 | 需求 | 用例 |
 | --- | --- | --- | --- |
-| APP-010 | P0 | 首批采用本地 JSBGym 的 C172 与 Heading/TurnHeading 控制目标，先固定航迹后随机转向，STANDARD 正奖励、无渲染。 | TST-214；未来 TST-105/111。 |
-| ENV-013 | P0 | 保留本地参考的 3 维动作及 11 维观测语义/顺序；内部 SI 与任务原单位边界明确，输出原生 Torch/rsl-rl 契约。 | TST-214；未来 TST-103/111。 |
-| ENV-014 | P0 | 明确地速航迹误差、每步奖励、初始化扣步有效预算、结束及批量重置差异，未经任务变体决策不改变参考目标。 | TST-214；未来 TST-111。 |
-| BKE-012 | P0 | 从正式基线和本地任务参考提取首批模型依赖闭包，记录第三方 checkout 差异，不静默跳过被选模型必要功能。 | TST-215；未来 TST-102/112。 |
+| APP-010 | P1（后续案例） | 若后续选择本案例，采用本地 JSBGym C172 的 Heading/TurnHeading、STANDARD 正奖励与无渲染约定；不约束当前通用阶段。 | TST-214；后续 TST-105/111。 |
+| ENV-013 | P1（后续案例） | 本案例使用 3 动作/11 观测与明确原单位边界；不是通用后端的固定维数。 | TST-214；后续 TST-103/111。 |
+| ENV-014 | P1（后续案例） | 本案例迁移时明确航迹误差、每步奖励、有效预算和结束语义，任务变体单独命名。 | TST-214；后续 TST-111。 |
+| BKE-012 | P1（后续案例） | 后续接入本案例时审计正式基线模型闭包，记录 checkout 差异，不跳过必要功能；暂不要求实现该机型。 | TST-215；后续 TST-102/112。 |
 
 TST-111 计划使用同一组合法动作、初态和目标，分别验证任务纯函数/计数及完整转移；先在相同物理真值上比 MDP，再比较两后端轨迹，避免混淆奖励错误与动力学误差。TST-112 计划核查模型基线、依赖及来源，均交由用户运行。本轮没有编写/运行测试脚本。
 

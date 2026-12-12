@@ -27,17 +27,17 @@
 - 关联用例：TST-001～005、TST-201～205；未来运行验证继续关联 TST-101～108，本次不改变其执行状态。
 - 参考证据：只读查看本地 ../mjlab 的架构说明、环境、sim/scene/entity、manager、任务注册/配置、rsl-rl wrapper/runner、训练入口及依赖清单。具体路径与取舍见架构文档第 2 节。
 - 参考背景：读取时 mjlab HEAD 为 48d65491cc3de3a7cfa9963dcf8458e23798c1f5，实际阅读的是本地工作区；该信息不构成版本绑定或上游兼容承诺。
-- 主要提案：Simulation 唯一管理物理状态；Scene/Entity 为视图；manager 组合 MDP；原生 Torch 接口在边界适配 rsl-rl/Gymnasium；优先复用独立组件，核心不引入完整 MuJoCo/Warp 依赖。
+- 主要提案：Simulation 唯一管理物理状态；Scene/Entity 为视图；manager 组合 MDP；原生 Torch 接口在边界适配训练框架（后由 CHG-004 确定为 rsl-rl）；优先复用独立组件，核心不引入完整 MuJoCo/Warp 依赖。
 - 测试状态：未运行测试、仿真、基准或训练，未编写可执行测试；人工架构审阅 TST-201～205 待用户进行。
 - 当前结论：架构草案待审阅，不等于具体技术决策已批准，也不代表已获代码实现授权。
 
-## CHG-004：确认当前适配 rsl-rl，暂不适配 Gymnasium
+## CHG-004：确认以 rsl-rl 为训练适配目标
 
-- 用户指令：以适配 rsl-rl 为目标，暂时不适配 Gymnasium。范围结论记录为已确认的 DEC-014；CHG-003 的双出口提案由本项修订替代，保留原记录作为历史。
+- 用户指令：以适配 rsl-rl 为目标。范围结论记录为已确认的 DEC-014；CHG-003 的训练适配范围由本项收敛。
 - 变更范围：AGENTS.md、README、需求入口、范围、环境、RL、架构、决策、验收及测试计划；仅修改文档。
 - 关联需求：SCP-013、ENV-001、RL-001/011、ARC-006、VAL-003/009。
 - 关联用例：人工审阅 TST-002/004/203/204/206；未来行为验证 TST-103/105。
-- 修改要点：原生 PyTorch 批量环境经薄适配层对接 rsl-rl；移除当前架构中的 Gymnasium adapter、通用 adapters 目录和相关依赖/注册/验收要求，其他框架适配留待用户另行确定。
+- 修改要点：原生 PyTorch 批量环境经薄适配层对接 rsl-rl，依赖、注册及验收按该目标精简。
 - 复用与依赖：继续参考本地 mjlab 的 rsl-rl wrapper/runner 组织方式，优先复用 rsl-rl 公共能力；本次不添加依赖或实现代码。
 - 测试状态：未运行测试、仿真、训练或基准；TST-206 待用户人工审阅，TST-103/105 保持计划（脚本未实现）。
 
@@ -114,7 +114,7 @@
 - 关联需求：APP-010、ENV-013/014、BKE-012、SCP-002/013/017；落实 DEC-001/002，新增 DEC-019/020。
 - 关联用例：本次人工审阅 TST-214/215；未来行为验证 TST-111/112/102/103/105。源码盘点不标记为测试通过。
 - 文档变更：新增 requirements/12-first-aircraft-and-tasks.md、thirdparty/README.md；同步项目/需求入口、任务/后端需求、基线、决策、目录说明及本追踪记录。保留用户对 AGENTS.md 的已有修改，仅追加首批参考约定。
-- 执行状态：只读源码与 Git 元数据并更新文档；没有安装 JSBGym/Gymnasium 或新依赖，没有编写功能代码或测试脚本，没有运行上游代码、测试、仿真、基准或训练。
+- 执行状态：只读源码与 Git 元数据并更新文档；没有安装 JSBGym 或新依赖，没有编写功能代码或测试脚本，没有运行上游代码、测试、仿真、基准或训练。
 
 ## CHG-012：提交初始工程准备并确立英文 commit 约定
 
@@ -134,3 +134,114 @@
 - 关联需求：SCP-019、SCP-011/018；关联审阅 TST-217/216。
 - 提交：在 develop 保存本次协作规则和需求/验证追踪更新，英文标题为 Establish develop branch workflow。最终结果以 Git 历史和分支状态为准。
 - 范围与状态：仅分支操作和规则文档变更，不修改功能代码，不推送远程，不运行测试、导入检查、仿真或训练。
+
+## CHG-014：精简面向 rsl-rl 的需求与架构描述
+
+- 用户指令：明确训练接口选择，删除已排除方案的相关需求和描述，使文档更清晰。
+- 关联需求：SCP-011/013、ENV-001、RL-001/011、ARC-006、VAL-009/010；同步 DEC-014。
+- 关联用例：本次人工审阅 TST-206/218，同步 TST-204/214 的描述；未来行为验证 TST-103/105 保持计划状态。
+- 变更范围：README、协作规则、包及第三方参考说明、需求入口、范围、环境、训练、架构、后端、首批任务、决策、验收和测试计划；历史变更摘要同步简化，保留编号与演进关系。
+- 修改要点：统一描述原生 PyTorch 批量环境到 rsl-rl 的薄适配层，删除历史候选接口及其依赖、注册、spaces 和验收的排除说明。RL-011 聚焦内部环境与训练算法解耦；JSBGym 继续仅作任务语义参考，观测、动作和回合语义保持原约定。
+- 执行状态：在 develop 修改文档；未修改第三方源码、依赖或功能代码，未运行测试、导入检查、仿真、基准或训练。TST-218 待用户人工审阅，不将文档修改标记为功能测试通过。
+
+## CHG-015：实现通用批量后端与模块测试，机型接入后置
+
+- 用户授权：参考 JSBSim，按 requirements 实现后端并按模块编写测试，最终由用户执行；随后明确先通用功能、暂不实现特定机型，目标覆盖各类飞机强化学习任务。
+- 范围调整：新增 SCP-020、DEC-021、BKE-013/014、VAL-011 和第 13 号契约；第 12 号 C172 资料转为后续案例，APP-010/ENV-013/014/BKE-012 后置，不把其维数、频率或燃油闭包固化到通用后端。
+- 关联需求：SCP-001～003/006/008～011/014～017/020、NUM-001～008/010、FDM-001～006/008/009 子集及 FDM-010 瞬时属性、SIM-001～009 确定性子集/011、BKE-001～007/013/014、ARC-002/008～012、VAL-001/003/004/009～011。
+- 关联用例：人工 TST-219，用户执行 TST-301～309；可选 TST-310 和隔离环境 TST-109。同步 TST-101/103/104 的已编写子集状态，不把完整验收标记为通过。
+- 实现：SI/四元数/插值、完整惯量与六自由度、干标准大气、空气相对速度、通用气动系数边界、规定转速 CT/CP 螺旋桨、无隐藏记忆控制组件、严格函数 XML 子集，以及 RK4/显式连续系统/局部重置/故障隔离/快照运行时。
+- 通用契约：固定非旋转局部 NED/FRD、Hamilton wxyz、float32/float64，所有连续记忆在 [N,13+S]。非重力力矩关于 CG，质量参数只在重置边界写入。没有特定机型配置、动作/观测固定维数或任务常数。
+- 复用：Torch 线性代数、searchsorted、广播和标准库 XML/dataclass/unittest/argparse/JSON；不增加依赖、不更改 pyproject 或 uv.lock、不复制上游机型或完整类结构。源文件与移植差异见第 13 号文档。
+- 参考：只读本地 JSBSim v1.3.3 的 FGQuaternion、FGTable、FGFunction、FGMassBalance、FGAccelerations、FGStandardAtmosphere、FGGain、FGKinemat、FGAerodynamics；没有切换第三方 checkout。
+- 交付：九个模块测试文件、测试命令/资源/容差/输出说明和可选基准。同步 README、协作规则、需求/决策/验收、目录/环境及各模块说明。
+- 执行状态：仅编辑和静态阅读，在 develop 保留此前 CHG-014 修改；未运行导入、类型检查、测试、仿真、基准或训练，未安装依赖。全部运行用例待用户执行，无原生数值等价、各类飞机可训练或性能通过声明。
+
+## CHG-016：记录用户执行的通用模块测试结果
+
+- 证据：用户于 2026-12-12 粘贴完整 unittest 输出，51 项逐项 ok，汇总 Ran 51 tests in 5.637s / OK；执行者为用户，助手未重跑。
+- 关联需求：SCP-006/010/011、NUM-001～008/010、FDM-001～006/008/009 已列子集、FDM-010 属性子集、SIM-001～008 确定性子集/011、BKE-013/014、VAL-001/003/011。
+- 关联用例：TST-301～309 更新为通过，共 9 个模块、51 项；TST-101/103 仅更新已覆盖子集，人工审阅 TST-004/219 不自动转为通过。
+- 变更范围：新增 requirements/test-results/2026-12-12-generic-backend.md 归档来源、命令、模块数量和汇总，更新测试索引及当前文档状态；不修改代码、测试、依赖或历史执行记录。
+- 环境：用户未提供实际设备、环境变量、Python/Torch/驱动版本。脚本默认 CPU 但可能由环境变量覆盖，故记录设备未确认，不认定 CUDA 验证通过。
+- 边界：TST-109 隔离环境、TST-310 基准、原生 JSBSim 对照和训练验收不由此结果覆盖；5.637 s 是套件执行时间，不是吞吐基准。全部修改在 develop，仅归档用户结果，无新增运行。
+
+## CHG-017：显式大气基线与通用原生模块离线对照
+
+- 用户指令：在通用模块 51 项通过后继续下一步，继续遵守通用优先、暂不实现机型及测试由用户执行。
+- 关联需求：SCP-002/006/008～011/017/020、NUM-001～004/008/010、FDM-001/003/009 子集、BKE-014/015、VAL-002/009/011。新增 BKE-015 定义于第 14 号文档。
+- 关联用例：人工 TST-220；新 TST-311（4 项）、TST-314（9 项），原生构建/生成 TST-312 和数值比较 TST-313；共享大气代码影响 TST-305/309，建议用户执行全部回归。旧 51 项仅保留为 CHG-016 结果。
+- 实现：保留默认 ISA，增加显式 jsbsim 标准大气数据 profile；不按软件版本写运行期适配分支。新配置保留正式基线的英制节点/压力/R 定义，再统一转 SI。
+- 参考生成：标准库脚本从本地 v1.3.3 / 66f7fafc07fe13e7ede9db20873030fed2881713 用 git archive 导出，在新的 outputs 构建目录用 CMake/libJSBSim 生成模块数据；不切换/修改第三方 checkout、不加载飞机、不安装 Python 原生绑定、不自动执行上游测试。
+- 参考模块：FGQuaternion、FGTable、FGFunction、FGStandardAtmosphere 和零地球旋转/无接触条件下 FGAccelerations 的公共 API。参考程序直接调用原生模块，不使用 Torch 输出作为预期值。
+- 对照与报告：独立 validation 包严格校验模块/字段/形状/有限值/基线/假设；输出 12 项误差与通过条件、失败位置、实际 device/dtype/Python/Torch/平台/CUDA、参考数据和后端源码摘要，原生数据另带源码 archive/工具/可执行文件摘要与编译器/构建日志。
+- 复用及依赖：复用原生 CMake 库、标准库 subprocess/tarfile/hashlib/JSON/unittest 和已有 Torch；未改 pyproject/uv.lock。原生工具链只用于离线生成，训练运行与已生成 JSON 的比较不需要 C++ 工具链。
+- 文档：新增第 14 号需求契约，更新 README、实现范围、架构/目录、参考工具说明、测试索引/命令和本记录。两种大气配置、物理单位与原生显示转换的差异显式记录，不调大容差掩盖模型差异。
+- 状态：在 develop 仅写代码/文档并静态阅读；没有编译、导入、测试、仿真、参考生成、数值比较或基准执行，无新增通过证据。具体机型、任务、完整原生轨迹和全球传播不在本次范围。
+
+## CHG-018：归档用户执行的 64 项回归结果
+
+- 证据：用户附件提供完整 unittest discover 输出，64 项逐项 ok，汇总 Ran 64 tests in 3.408s / OK；实际执行时间戳、设备和依赖版本未随输出提供。
+- 关联需求：SCP-006/010/011、NUM/FDM/SIM 的已列通用子集、BKE-014/015、VAL-001/003/009/011；关联用例 TST-301～309/311/314，人工 TST-004/220 不自动判为通过。
+- 状态更新：新增 TST-311 的 4 项、TST-314 的 9 项通过，原有 51 项回归通过，尤其更新共享初始化影响的 TST-305/309；TST-312/313 原生构建/导出/数值比较、TST-109/310 仍待执行证据。
+- 归档：原样保存附件为 requirements/test-results/2026-12-12-generic-backend-64-tests.txt，SHA-256 为 741f663e8612448953728811651d8dc164a8699186051a24fd5aa29ab816d5b6，新增同名 Markdown 摘要，保留旧 51 项历史记录。
+- 文档：同步测试索引、README、需求/实现/原生对照状态和测试说明；只更新用户已有结果，不改变测试条件或放宽容差。
+- 执行边界：在 develop 归档及静态核对，没有修改被测代码、测试或依赖，没有重跑、编译或生成原生数据。3.408 s 仅为套件耗时，不作吞吐/加速比结论；设备未知，不认定 CUDA 验证通过。
+
+## CHG-019：命名连续组件、执行机构组与通用力系
+
+- 用户指令：继续开发通用功能模块；不实施特定机型，测试仍由用户运行。
+- 关联需求：SCP-008～011/020、BKE-013/014/016～018、NUM-002/005～008、FDM-001/005/006/008 子集、SIM-001～005/007/011、VAL-001/003/009/011。新增需求定义于第 15 号文档，实施选择 DEC-023。
+- 关联用例：人工 TST-221，新 TST-315（13 项）/316（7 项）/317（10 项）；共享导出、controls、Simulation 回调分发修改涉及旧模块回归，建议用户完整运行预计 94 项。历史 64 项通过仅对应 CHG-018。
+- 连续组合：sim/composition.py 添加有序命名布局、只读阶段上下文、连续组件导数/力系组合；无第二份状态、逐环境循环或隐藏历史。布局摘要加入调用者显式模型标识，防止同宽度状态重新排序时错误恢复快照。
+- 运行时参数：Simulation 优先调用可选 evaluate_with_mass_properties，每阶段传当前有效质量/CG/惯量，解决 reset 边界更新或快照恢复后闭包参数过时问题。旧三参数回调继续支持，快照格式保持 v1；固定几何和组件配置仍需调用者匹配重建。
+- 执行机构：FirstOrderActuatorBank 校验/复制每环境每通道配置，复用 first_order_derivative，动态状态归 Simulation。明确连续近似与原生离散执行机构差异、积分步长及状态边界限制。
+- 载荷：effectors.py 添加 sum_point_forces、ThrustArray，统一 FRD/SI 和关于 CG 的力矩；可选独立轴向自由矩与 [N,6,K] 正向映射，不推断电机/螺旋桨定律或实现分配求解器。
+- 参考与复用：静态读取正式 v1.3.3 / 66f7fafc07fe13e7ede9db20873030fed2881713 的 FGForce.cpp、FGAircraft.cpp、FGActuator.cpp；不切换第三方 checkout。复用标准库、Torch 和已有积分/重置/快照/一阶导数，没有修改依赖或锁文件。
+- 文档：新增 requirements/15-generic-composition.md，更新范围、入口 README、模块说明、测试命令/容差/资源、需求与决策索引和协作规则；文档变化关联 TST-221。
+- 状态：develop 上仅编辑和静态检查；没有导入、类型检查、测试、仿真、构建、原生数据生成/比较或基准。新 30 项和修改后完整回归待用户运行，原生 TST-312/313 与其他独立验收继续保持待执行。
+
+## CHG-020：归档用户执行的 94 项回归结果
+
+- 证据：用户附件完整输出含 94 项逐项 ok，汇总 Ran 94 tests in 5.305s / OK，无失败、错误或跳过。
+- 关联需求：SCP-006/010/011、BKE-013～018、NUM/FDM/SIM 已列通用子集、VAL-001/003/009/011；关联用例 TST-301～309/311/314～317。人工 TST-004/221 不自动转为通过。
+- 状态更新：新增组件 TST-315 的 13 项、执行机构组 TST-316 的 7 项和载荷 TST-317 的 10 项通过；原有 64 项回归通过，尤其更新 CHG-019 修改影响的 TST-307/309。
+- 归档：原样复制附件到 requirements/test-results/2026-12-12-generic-backend-94-tests.txt，SHA-256 为 0f3af6c0d298ced8787ef7d63df889c79ba252e1246f9c42d559f11987a2bc13，新增同名 Markdown 摘要；保留旧 51/64 项证据。
+- 文档：同步测试索引、通用契约、README 和模块说明的当前结果；不修改实现、测试、依赖或容差。当前设备、依赖版本、源码摘要和实际执行时间戳未提供，不能认定 CUDA 或跨设备通过。
+- 边界：develop 上仅归档和静态核对，助手未重跑。TST-109/310/312/313 及完整机型/训练继续待验收；5.305 s 仅为套件耗时，不作吞吐或加速比结论。
+
+## CHG-021：通用三维查表及严格 XML 切片导入
+
+- 用户指令：继续开发 jsbsim_torch 通用模块；沿用通用优先、测试由用户运行。
+- 关联需求：SCP-008～011/017/020、NUM-007/008/010、FDM-008/009、BKE-006/014/019、SIM-001～004/007/008 已列子集、VAL-001/003/009/011。扩展 NUM-010，新增 BKE-019 定义于第 16 号文档，实施选择 DEC-024。
+- 关联用例：人工 TST-222；新 TST-318（12 项）/319（10 项）。共享数学导出、表解析重构与报告增补涉及 TST-303/306/308/309/313/314 等依赖，完整 discover 预计 116 项待用户运行，原生数值比较仍需独立数据。历史 94 项仅对应 CHG-020。
+- 数值：math/tables.py 增加 Table3D 并公开导出。按第三轴选择相邻二维切片，保留各自网格/尺寸和边界夹紧，再沿外轴插值；共享网格为三线性。支持标量/多维广播、单节点、非有限诊断、查询梯度及输入数据所有权。
+- 并行：构建期复制/校验和填充打包，不重新采样；运行期批量索引与 batched searchsorted，不逐环境或全部切片循环。共享网格复用原有区间搜索；文档记录填充内存、临时选轴成本和未测性能。
+- 导入：expressions.py 抽取旧表解析复用路径，新增严格 row/column/table 和 breakPoint 三维子集；允许切片不同网格。缺失/重复/乱序/非有限数据、未知字段、四维嵌套拒绝；保留来源摘要/单位语义，报告增补支持维数与网格策略。
+- 参考：只读 v1.3.3 / 66f7fafc07fe13e7ede9db20873030fed2881713 的 src/math/FGTable.cpp/.h，特别是独立 lookup、breakPoint、GetValue(const double*) 和变网格三维示例。不切换第三方 checkout，不扩展原生参考工具格式或声称新原生数据通过。
+- 复用及文档：复用标准库 ElementTree、现有 Table2D/轴/区间、Torch searchsorted/lerp/广播/索引及 unittest；未改依赖或锁文件。新增 requirements/16-three-dimensional-tables.md，同步层级需求、决策、README、模块说明和测试命令/资源/容差。
+- 执行状态：develop 上仅编辑与静态检查，未运行导入、类型检查、测试、仿真、构建、原生比较或基准。无特定机型/任务/训练代码，新增与修改后验收全部交由用户执行。
+
+## CHG-022: Generic feature-list implementation; testing deferred
+
+- Authorization: implement the remaining generic feature-list subsets first, with testing later. No new test scripts or project-logic verification were run; new acceptance items remain Planned.
+- Requirements: SCP-008–012/017/020, NUM-002–008, declared FDM-003–009/011/013 and SIM-001–008/011 subsets, BKE-003/006/008/013/014/016–018/020–026, VAL-001–003/009/011. New BKE-020–026 are defined in contract 17; decision DEC-025.
+- Tests: manual TST-223; planned TST-320–328, scripts deferred. Existing 116 methods need regression after public exports, Simulation and composition changes. Historical 94 passes belong to CHG-020; CHG-021's 22 additional methods have no supplied result.
+- Random/environment: explicit identity/counter/stream/episode Philox4x32-10 through public Torch arithmetic; 16-bit multiplication limbs avoid signed overflow. Steady/shear/cosine/OU wind, pure flight sampling, point inflow, Mach and normalized rates. No native RNG or Dryden equivalence claim.
+- Sampled/control systems: explicit common-state memory, integer period/phase, same-pre-update reads, held RK inputs and whole-substep rollback. State-space with Torch ZOH/bilinear discretization, PID, delay, deadband and hysteresis; continuous interfaces retained.
+- Propulsion: existing Propeller loads plus absolute axial-speed dynamics, body coupling and carrier-inertia conversion. No duplicated reaction torque; calibrated drive envelope is separate from native electrical/battery models.
+- Assembly/parameters: strict SI generic-flight-model/v1 supports eight component kinds, named signals/width validation and FunctionGraph bindings. Reset-boundary parameter transactions and combined simulation/parameter/episode checkpoints; selected reset episodes advance or explicitly replay. Identity includes configuration and ordered control/state/schedule layouts.
+- Initialization: SI Euler construction and attributed offline state/trim-result ingestion with complete memory, digest and identity validation. Native trim solving/conversion export is not automated here.
+- Reuse/sources: fixed JSBSim v1.3.3 FGWinds/FGFilter/FGElectric/FGPropeller/FGAuxiliary; local mjlab random/delay/parameter lifecycle files; installed Torch Philox source header. Reuse RK4/mass/tables/loads, public matrix_exp/solve and standard-library JSON/dataclasses/hashing. No private RNG runtime, new dependency/lock change or third-party checkout mutation.
+- Documentation: English contract 17, abstract JSON configuration, English implementation-status ledger, requirement/test/decision links and module responsibilities. Follow the updated AGENTS.md rule to keep progress out of README files; preserve unrelated workspace edits.
+- Status: implementation written on develop, unverified. Only static reads/edits/diff checks; no imports, type checks, tests, simulation, native builds/comparisons or benchmarks. Aircraft, tasks and training integration remain outside this increment.
+
+## CHG-023: Generic module verification scripts and reporting runner
+
+- Authorization: the user requested scripts to verify the generic modules, superseding the CHG-022 script-preparation deferral. Execution remains with the user; the assistant did not run checks.
+- Requirements: SCP-006/008–011, NUM-002–008, declared FDM/SIM subsets, BKE-020–026, VAL-001/003/009/011. Tests TST-320–328 are delivered; TST-329 covers the reporting tool, manual TST-224 covers coverage/expectations/resources/status documentation.
+- Delivery: 74 methods in nine module files for random streams, wind, auxiliary flow, shafts, control systems, sampled simulation, parameters, model assembly and initialization. Shared synthetic fixtures contain no aircraft data. Full discovery statically expects 190 methods including 116 existing regressions.
+- Expected values: Random123 v1.14.0 published Philox zero known-answer vector, independent scalar wide-integer oracle, hand-computed loads/frames/timing, analytical OU/filter/actuator responses, fixed-axis momentum/work and opposite-spin cases. No native output is fabricated or inferred from self-comparison.
+- Reporting: tools/verify_generic.py selects all/new/individual modules, defaults to CPU, and requires explicit CUDA without fallback. It writes tests.log and summary.json with actual environment/device, IDs/failures, source hashes before/after, timestamps and resource records. Empty/incomplete discovery, failures, skips/expected failures and changing sources cannot pass; infrastructure errors and interruptions return distinct codes.
+- Documentation: English verification contract 18, usage/resource/output guides, requirement/test mapping and implementation ledger. Progress remains outside README files. RNG vector source is a reference datum, not a new pinned dependency.
+- Boundaries: no backend implementation or dependency/lock changes; no assistant imports, compilation, tests, simulations, benchmarks, native generation or comparisons. Scripts are Pending user execution, not Passed. Unimplemented physics and separate native/isolated/performance acceptance are not covered by these methods.

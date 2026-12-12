@@ -1,0 +1,87 @@
+"""TST-306: generic XML functions, strict rejection and dependency ordering."""
+
+import hashlib
+from pathlib import Path
+import tempfile
+
+import torch
+
+from jsbsim_torch.models import FunctionGraph, UnsupportedModelError
+from support import TensorTest
+
+
+class ExpressionTests(TensorTest):
+    def graph(self, text):
+        return FunctionGraph.from_xml(text, device=self.device, dtype=torch.float64)
+
+    def test_forward_reference_and_signed_property(self):
+        graph = self.graph('''<functions>
+          <function name="out"><sum><property>gain</property><property>-bias</property></sum></function>
+          <function name="gain"><product><value>2</value><property>x</property></product></function>
+        </functions>''')
+        prototype = self.tensor([0., 0.])
+        inputs = {"x": self.tensor([3., 4.]), "bias": self.tensor([1., 2.])}
+        result = graph.evaluate(inputs, prototype)
+        self.close(result["out"], [5., 6.])
+        self.assertEqual(graph.required_properties, frozenset({"x", "bias"}))
+        self.assertNotIn("out", inputs)
+
+    def test_one_and_two_dimensional_tables(self):
+        graph = self.graph('''<functions>
+          <function name="a"><table><independentVar>x</independentVar>
+            <tableData>0 1
+                       2 5</tableData></table></function>
+          <function name="b"><table>
+            <independentVar lookup="column">y</independentVar>
+            <independentVar lookup="row">x</independentVar>
+            <tableData>0 3
+                       0 1 10
+                       2 5 20</tableData></table></function>
+        </functions>''')
+        values = graph.evaluate({"x": self.tensor([1., 4.]), "y": self.tensor([1.5, -1.])}, self.tensor([0., 0.]))
+        self.close(values["a"], [3., 5.])
+        self.close(values["b"], [9., 5.])
+
+    def test_domain_failures_preserve_nonfinite_diagnostics(self):
+        graph = self.graph('''<functions>
+          <function name="ratio"><quotient><value>0</value><property>x</property></quotient></function>
+          <function name="root"><sqrt><property>x</property></sqrt></function>
+        </functions>''')
+        result = graph.evaluate({"x": self.tensor([0., -1.])}, self.tensor([0., 0.]))
+        self.assertTrue(bool(torch.isposinf(result["ratio"][0])))
+        self.assertTrue(bool(torch.isneginf(result["root"][1])))
+
+    def test_unknown_fields_cycles_and_full_aircraft_are_rejected(self):
+        for text in (
+            '<functions><function name="a"><unrecognized><value>1</value></unrecognized></function></functions>',
+            '<functions><function name="a" type="post"><value>1</value></function></functions>',
+            '<fdm_config name="arbitrary"/>',
+            '<functions><function name="a"><property>b</property></function><function name="b"><property>a</property></function></functions>',
+            '<functions><function name="a"><value>1</value></function><function name="a"><value>2</value></function></functions>',
+        ):
+            with self.subTest(xml=text), self.assertRaises(ValueError):
+                self.graph(text)
+
+    def test_missing_or_misshaped_properties_are_not_zero(self):
+        graph = self.graph('<functions><function name="a"><property>x</property></function></functions>')
+        with self.assertRaises(KeyError):
+            graph.evaluate({}, self.tensor([0.]))
+        with self.assertRaises(ValueError):
+            graph.evaluate({"x": self.tensor(3.)}, self.tensor([0.]))
+        with self.assertRaises(UnsupportedModelError):
+            self.graph('<functions><function name="a"><table type="internal"/></function></functions>')
+        with self.assertRaises(UnsupportedModelError):
+            self.graph('''<functions><function name="a"><table><independentVar>x</independentVar>
+                <tableData>0 1<unrecognized/></tableData></table></function></functions>''')
+
+    def test_file_source_report_preserves_raw_byte_digest_and_attribution(self):
+        source = b'<functions>\r\n<function name="a"><value>2</value></function>\r\n</functions>'
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"functions.xml"
+            path.write_bytes(source)
+            graph = FunctionGraph.from_file(path, device=self.device, dtype=torch.float64, source_license="Synthetic test data")
+            report = graph.report()
+            self.assertEqual(report["sha256"], hashlib.sha256(source).hexdigest())
+            self.assertEqual(report["source_path"], str(path.resolve()))
+            self.assertEqual(report["source_license"], "Synthetic test data")
+            self.close(graph.evaluate({}, self.tensor([0.]))["a"], [2.])

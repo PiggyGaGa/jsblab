@@ -1,6 +1,6 @@
 # jsblab
 
-任务环境与训练集成包，依赖 jsbsim_torch 公开接口，通过薄适配层连接 rsl-rl，当前不适配 Gymnasium。
+任务环境与训练集成包，依赖 jsbsim_torch 公开接口，通过薄适配层连接 rsl-rl。
 
 `src/jsblab/` 放 Scene/Entity、MDP、任务与训练入口，`tests/` 放环境和适配验证。目前有最小 __init__.py 和目录说明，已通过 uv_build 完成可编辑构建/安装；尚无训练入口，导入检查待用户执行。
 

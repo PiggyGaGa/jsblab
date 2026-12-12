@@ -2,7 +2,7 @@
 
 依赖：L0。输出：可批量求值的力、力矩、状态导数、子系统状态及诊断量，不依赖任务奖励或训练器。
 
-包归属：`jsbsim_torch`。用户已确认优先并行训练所需能力；本表 P0 按首批机型的最小物理依赖闭包细化，P1/P2 不因追求兼容覆盖而自动进入首版。功能盘点与复用方式见 [10-jsbsim-torch.md](10-jsbsim-torch.md)；原生 JSBSim 离线配平及参考数据优先复用，不默认自研。
+包归属：`jsbsim_torch`。当前先实现并行训练通用组件，暂不实现特定机型；未来接入机型时再检查其完整物理依赖闭包，避免忽略必要能力。盘点见 [10-jsbsim-torch.md](10-jsbsim-torch.md)，当前实现子集见 [13-generic-backend.md](13-generic-backend.md)；原生离线工具优先复用。
 
 正式移植基线为 JSBSim 1.3.3，上游 tag 与完整提交见 [11-jsbsim-baseline.md](11-jsbsim-baseline.md)。后端发行版本与该基线一致，具体支持范围仍逐项验收。
 
@@ -25,7 +25,11 @@
 | FDM-013 | P1 | 扩展多旋翼旋翼作用、布局、混控及机体阻力，区分参考兼容和新增模型。 | 悬停平衡、差动控制方向、转速动态和机型参数验证。 |
 | FDM-014 | P2 | 扩展 VTOL 过渡、复杂推进和其他 JSBSim 子系统。 | 增量兼容清单及对应飞行包线验证。 |
 
-优先级随首批机型调整：选择多旋翼首发时，FDM-013 的必要部分属于 P0；选择起降为首批任务时，FDM-012 属于 P0。优先级依赖不能绕过验收。
+当前通用组件的模块脚本已由用户运行通过（CHG-016），不代表本表完整实现或原生数值等价。后续明确机型/任务时再提升必要依赖；C172 燃油闭包不约束通用阶段。FDM-010 目前只含瞬时属性聚合，尚无连续耗油/动质心方程。
+
+CHG-021 扩展通用三维系数表和函数 XML 导入，保留不同切片各自的网格/边界，不依赖特定机型。对应 NUM-010、FDM-008/009、BKE-019、TST-222/318/319，契约见 [第 16 号文档](16-three-dimensional-tables.md)。新测试及共享解析器修改后回归待用户运行。
+
+[Contract 17](17-generic-runtime-and-models.md) specifies the generic wind/OU, point-flow, dynamic shaft, control, model assembly and offline initialization subsets. BKE-020–026 and TST-223/320–328 refine the applicable FDM requirements without claiming complete native equivalence. Implementation/verification is recorded in [implementation-status.md](implementation-status.md); new test work is deferred by user instruction.
 
 ## JSBSim 功能覆盖规划
 

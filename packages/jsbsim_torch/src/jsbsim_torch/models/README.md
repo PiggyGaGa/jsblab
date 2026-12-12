@@ -1,5 +1,9 @@
-# models
+# Model construction
 
-规范化飞行器描述、JSBSim 支持子集导入、单位/属性解析及参数校验。保存模型执行描述；物理资产文件放相邻 assets，初始化时解析，热路径不重新读取 XML。
+Parse and validate model descriptions at construction, keeping XML/JSON work outside the physics hot path. expressions.py handles the explicit function/property/table XML subset with source digests. assembly.py builds strict SI component specifications, named signal widths, effective parameters and independent configured runtimes. initialization.py consumes attributed, converted offline initial/trim records and requires complete named memory.
 
-关联 FDM-007～009、BKE-006/007、ARC-011；人工审阅 TST-209，未来 TST-102/109。
+Unknown fields and unsupported semantics raise errors. This layer is not a complete fdm_config/property-tree loader or native trim solver. Custom pure component APIs remain available without dynamic executable loading from configuration.
+
+Contracts: [3D tables](../../../../../requirements/16-three-dimensional-tables.md) and [assembly/initialization](../../../../../requirements/17-generic-runtime-and-models.md). Progress and verification belong in [the status ledger](../../../../../requirements/implementation-status.md).
+
+Traceability: FDM-007–009, BKE-006/019/025/026, ARC-011; TST-223/326–328 and importer regression; CHG-022.

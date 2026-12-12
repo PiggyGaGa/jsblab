@@ -1,6 +1,6 @@
 # 目录结构与文件放置规则
 
-当前已建立同仓双包目录骨架与 uv workspace。两个成员已配置 uv_build、增加最小 __init__.py 并成功完成可编辑构建/安装；其他职责目录仍只有说明文档，**尚无动力学或训练功能**。导入检查由用户运行，模型和测试脚本按实现阶段增加。
+同仓双包、uv workspace 和可编辑构建已建立。CHG-015 交付通用后端，CHG-016 已记录用户运行 51 项模块测试全部通过；训练包仍为骨架。范围及验收边界见 [通用契约](../requirements/13-generic-backend.md)。
 
 ```text
 jsblab/
@@ -18,11 +18,12 @@ jsblab/
 │   │   ├── README.md
 │   │   ├── pyproject.toml            后端依赖与 uv_build 配置
 │   │   ├── src/jsbsim_torch/
-│   │   │   ├── __init__.py           最小包入口，仅含说明
+│   │   │   ├── __init__.py           通用状态/质量/运行时公开入口
 │   │   │   ├── math/                 单位、坐标与批量数学工具连接
 │   │   │   ├── models/               模型描述、导入、校验
 │   │   │   ├── dynamics/             物理子模型与刚体方程
 │   │   │   ├── sim/                  批量状态、积分、步进、局部重置
+│   │   │   ├── validation/           显式调用的离线原生数据检查/比较，不进热路径
 │   │   │   └── assets/               可随后端分发的最小参考模型与来源说明
 │   │   ├── tests/                    后端行为验证；用户运行
 │   │   └── tools/                    离线参考数据、配平连接和性能工具
@@ -65,6 +66,12 @@ jsblab/
 
 两个成员各自使用 pyproject.toml 中的 uv_build 构建声明，采用 src 布局；未来后端物理资产须随包分发，不能依赖仓库根目录或相邻检出的绝对路径。根是虚拟 workspace，不是第三个发行包，jsblab 通过 uv workspace source 引用后端。统一使用根 .venv 和 uv.lock，不引入 Git submodule 或第二套环境管理流程。详见 [environment.md](environment.md)。
 
-环境说明提供元数据同步入口；尚不提供训练或测试运行命令，因为相应功能未实现。用户运行测试的规则保持不变。
+环境同步见 environment.md；分模块测试与可选基准命令见 [后端测试](../packages/jsbsim_torch/tests/README.md)。当前无训练入口，测试由用户运行。
+
+CHG-017 原生模块数据生成在 tools/export_reference.py 和 tools/native_reference，比较在 jsbsim_torch.validation；只读固定第三方提交，不在第三方 checkout 内构建。命令/资源见 [第 14 号文档](../requirements/14-native-module-reference.md)，TST-311/314 已由用户运行通过（CHG-018），原生 TST-312/313 仍待执行证据。
+
+CHG-019 的命名连续组件放在后端 sim/composition.py；执行机构组位于 dynamics/controls.py，载荷几何和聚合位于 dynamics/effectors.py，测试按模块放在后端 tests。职责仍为通用物理/运行时，示例和边界见 [第 15 号文档](../requirements/15-generic-composition.md)，关联 BKE-016～018、TST-221/315～317；新增及原有回归已由用户运行通过（CHG-020），人工审阅仍待确认。
+
+CHG-021 的三维插值放在后端 math/tables.py，XML 连接仍归 models/expressions.py；模块测试为 test_tables_3d.py 与 test_expressions_3d.py。不同网格的配置存储和热路径边界见 [第 16 号文档](../requirements/16-three-dimensional-tables.md)，BKE-019、TST-222/318/319 与修改后回归待用户审阅/运行。
 
 关联：SCP-014/015、ARC-009/011、BKE-001/007；人工审阅 TST-209，未来行为测试 TST-101～109。本次记录 CHG-006。
