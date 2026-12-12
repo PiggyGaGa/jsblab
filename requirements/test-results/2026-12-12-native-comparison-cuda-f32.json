@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "reference_path": "/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/jsbsim-1.3.3.json",
+  "requested_device": "cuda:0",
+  "requested_dtype": "float32",
+  "torch": "2.14.1+cu130",
+  "python": "3.10.12",
+  "reference_sha256": "096ff4f3ac3e696f945f12657cf044afdc69ca6d1837c614ea1cf7756898e10d",
+  "native_generator": {
+    "name": "jsbsim-native-reference",
+    "exporter_sha256": "220a9710ccf2f7cab0ef23adf7f3d5604724434f2998918762ee8ae099d653ba",
+    "native_version": "1.3.3 Dec 12 2026 16:41:41",
+    "compiler": "11.4.0",
+    "source_archive_sha256": "bf114f5bcd2928f1bdea9d23af8fa8f181f83926e05eb7f54b550763f5d78998",
+    "executable_sha256": "dddf4f08929eb93b8e87ac8666b0e4dc13748759856ad90d98edd736f7d279cf",
+    "cmake_cache_sha256": "ab330b0bc528281c04d4232f35494ad616f42241642d83921e943f310012761c",
+    "build_directory": "/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-48g9a4lu/build",
+    "build_type": "Release",
+    "jobs": 2,
+    "generated_utc": "2026-12-12T08:41:46.745829+00:00",
+    "build_log": "/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-48g9a4lu/build.log",
+    "source_checkout": "/home/liana/SSD/Ubuntu/robot/jsblab/thirdparty/jsbsim"
+  },
+  "upstream": {
+    "repository": "https://github.com/JSBSim-Team/jsbsim",
+    "version": "1.3.3",
+    "tag": "v1.3.3",
+    "commit": "66f7fafc07fe13e7ede9db20873030fed2881713"
+  },
+  "scope": {
+    "aircraft_loaded": false,
+    "planet_rotation": false,
+    "contacts": false,
+    "dry_standard_atmosphere": true
+  },
+  "device": "cuda:0",
+  "dtype": "torch.float32",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "cuda_runtime": "13.0",
+  "hardware": "NVIDIA GeForce RTX 3060",
+  "comparison_utc": "2026-12-12T08:51:26.413541+00:00",
+  "metrics": [
+    {
+      "name": "rotation.angle_rad",
+      "shape": [
+        5
+      ],
+      "elements": 5,
+      "atol": 3e-06,
+      "rtol": 0.0,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 1.252792003469949e-07,
+      "max_relative_error_nonzero_reference": null,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "rotation.body_to_ned",
+      "shape": [
+        5,
+        3,
+        3
+      ],
+      "elements": 45,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 2.1131538119334436e-07,
+      "max_relative_error_nonzero_reference": 536870912.0,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "rotation.quaternion_dot",
+      "shape": [
+        5,
+        4
+      ],
+      "elements": 20,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 1.7578713595867157e-08,
+      "max_relative_error_nonzero_reference": 1.1494419595692307e-05,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "table1d",
+      "shape": [
+        7
+      ],
+      "elements": 7,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 0.0,
+      "max_relative_error_nonzero_reference": 0.0,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "table2d",
+      "shape": [
+        6
+      ],
+      "elements": 6,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 0.0,
+      "max_relative_error_nonzero_reference": 0.0,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "function.reference/function",
+      "shape": [
+        3
+      ],
+      "elements": 3,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 4.76837158203125e-07,
+      "max_relative_error_nonzero_reference": 5.979388362220561e-08,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "atmosphere.temperature_K",
+      "shape": [
+        13
+      ],
+      "elements": 13,
+      "atol": 3e-05,
+      "rtol": 2e-05,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 3.0517578125e-05,
+      "max_relative_error_nonzero_reference": 1.1275672306965134e-07,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "atmosphere.pressure_Pa",
+      "shape": [
+        13
+      ],
+      "elements": 13,
+      "atol": 3e-05,
+      "rtol": 2e-05,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 0.0234375,
+      "max_relative_error_nonzero_reference": 8.027844273783558e-07,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "atmosphere.density_kg_m3",
+      "shape": [
+        13
+      ],
+      "elements": 13,
+      "atol": 3e-05,
+      "rtol": 2e-05,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 2.384185791015625e-07,
+      "max_relative_error_nonzero_reference": 8.464428447041428e-07,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "atmosphere.sound_speed_m_s",
+      "shape": [
+        13
+      ],
+      "elements": 13,
+      "atol": 3e-05,
+      "rtol": 2e-05,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 3.0517578125e-05,
+      "max_relative_error_nonzero_reference": 1.0342508716121301e-07,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "accelerations.velocity_dot_m_s2",
+      "shape": [
+        3,
+        3
+      ],
+      "elements": 9,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 9.5367431640625e-07,
+      "max_relative_error_nonzero_reference": 1.329770924485274e-07,
+      "first_failed_flat_indices": []
+    },
+    {
+      "name": "accelerations.omega_dot_rad_s2",
+      "shape": [
+        3,
+        3
+      ],
+      "elements": 9,
+      "atol": 3e-06,
+      "rtol": 3e-06,
+      "passed": true,
+      "failed_elements": 0,
+      "nonfinite_elements": 0,
+      "max_abs_error": 5.960464477539063e-08,
+      "max_relative_error_nonzero_reference": 1.2305703478432406e-07,
+      "first_failed_flat_indices": []
+    }
+  ],
+  "backend_source_sha256": "7a87d61167480071b7bc2d3a4bf0ef067934c7c9c61e567e0f983d84bb10c9b5"
+}

@@ -127,6 +127,23 @@ DEC-015/016 已确认同仓双包和训练优先原则；DEC-003 的具体兼容
 - Reuse/boundary: mature Philox core through public Torch operations, no private RNG/per-environment generator. Use matrix_exp/solve and existing tables/loads/RK4. Contract 17 specifies carrier inertia, OU/drive approximations, supported configuration and offline conversion limits; complete aircraft/training is excluded.
 - Traceability: BKE-020–026, TST-223/320–328, CHG-022. New tests remain Planned and existing 116 methods need later regression. Current implementation is unverified; see implementation-status.md.
 
+### DEC-026: Generic translating planes and compliant point contact
+
+- Authorization: the user requested the next generic modules after the sampled-runtime rerun. This increment addresses the generic FDM-012 ground-contact layer without aircraft assets or training interfaces.
+- Design: pure signed-distance queries for one translating plane per environment; fixed body-datum point loads with unilateral linear spring/damper and smooth bounded isotropic friction. Runtime callbacks use current CG and RK-stage time, with no new hidden memory or checkpoint format.
+- Reuse: existing quaternion/tensor checks, point-force CG aggregation, continuous composition, strict configuration hashing and fault/reset/replay. mjlab delegates contact solving to MuJoCo/Warp and native JSBSim uses a different constraint workflow; importing those solvers would add another runtime rather than supply the required independent batched Torch force law. Record precise source/blob references in contract 19.
+- Limits: explicit penalty integration requires resolved stiffness/damping/friction scales and step-size checks. Wheel/brake/rolling/static constraints, mesh collision and native equivalence remain separate. Contact NED surfaces and FlightEnvironment AGL are explicitly distinct inputs.
+- Traceability: BKE-027–029, TST-225/330–332 and runner TST-329, CHG-026. Code/scripts are written, Pending user execution; manual review pending. No dependency or lock changes, tests or other project verification executed by the assistant.
+
+### DEC-027: Fixed-distribution co-moving fuel removal and stage gross properties
+
+- Authorization: the user explicitly requested fuel, variable-mass and dynamic-CG generic modules after the earlier CUDA/native stage completed.
+- Physics: fixed body reservoir centroids and specific inertia, nonnegative removal with co-moving local momentum, capacity/unusable bounds and actual demand rates. Dry carrier plus fuel defines gross stage properties; distinguish material velocity at instantaneous CG from the derivative of CG position. Angular inertia-rate momentum flux cancels the standalone I_dot term for this explicit subset.
+- Lifecycle: common-state contents/held rates; demand sampled once before each physics substep and before other sampled updates, gross properties recomputed per RK stage. Preparation/integration/finalization and all memory/clock changes share the existing row transaction. Cold reset/load/domain validation is atomic; no separate mutable fuel/mass cache.
+- Reuse: existing parallel-axis aggregation, tensor/linear algebra, point flow/wrench/rotor convention, composition, strict schema/signals, fault/reset/snapshot and reporting runner. JSBSim FGTank/FGMassBalance inform bounded reservoirs and aggregation; native varying tank centroid/ground nudges/engine routing are not reproduced. mjlab per-world parameter storage is engine-specific and not an open-system fuel solver.
+- Scope: explicit fixed-distribution/co-moving-removal FDM-010 subset; no slosh, in-flight refill, internal transfer/relative motion, changing within-tank geometry or nozzle momentum. No aircraft, training, new dependency or exact version restriction. Contract 21 records equations, reference blobs, APIs, schema and verification limits.
+- Traceability/status: BKE-030–032, TST-227/335–338 plus shared regression TST-329/333/313/334, CHG-035. 31 methods delivered, full 245/generic 129; all new/source-revision verification Pending user execution. Earlier passes retain historical source scope. No assistant verification execution.
+
 ## 后续决策记录约定
 
 后续每项决策记录：编号、确认日期、结论、理由、替代方案、受影响需求与验收、用户确认来源。DEC-001/002 已落实参考机型/任务，其他具体技术选型按状态继续细化；用户已确认的约束无需重复请求批准，任务源码迁移细节及其验收另行审阅。

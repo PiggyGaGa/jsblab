@@ -26,6 +26,10 @@
 using namespace JSBSim;
 
 namespace {
+// Exact international-foot conversion, also used by math/units.py. JSBSim's
+// equivalent FGJSBBase::fttom is protected and is not a public exporter API.
+constexpr double kFeetToMeters = 0.3048;
+
 void number(std::ostream& out, double value) {
   if (!std::isfinite(value)) throw std::runtime_error("Nonfinite native reference value");
   out << value;
@@ -161,7 +165,7 @@ void atmosphere(std::ostream& out, FGFDMExec& exec) {
   out << "\"atmosphere\":[";
   for (size_t i=0; i<heights.size(); ++i) {
     if (i) out << ',';
-    const double ft = heights[i]/FGJSBBase::fttom;
+    const double ft = heights[i]/kFeetToMeters;
     out << "{\"altitude_m\":"; number(out, heights[i]);
     out << ",\"temperature_rankine\":"; number(out, model->GetStdTemperature(ft));
     out << ",\"pressure_psf\":"; number(out, model->GetStdPressure(ft));
@@ -191,7 +195,7 @@ void accelerations(std::ostream& out, FGFDMExec& exec) {
     in.Moment = FGColumnVector3(.5,-1.,2.);
     in.vUVW = FGColumnVector3(50.,2.*i,-4.);
     in.vPQR = in.vPQRi = FGColumnVector3(.2,-.1,.3);
-    in.vGravAccel = FGColumnVector3(0.,0.,9.80665/FGJSBBase::fttom);
+    in.vGravAccel = FGColumnVector3(0.,0.,9.80665/kFeetToMeters);
     in.vOmegaPlanet = FGColumnVector3(0.,0.,0.);
     in.MultipliersList = &no_contacts;
     // Public module API, not the executive scheduler or an aircraft trajectory.

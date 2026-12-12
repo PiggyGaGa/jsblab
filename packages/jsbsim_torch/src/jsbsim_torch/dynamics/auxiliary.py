@@ -51,6 +51,7 @@ class FlightSample:
     mach: torch.Tensor
     ground_velocity_ned: torch.Tensor
     height_agl: torch.Tensor
+    cg_position_velocity_ned: torch.Tensor | None = None
 
 
 class FlightEnvironment:
@@ -79,7 +80,7 @@ class FlightEnvironment:
             wind = wind+value
         return wind
 
-    def sample(self, state, time, *, additional_wind=None):
+    def sample(self, state, time, *, additional_wind=None, cg_dot_body=None):
         tensor(state.data, (self.origin.numel(), state.data.shape[1]), self.origin)
         wind = self.wind_at(state.position_ned, time)
         if additional_wind is not None:
@@ -88,5 +89,9 @@ class FlightEnvironment:
         altitude = self.origin-state.position_ned[:, 2]
         atmosphere = self.atmosphere(altitude)
         air = air_data(state.velocity_body, state.quaternion, wind, atmosphere.density)
+        if cg_dot_body is None:
+            cg_dot_body = torch.zeros_like(state.position_ned)
+        tensor(cg_dot_body, state.position_ned.shape, state.data)
         return FlightSample(atmosphere, air, wind, air.speed/atmosphere.speed_of_sound,
-                            rotate(state.quaternion, state.velocity_body), altitude-self.terrain)
+                            rotate(state.quaternion, state.velocity_body), altitude-self.terrain,
+                            rotate(state.quaternion, state.velocity_body+cg_dot_body))

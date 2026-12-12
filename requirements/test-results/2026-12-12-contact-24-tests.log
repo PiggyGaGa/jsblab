@@ -1,0 +1,29 @@
+test_copied_configuration_owned_results_and_pure_queries (test_terrain.TerrainTests) ... ok
+test_flat_plane_sign_and_per_environment_height (test_terrain.TerrainTests) ... ok
+test_float32_and_invalid_geometry_metadata (test_terrain.TerrainTests) ... ok
+test_inclined_plane_uses_normal_distance_not_vertical_height (test_terrain.TerrainTests) ... ok
+test_nonfinite_queries_are_local_and_never_valid (test_terrain.TerrainTests) ... ok
+test_translation_and_material_velocity_at_independent_times (test_terrain.TerrainTests) ... ok
+test_body_datum_shift_and_body_world_rotation_invariance (test_contact.ContactTests) ... ok
+test_float32_batch_single_and_configuration_ownership (test_contact.ContactTests) ... ok
+test_friction_bound_opposes_slip_and_vanishes_at_rest (test_contact.ContactTests) ... ok
+test_inclined_normal_load_and_rotated_body_force (test_contact.ContactTests) ... ok
+test_invalid_parameters_and_metadata_raise (test_contact.ContactTests) ... ok
+test_moving_surface_relative_normal_and_tangent_velocity (test_contact.ContactTests) ... ok
+test_nonfinite_or_degenerate_row_is_not_hidden_when_separated (test_contact.ContactTests) ... ok
+test_point_rotation_multiple_contacts_and_moment_about_current_cg (test_contact.ContactTests) ... ok
+test_separation_touching_compression_rebound_and_no_adhesion (test_contact.ContactTests) ... ok
+test_contact_uses_current_reset_boundary_cg (test_contact_simulation.ContactSimulationTests) ... ok
+test_drop_rebounds_without_material_energy_gain_at_two_step_sizes (test_contact_simulation.ContactSimulationTests) ... ok
+test_loaded_oscillator_matches_analytical_solution_and_step_halving (test_contact_simulation.ContactSimulationTests) ... ok
+test_nonfinite_contact_load_quarantines_only_affected_row (test_contact_simulation.ContactSimulationTests) ... ok
+test_partial_reset_checkpoint_replay_and_independent_rows (test_contact_simulation.ContactSimulationTests) ... ok
+test_separated_contact_does_not_change_ballistic_motion (test_contact_simulation.ContactSimulationTests) ... ok
+test_static_support_balance_both_precisions_and_per_row_stiffness (test_contact_simulation.ContactSimulationTests) ... ok
+test_strict_schema_rejection_and_contact_configuration_identity (test_contact_simulation.ContactSimulationTests) ... ok
+test_translating_platform_uses_stage_time_and_relative_velocity (test_contact_simulation.ContactSimulationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 5.539s
+
+OK

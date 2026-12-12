@@ -11,6 +11,9 @@ class FlightState:
     """Position NED m, body ground velocity m/s, body->NED wxyz, body rate rad/s.
 
     Navigation is a fixed, nonrotating local frame. Position tracks the CG.
+    With co-moving fuel removal, body velocity is the rigid material velocity
+    field evaluated at instantaneous CG; CG position rate additionally has the
+    body-datum cg_dot label velocity. Constant mass retains its original meaning.
     `systems` holds all model memory; force callbacks must have no hidden state.
     """
 

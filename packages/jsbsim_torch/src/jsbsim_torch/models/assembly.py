@@ -1,6 +1,7 @@
 """Declarative generic component assembly, not a full JSBSim XML loader.
 
 Schema and lifecycle: requirements/17-generic-runtime-and-models.md (BKE-025).
+Optional fuel and dry/gross semantics: requirements/21-fuel-and-variable-mass.md.
 All static matrices/geometry are constructed once. Runtime histories remain in
 FlightState; writable named parameters have a separate transactional checkpoint.
 """
@@ -14,15 +15,19 @@ import torch
 from ..dynamics.aerodynamics import coefficient_wrench
 from ..dynamics.auxiliary import FlightEnvironment, point_air_velocity
 from ..dynamics.controls import FirstOrderActuatorBank, first_order_derivative
+from ..dynamics.contact import PointContact
 from ..dynamics.effectors import ThrustArray
 from ..dynamics.mass import MassProperties
+from ..dynamics.fuel import FuelTankBank
 from ..dynamics.propeller import Propeller
 from ..dynamics.shaft import DynamicPropeller, TorqueSpeedDrive, carrier_mass_properties
 from ..dynamics.systems import DelayLine, LinearStateSpace, PIDController
 from ..dynamics.wind import CosineGust, GaussianGust, WindField
+from ..dynamics.terrain import PlaneSurface
 from ..math.rotation import rotate
 from ..math.tables import Table1D
 from ..sim.composition import ComponentOutput, CompositeDynamics, ContinuousComponent, SampledComponent, StateLayout
+from ..sim.fuel import FuelMassDynamics
 from ..sim.parameters import BatchedParameters
 from ..sim.random import CounterRandom
 from ..sim.simulation import Simulation, SimulationConfig
@@ -72,7 +77,8 @@ class ConfiguredSimulation:
         wind = torch.zeros_like(state.position_ned)
         for name in self.wind_states:
             wind += self.model.layout.view(state.systems, name)
-        return self.environment.sample(state, self.simulation.time, additional_wind=wind)
+        return self.environment.sample(state, self.simulation.time, additional_wind=wind,
+                                       cg_dot_body=self.simulation.read_mass_sample().cg_dot)
 
     def configure_parameters(self, updates, env_ids=None):
         if self.parameters is None:
@@ -116,7 +122,7 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
     if type(num_envs) is not int or num_envs < 1 or dtype not in (torch.float32, torch.float64):
         raise ValueError("Need positive num_envs and float32/float64")
     device = torch.empty(0, device=device).device
-    allowed = {"format", "model_id", "units", "controls", "mass", "environment", "components", "parameters", "functions", "seed", "identities"}
+    allowed = {"format", "model_id", "units", "controls", "mass", "environment", "components", "parameters", "functions", "seed", "identities", "fuel"}
     _fields(spec, allowed, {"format", "model_id", "units", "controls", "mass", "components"})
     if spec["format"] != "generic-flight-model/v1" or spec["units"] != "SI":
         raise ValueError("Generic model requires generic-flight-model/v1 and SI units")
@@ -169,6 +175,24 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
                                     wind, gusts=gusts, profile=env.get("profile", "isa"))
 
     outputs, bindings, components, rotors, wind_states = {}, [], [], [], []
+    fuel_spec = spec.get("fuel")
+    tanks, fuel_initial, fuel_name = None, None, None
+    if "fuel" in spec:
+        fuel_keys = {"name", "flow_model", "capacity", "unusable", "locations", "specific_inertia", "initial", "demand"}
+        _fields(fuel_spec, fuel_keys, fuel_keys)
+        if fuel_spec["flow_model"] != "co-moving-removal":
+            raise ValueError("Fuel requires explicit co-moving-removal flow model")
+        locations = torch.tensor(fuel_spec["locations"], device=device, dtype=dtype)
+        if locations.ndim not in (2, 3) or locations.shape[-1] != 3 or locations.shape[-2] < 1:
+            raise ValueError("Fuel locations require [K,3] or [N,K,3]")
+        k = locations.shape[-2]
+        tanks = FuelTankBank(batch(fuel_spec["capacity"], (k,)), batch(fuel_spec["unusable"], (k,)),
+                             batch(fuel_spec["locations"], (k, 3)), batch(fuel_spec["specific_inertia"], (k, 3, 3)))
+        fuel_name = fuel_spec["name"]
+        StateLayout([(fuel_name, 2*k)])
+        fuel_initial = batch(fuel_spec["initial"], (k,))
+        if not bool(tanks.valid_contents(fuel_initial).all()):
+            raise ValueError("Initial fuel is outside [0,capacity]")
     graph = None
     graph_bindings = {}
     if "functions" in spec:
@@ -186,7 +210,8 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
         extra = torch.zeros_like(context.state.position_ned)
         for name in wind_states:
             extra = extra+context.system(name)
-        return environment.sample(context.state, context.time, additional_wind=extra)
+        cg_dot = getattr(context._mass_properties, "cg_dot", torch.zeros_like(extra))
+        return environment.sample(context.state, context.time, additional_wind=extra, cg_dot_body=cg_dot)
 
     def resolve(ref, context):
         group, name = ref.split("/", 1)
@@ -200,6 +225,11 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
             value = parameters.views[name]
         elif group == "state":
             value = getattr(context.state, name)
+        elif group == "fuel":
+            memory = context.system(fuel_name)
+            value = memory[:, :tanks.num_tanks] if name == "contents" else memory[:, tanks.num_tanks:]
+        elif group == "mass":
+            value = context.mass_properties.mass if name == "mass" else context.mass_properties.cg_body
         elif group == "flight":
             flight = sample(context)
             fields = {"airspeed": flight.air.speed, "alpha": flight.air.alpha, "beta": flight.air.beta,
@@ -361,6 +391,26 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
             return ComponentOutput(derivative=result.absolute_speed_dot[:, None], wrench=result.wrench)
         return ContinuousComponent(name, 1, evaluate)
 
+    def point_contact(node, name):
+        keys = {"points", "stiffness", "damping", "friction", "slip_speed", "surface"}
+        _fields(node, keys | {"kind", "name"}, keys)
+        surface_spec = node["surface"]
+        _fields(surface_spec, {"point", "normal", "velocity"}, {"point", "normal"})
+        surface = PlaneSurface(batch(surface_spec["point"], (3,)), batch(surface_spec["normal"], (3,)),
+                               batch(surface_spec.get("velocity", [0., 0., 0.]), (3,)))
+        points = torch.tensor(node["points"], device=device, dtype=dtype)
+        if points.ndim not in (2, 3) or points.shape[-1] != 3 or points.shape[-2] < 1:
+            raise ValueError("Contact points require shared [K,3] or batched [N,K,3]")
+        count = points.shape[-2]
+        contact = PointContact(batch(node["points"], (count, 3)),
+                               *(batch(node[key], (count,)) for key in
+                                 ("stiffness", "damping", "friction", "slip_speed")), surface=surface)
+
+        def evaluate(context):
+            result = contact.evaluate(context.state, context.mass_properties.cg_body, context.time)
+            return ComponentOutput(wrench=result.wrench)
+        return ContinuousComponent(name, 0, evaluate)
+
     if not isinstance(spec["components"], list):
         raise ValueError("Components must be a list")
     stream_ids = [node.get("stream") for node in spec["components"] if isinstance(node, dict) and node.get("kind") == "gaussian_wind"]
@@ -379,10 +429,17 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
             component = aerodynamics(node, name)
         elif kind == "dynamic_propeller":
             component = propulsion(node, name)
+        elif kind == "point_contact":
+            component = point_contact(node, name)
         else:
             raise ValueError(f"Unsupported generic component kind: {kind}")
         components.append(component)
-    model = CompositeDynamics(components, model_id=f'{spec["model_id"]}/generic-v1:{digest}/controls:{controls.fingerprint}')
+    model_id = f'{spec["model_id"]}/generic-v1:{digest}/controls:{controls.fingerprint}'
+    if tanks is None:
+        model = CompositeDynamics(components, model_id=model_id)
+    else:
+        read_demand = bind(fuel_spec["demand"], tanks.num_tanks)
+        model = FuelMassDynamics(components, tanks, read_demand, model_id=model_id, fuel_name=fuel_name)
 
     state_fields = {"position_ned": 3, "velocity_body": 3, "quaternion": 4, "omega_body": 3}
     flight_fields = {"airspeed": 1, "alpha": 1, "beta": 1, "dynamic_pressure": 1, "density": 1, "mach": 1, "air_velocity_body": 3}
@@ -401,6 +458,8 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
             output_widths[name] = 1
     groups = {"control": dict(controls.specification), "system": dict(model.layout.specification), "output": output_widths,
               "state": state_fields, "flight": flight_fields,
+              "mass": {"mass": 1, "cg": 3},
+              "fuel": {"contents": tanks.num_tanks, "rate": tanks.num_tanks} if tanks is not None else {},
               "function": {k: 1 for k in graph.report()["functions"]} if graph is not None else {},
               "parameter": {k: (1 if v.ndim == 1 else v.shape[1]) for k, v in parameters.views.items() if v.ndim <= 2} if parameters is not None else {}}
     for ref, width in bindings:
@@ -423,6 +482,8 @@ def build_simulation(spec, num_envs, *, device="cpu", dtype=torch.float32, confi
         initial_state = InitialStateRecord.from_file(initial_file, layout=model.layout, model_id=model.model_id,
             num_envs=num_envs, device=device, dtype=dtype).state
     initial = initial_state if initial_state is not None else model.layout.new_state(num_envs, device=device, dtype=dtype)
+    if tanks is not None and initial_state is None:
+        model.layout.view(initial.systems, fuel_name)[:, :tanks.num_tanks] = fuel_initial
     if initial.data.shape != (num_envs, 13+model.layout.size) or initial.data.device != torch.device(device) or initial.data.dtype != dtype:
         raise ValueError("Initial state must match model batch/layout/device/dtype")
     simulation = Simulation(initial, properties, model=model, model_id=model.model_id, config=cfg)

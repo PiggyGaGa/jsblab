@@ -1,0 +1,13 @@
+test_continuous_failure_rolls_back_already_computed_sample (test_sampled_simulation.SampledSimulationTests) ... ok
+test_float32_sampled_force (test_sampled_simulation.SampledSimulationTests) ... ok
+test_invalid_sample_rolls_back_memory_and_only_faulted_row (test_sampled_simulation.SampledSimulationTests) ... ok
+test_nonfinite_integrator_and_controls_preserve_sample_memory (test_sampled_simulation.SampledSimulationTests) ... ok
+test_partial_reset_snapshot_replay_and_owned_ticks (test_sampled_simulation.SampledSimulationTests) ... ok
+test_period_phase_and_held_force_match_piecewise_acceleration (test_sampled_simulation.SampledSimulationTests) ... ok
+test_same_tick_updates_read_preupdate_values_in_either_order (test_sampled_simulation.SampledSimulationTests) ... ok
+test_schedule_identity_invalid_declarations_and_output_shape (test_sampled_simulation.SampledSimulationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.667s
+
+OK

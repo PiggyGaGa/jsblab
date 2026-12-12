@@ -6,7 +6,8 @@ from .composition import (ComponentOutput, CompositeDynamics, ContinuousComponen
                           SampledComponent, SampledContext, StageContext, StateLayout)
 from .parameters import BatchedParameters
 from .random import CounterRandom
+from .fuel import FuelMassDynamics
 
 __all__ = ["FAULT_CONTROL", "FAULT_MODEL", "FAULT_STATE", "DynamicsModel", "MassAwareDynamicsModel", "Simulation", "SimulationConfig", "StepResult",
            "ComponentOutput", "CompositeDynamics", "ContinuousComponent", "StageContext", "StateLayout",
-           "SampledComponent", "SampledContext", "BatchedParameters", "CounterRandom"]
+           "SampledComponent", "SampledContext", "BatchedParameters", "CounterRandom", "FuelMassDynamics"]

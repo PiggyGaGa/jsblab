@@ -15,7 +15,7 @@ import torch
 from torch import Tensor
 
 from ..dynamics.state import FlightState, ModelOutput, Wrench
-from ..dynamics.mass import MassProperties
+from ..dynamics.mass import MassProperties, MassPropertiesSample
 
 
 def _field(name, width):
@@ -79,7 +79,7 @@ class StageContext:
     time: Tensor
     layout: StateLayout
     component_name: str
-    _mass_properties: MassProperties | None = None
+    _mass_properties: MassProperties | MassPropertiesSample | None = None
 
     @property
     def local_state(self):
@@ -89,7 +89,7 @@ class StageContext:
         return self.layout.view(self.state.systems, name)
 
     @property
-    def mass_properties(self) -> MassProperties:
+    def mass_properties(self) -> MassProperties | MassPropertiesSample:
         if self._mass_properties is None:
             raise ValueError(f"{self.component_name}: runtime mass parameters required; use Simulation or evaluate_with_mass_properties")
         return self._mass_properties
@@ -189,7 +189,7 @@ class CompositeDynamics:
             raise ValueError(f"{label} must have shape {shape} on state device/dtype")
 
     def evaluate_with_mass_properties(self, state: FlightState, controls: Tensor, time: Tensor,
-                                      properties: MassProperties) -> ModelOutput:
+                                      properties: MassProperties | MassPropertiesSample) -> ModelOutput:
         return self(state, controls, time, mass_properties=properties)
 
     def sampled_update(self, state, controls, time, properties, ticks, physics_dt):
@@ -209,7 +209,7 @@ class CompositeDynamics:
         return torch.cat(pieces, -1) if pieces else state.systems.clone()
 
     def __call__(self, state: FlightState, controls: Tensor, time: Tensor, *,
-                 mass_properties: MassProperties | None = None) -> ModelOutput:
+                 mass_properties: MassProperties | MassPropertiesSample | None = None) -> ModelOutput:
         n = state.data.shape[0]
         if state.systems.shape[1] != self.layout.size:
             raise ValueError("FlightState continuous-state width does not match component layout")
@@ -218,8 +218,8 @@ class CompositeDynamics:
         self._tensor(controls, (n, controls.shape[1]), state.data)
         self._tensor(time, (n,), state.data)
         if mass_properties is not None:
-            if not isinstance(mass_properties, MassProperties):
-                raise TypeError("mass_properties must be a validated MassProperties object")
+            if not isinstance(mass_properties, (MassProperties, MassPropertiesSample)):
+                raise TypeError("mass_properties must be validated base properties or a stage sample")
             self._tensor(mass_properties.mass, (n,), state.data)
             self._tensor(mass_properties.cg_body, (n, 3), state.data)
             self._tensor(mass_properties.inertia, (n, 3, 3), state.data)

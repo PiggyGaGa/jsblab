@@ -1,6 +1,18 @@
 # 需求与测试计划
 
-本文件是测试用例索引与状态记录。用户已回传 TST-301～309/311/314～317 共 94 项全部通过输出，用时 5.305 s，见 [本轮结果和原始输出](test-results/2026-12-12-generic-backend-94-tests.md)（CHG-020）；实际设备/版本未确认。旧 51/64 项证据仍保留。TST-310 基准及 TST-109 隔离验证仍待运行。命令见 [后端测试说明](../packages/jsbsim_torch/tests/README.md)。测试由用户执行，未经明确授权助手不得代跑。
+Latest result, CHG-037: **245/245 CUDA methods Passed** on NVIDIA GeForce RTX 3060 in 38.018 s, zero failures/errors/skips. [Archived CUDA report/log](test-results/2026-12-12-fuel-cuda-verification.md) records matching unchanged sources with the [31/245 CPU runs](test-results/2026-12-12-fuel-cpu-verification.md). All current declared method groups have CPU/CUDA pass evidence. The report's source-file manifest matches current tested files before the requested English commit. Post-fuel constant-mass native regression remains Pending user execution. No assistant test execution, code/dependency/tolerance change or other acceptance inference.
+
+Latest result, CHG-034: **both CPU/CUDA float32 native reports Passed all 12 metrics**. The complete TST-334 CPU/CUDA x float32/float64 matrix is **4/4 Passed**, with zero failed/nonfinite elements, original tolerances and matching native-reference/backend digests. [Complete matrix, archived reports and errors](test-results/2026-12-12-native-comparison-matrix.md). The planned CUDA/native execution stage is complete for the declared native subset and recorded RTX 3060. No assistant verification or code/dependency/tolerance change; manual review, isolated installation, performance and additional native-module coverage remain separate.
+
+Earlier results, CHG-031: all 214 CUDA methods Passed on NVIDIA GeForce RTX 3060 in 32.540 s, and corrected native generation TST-312 Passed with attributed v1.3.3 data. [Reports, reference and logs](test-results/2026-12-12-cuda-and-native-generation.md). The CUDA Python source-set digest matches the complete CPU run; the corrected C++ helper has separate provenance.
+
+Historical CHG-030 records the failed protected-constant compilation and its fix. [Failed log and diagnosis](test-results/2026-12-12-native-export-build-failed.md) remain unchanged; CHG-031 verifies the corrected helper's generation stage.
+
+Latest result, CHG-028: **all 214 methods Passed in one complete CPU regression**, unittest duration 12.573 s. [Archived report and log](test-results/2026-12-12-generic-backend-214-tests.md) record Python 3.10.12, Torch 2.14.1+cu130, unchanged sources and zero failures/errors/skips. This includes all previous 190 methods, 24 contact methods, the corrected overflow fixture and shared assembly/exports. The recorded source digest matches the earlier 24-method contact run. TST-301–309/311/314–328/330–332 have current CPU pass evidence; TST-329 full-run reporting is evidenced. The assistant did not run verification. Native TST-312/313, benchmark TST-310, isolated/CUDA and manual reviews remain separate.
+
+Earlier result, CHG-027: all 24 contact methods Passed on CPU in 5.539 s. [Targeted report and log](test-results/2026-12-12-contact-24-tests.md). Full discovery contains 214 methods and generic selection 98; current complete CPU pass evidence is CHG-028.
+
+Earlier result, CHG-025: all eight TST-325 CPU methods passed, verifying the corrected overflow fixture. See [targeted report and log](test-results/2026-12-12-sampled-simulation-8-tests.md). The [earlier full run](test-results/2026-12-12-generic-backend-190-tests-failed.md) remains Failed with 189 individual passes and one fixture error. CHG-028 subsequently verifies those 190 methods together with the contact increment. Recorded versions are not installation pins; CUDA was not tested. Historical 51/64/94 records remain unchanged. The user executes verification; the assistant did not rerun it.
 
 CHG-017 新增显式大气 profile、离线原生数据及比较工具。本轮 64 项覆盖新增 13 项和共享初始化修改后的回归；TST-312 原生构建/导出、TST-313 数值对照尚无用户执行证据，不能由单元测试通过替代。
 
@@ -8,7 +20,7 @@ CHG-019 新增命名连续组件、执行机构组和力系组合。CHG-020 已�
 
 CHG-021 新增三维查表和函数 XML 切片导入，TST-318/319 共 22 项及共享导出/解析修改后的完整回归预计 116 项，均待用户运行。上述 94 项结果仅对应 CHG-020，不自动适用于本轮修改。契约见 [第 16 号文档](16-three-dimensional-tables.md)。
 
-CHG-022 originally deferred new test work. CHG-023 responds to the user's request for scripts: TST-320–328 now have 74 methods across nine files, plus reporting tool TST-329. All are **Pending user execution**. Full discovery expects 190 methods including 116 existing regressions. No project logic was run by the assistant, and historical evidence is not extended. See [verification contract 18](18-generic-verification.md) and [implementation status](implementation-status.md).
+CHG-023 delivered 74 methods for TST-320–328 and runner TST-329. CHG-024 records 73 of those passing and one TST-325 fixture error, together with all existing 116 methods passing. CHG-025 records all eight corrected TST-325 methods passing. Those individual CPU results apply to their respective recorded source snapshots. See [verification contract 18](18-generic-verification.md) and [implementation status](implementation-status.md).
 
 ## 执行与状态
 
@@ -33,7 +45,7 @@ CHG-022 originally deferred new test work. CHG-023 responds to the user's reques
 | 用例编号 | 覆盖需求与验收 | 计划验证内容 | 当前状态 |
 | --- | --- | --- | --- |
 | TST-101 | NUM-001～010、FDM-001～002、VAL-001 | 单位、坐标、解析运动及数值收敛。 | 通用子集 TST-301～305/309 已由用户运行通过（CHG-016）；全球坐标等未覆盖部分仍计划，不将完整集合标记通过。 |
-| TST-102 | FDM-003～009、SCP-002、VAL-002 | 通用模块及后续目标模型的原生数值对照。 | TST-312/313 已交付不加载机型的通用模块工具，待用户执行；完整模型对照尚未实施。 |
+| TST-102 | FDM-003～009、SCP-002、VAL-002 | 通用模块及后续目标模型的原生数值对照。 | TST-312 generation Passed, CHG-031; TST-313/334 exported CPU/CUDA float32/float64 subset Passed, CHG-032–034. Complete aircraft and other native-module comparisons remain outside this subset. |
 | TST-103 | SIM-001～008、ENV-001～008、RL-003～005、SCP-013、VAL-003 | 批次、重置、随机流、环境终止与 rsl-rl rollout 契约。 | TST-309 的通用确定性子集已由用户运行通过（CHG-016）；随机过程、环境及 RL 契约仍计划。 |
 | TST-104 | SIM-009、SCP-001、VAL-004 | 仿真/采样/训练性能与显存。 | 通用无外力刚体 TST-310 已编写，待用户选择运行；机型/端到端训练及相对加速比未覆盖。 |
 | TST-105 | RL-001～008、APP-001～002、SCP-013、VAL-005 | 原生批量环境经 rsl-rl 适配完成 PPO 训练闭环和任务指标验证。 | 计划（脚本未实现）。 |
@@ -68,15 +80,18 @@ CHG-022 originally deferred new test work. CHG-023 responds to the user's reques
 | TST-213 | SCP-017、BKE-011、DEC-018、SCP-002 | 人工审阅官方最新正式发布来源、基线 tag/完整提交、后端发行版本、锁文件和文档，确认版本对齐且功能覆盖单独声明；后续对照数据绑定该基线。 | 待用户审阅；已同步版本及可编辑安装，未运行导入或功能兼容性测试。 |
 | TST-214 | APP-010、ENV-013/014、DEC-001/002/019/021 | 后续选择第 12 号案例时，审阅 C172/两项任务及 3 动作/11 观测等参考语义；不将案例参数当作通用后端约束。 | 来源已静态阅读，案例接入后置；无机型实现或运行结果。 |
 | TST-215 | BKE-012、DEC-020、SCP-017 | 人工审阅第三方 origin/HEAD、正式 tag、模型文件/blob 与必要功能盘点，确认工作区保留原状、物理基线和任务参考分开记录。 | 静态记录已完成，待用户审阅；未执行基线或模型测试。 |
-| TST-216 | SCP-018、SCP-011 | 人工审阅 commit 标题/正文为英语、提交范围与需求一致；Git 检查确认第三方克隆和本地环境未进入提交，提交后读取历史与工作区状态。 | 本次执行提交审阅，具体提交结果以 Git 历史为证据；不属于功能测试通过。 |
+| TST-216 | SCP-018、SCP-011 | 人工审阅 commit 标题/正文为英语、提交范围与需求一致；Git 检查确认第三方克隆和本地环境未进入提交，提交后读取历史与工作区状态。 | CHG-037: requested English commit covers tested backend, requirements and evidence; unrelated jsblab files remain outside its scope. Resulting commit identity is recorded in Git history, separate from functional acceptance. |
 | TST-217 | SCP-019、SCP-011/018 | 人工读取 Git 状态和分支指向，确认已创建并切换 develop，规则变更在 develop 提交，main 保持原提交，且无 codex/ 前缀；后续编辑/提交前确认分支。 | develop 已从 66fffbd 创建并切换；提交结果以 Git 历史为证据，不代表功能测试通过。 |
 | TST-218 | SCP-011/013、ENV-001、RL-001/011、ARC-006、DEC-014、VAL-009 | 人工审阅 CHG-014 文档差异：说明直接围绕原生 PyTorch 环境和 rsl-rl 组织，清除历史候选接口及其排除说明，保留需求编号、JSBGym 参考来源和终止/截断/自动重置语义。 | 文档已修订，待用户审阅；未运行测试或项目逻辑。 |
 | TST-219 | SCP-020、BKE-013/014、DEC-021、VAL-009 | 审阅通用后端无特定机型参数/固定动作或观测维数，当前契约、支持限制和模块/用例一致；第 12 号文档为后续案例，不能据此宣称各类飞机已可训练。 | 文档及代码已编写，待用户审阅；未执行项目逻辑。 |
 | TST-220 | SCP-002/006/010/011/017/020、BKE-015、VAL-002/009 | 审阅参考源码固定完整提交、原生公共模块调用、无机型/训练热路径依赖、出处与单位、默认 ISA 保留及工具/数值验收边界。 | 静态说明与代码已交付，待用户审阅；未构建或执行。 |
 | TST-221 | SCP-008～011/020、BKE-013/014/016～018、DEC-023、VAL-009 | 审阅命名布局、同阶段只读组件、当前质量参数与快照身份、物理单位、连续执行机构近似、力系移矩及成熟功能复用；无机型或隐式历史。 | CHG-019 代码和第 15 号文档已编写，待用户审阅。 |
 | TST-222 | SCP-008～011/017/020、NUM-010、BKE-006/014/019、DEC-024、VAL-009 | 审阅三维表独立切片网格/夹紧、固定参数所有权、查询梯度、填充开销、严格 XML 维数/属性限制、正式源码与复用依据。 | CHG-021 代码与第 16 号文档已编写，待用户审阅。 |
-| TST-223 | SCP-008–012/017/020, BKE-020–026, DEC-025, VAL-009 | Review explicit random/sampled lifecycle, rotor inertia/reaction, strict model/parameter/initial-state interfaces, reuse, deferred tests and the separate status ledger. | Pending user review; implementation is unverified, new scripts deferred. |
-| TST-224 | SCP-006/008–011, BKE-020–026, VAL-001/003/009/011 | Review CHG-023 test coverage, independent expectations/Random123 attribution, tolerances, resources, reporting and honest execution status. | Pending user review; scripts delivered but not executed. |
+| TST-223 | SCP-008–012/017/020, BKE-020–026, DEC-025, VAL-009 | Review explicit random/sampled lifecycle, rotor inertia/reaction, strict model/parameter/initial-state interfaces, reuse, original testing deferral and the separate status ledger. | Pending user review; declared CPU method coverage Passed, CHG-028. CHG-023 script delivery is reviewed under TST-224. |
+| TST-224 | SCP-006/008–011, BKE-020–026, VAL-001/003/009/011 | Review test coverage, independent expectations/attribution, tolerances/resources, reporting and failed/targeted/full regression evidence. | Pending user review; CHG-024–028 failure/fix, targeted and complete CPU evidence archived. |
+| TST-225 | SCP-006/008–011/017/020, BKE-027–029, FDM-012, DEC-026, VAL-009 | Review plane/NED/material-time conventions, penalty/contact/friction envelope, immutable configuration, current-CG lifecycle, mature reuse/reference blobs, independent expectations and user commands/resources. | Pending user review, CHG-026. No executable check is added for documentation review. |
+| TST-226 | SCP-002/006/008–011/017/020, BKE-002/005/015, VAL-002/009 | Review CUDA/native workflow ordering, execution ownership, exact baseline, existing-tool reuse, outputs/resources, unchanged tolerances and limited reference scope. | Pending user review, CHG-029. Documentation-only; no new executable script. |
+| TST-227 | SCP-006/008–011/017/020, BKE-030–032, FDM-010, DEC-027, VAL-009 | Review dry/gross convention, fixed-distribution co-moving mass flux, CG-label vs material velocity, stage lifecycle/rollback/identity, reserve/shortage/roundoff, source/reuse and independent test/resources. | Pending user review, CHG-035. Documentation-only review; no additional executable script. |
 
 ## 通用后端模块脚本（CHG-015）
 
@@ -84,27 +99,27 @@ CHG-022 originally deferred new test work. CHG-023 responds to the user's reques
 
 | 用例 | 覆盖需求 | 脚本与有效验收范围 | 状态 |
 | --- | --- | --- | --- |
-| TST-301 | NUM-001、BKE-014、VAL-001/011 | `packages/jsbsim_torch/tests/test_units.py`：已知换算、温标、dtype 和非法维度。 | 通过：用户输出，3 项，CHG-016。 |
-| TST-302 | NUM-002～004/008、BKE-014、VAL-001/011 | `test_rotations.py`：已知轴、组合、逆变换、风轴及退化四元数。 | 通过：用户输出，4 项，CHG-016。 |
-| TST-303 | NUM-010、BKE-006/014、VAL-001/011 | `test_tables.py`：节点、双线性解析解、夹紧/单节点、非法网格。 | 历史通过：5 项，CHG-016/020；CHG-021 同模块及导出扩展后待回归。 |
-| TST-304 | FDM-001/002、FDM-010 属性子集、NUM-008、VAL-001/011 | `test_mass.py`：平行轴、完整惯量、偏心力矩、非法参数；不覆盖连续质量流。 | 通过：用户输出，6 项，CHG-016。 |
-| TST-305 | FDM-003 子集、NUM-002/008、VAL-011 | `test_atmosphere.py`：干 ISA 参考点、分层连续、风速、低速和包线；非原生全设置对照。 | 通过：CHG-017 修改后 4 项由用户回归通过，CHG-018。 |
-| TST-306 | FDM-008/009 子集、NUM-010、BKE-006/014、VAL-011 | `test_expressions.py`：通用函数/表、依赖、非法配置和定义域；不覆盖整机 XML。 | 历史通过：6 项，CHG-016/020；CHG-021 表解析重构与报告增补后待回归。 |
-| TST-307 | FDM-006 子集、BKE-014、VAL-011 | `test_controls.py`：非对称映射、一阶导数/限速、正分段行程；不覆盖完整 FCS。 | 通过：CHG-019 修改后 4 项由用户回归通过，CHG-020。 |
-| TST-308 | FDM-004/005 子集、NUM-002、BKE-014、VAL-011 | `test_aerodynamics_propeller.py`：气动系数轴/移矩、规定转速推力、功率、反扭矩和陀螺项。 | 通过：用户输出，5 项，CHG-016。 |
-| TST-309 | NUM-005～008、FDM-001/002、SIM-001～008 确定性子集/011、BKE-002/003/005/013/014、VAL-001/003/011 | `test_simulation.py`：解析弹道/旋转、RK4 收敛、显式系统阶段、批次、重置、故障、快照、边界写入；无随机系统或 RL 验证。 | 通过：CHG-019 阶段回调分发修改后 14 项由用户回归通过，CHG-020。 |
+| TST-301 | NUM-001、BKE-014、VAL-001/011 | `packages/jsbsim_torch/tests/test_units.py`：已知换算、温标、dtype 和非法维度。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-302 | NUM-002～004/008、BKE-014、VAL-001/011 | `test_rotations.py`：已知轴、组合、逆变换、风轴及退化四元数。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-303 | NUM-010、BKE-006/014、VAL-001/011 | `test_tables.py`：节点、双线性解析解、夹紧/单节点、非法网格。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-304 | FDM-001/002、FDM-010 属性子集、NUM-008、VAL-001/011 | `test_mass.py`：平行轴、完整惯量、偏心力矩、非法参数；不覆盖连续质量流。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-305 | FDM-003 子集、NUM-002/008、VAL-011 | `test_atmosphere.py`：干 ISA 参考点、分层连续、风速、低速和包线；非原生全设置对照。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-306 | FDM-008/009 子集、NUM-010、BKE-006/014、VAL-011 | `test_expressions.py`：通用函数/表、依赖、非法配置和定义域；不覆盖整机 XML。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-307 | FDM-006 子集、BKE-014、VAL-011 | `test_controls.py`：非对称映射、一阶导数/限速、正分段行程；不覆盖完整 FCS。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-308 | FDM-004/005 子集、NUM-002、BKE-014、VAL-011 | `test_aerodynamics_propeller.py`：气动系数轴/移矩、规定转速推力、功率、反扭矩和陀螺项。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-309 | NUM-005～008、FDM-001/002、SIM-001～008 确定性子集/011、BKE-002/003/005/013/014、VAL-001/003/011 | `test_simulation.py`：解析弹道/旋转、RK4 收敛、显式系统阶段、批次、重置、故障、快照、边界写入；无随机系统或 RL 验证。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 | TST-310 | SIM-009、SCP-001、VAL-004 | `packages/jsbsim_torch/tools/benchmark.py`：无外力刚体物理吞吐、半批重置、CUDA 显存和硬件；不是完整机型/训练基准。 | 已编写，待用户选择运行；无性能数据或冻结门槛。 |
 
 ## 通用原生模块对照（CHG-017）
 
-命令、来源、资源、容差和输出见 [14-native-module-reference.md](14-native-module-reference.md)。TST-311/314 已由用户运行通过（CHG-018）；原生 TST-312/313 仍待执行证据，合成格式测试不计为原生参考。
+Commands, sources, resources, tolerances and outputs are in [contract 14](14-native-module-reference.md) and [workflow 20](20-cuda-native-verification.md). TST-311/314 Passed on CPU/CUDA, CHG-028/031. Native generation TST-312 Passed, CHG-031; TST-313/334 all four CPU/CUDA float32/float64 cells each Passed all 12 metrics, CHG-032–034. Synthetic format tests remain separate from native data/evidence.
 
 | 用例 | 覆盖需求 | 脚本及验收 | 状态 |
 | --- | --- | --- | --- |
-| TST-311 | FDM-003、NUM-001/008、BKE-014 | `tests/test_atmosphere_profiles.py`：默认保留、原生常数/温度节点、热力学关系和包线，4 项。 | 通过：用户输出，4 项，CHG-018。 |
-| TST-312 | SCP-002/017/020、BKE-015 | `tools/export_reference.py`、`tools/native_reference/`：固定 commit、C++ 原生模块、无飞机、出处/构建日志。成功导出不代表数值比较通过。 | 已编写，未构建/执行。 |
-| TST-313 | NUM-001～004/010、FDM-001/003/009 子集、BKE-015、VAL-002 | `validation/reference.py`：读取非空完整原生数据，按 SI、坐标和明确假设比较 12 项指标，保存环境、误差、失败索引和源码/数据摘要。 | 已编写，待用户生成数据后运行。 |
-| TST-314 | SCP-006/011、BKE-015 | `tests/test_reference_validation.py`：9 项格式/出处/基线/非有限与超差拒绝测试，不执行原生生成器。 | 通过：用户输出，9 项，CHG-018；不等于原生对照通过。 |
+| TST-311 | FDM-003、NUM-001/008、BKE-014 | `tests/test_atmosphere_profiles.py`：默认保留、原生常数/温度节点、热力学关系和包线，4 项。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-312 | SCP-002/017/020、BKE-015 | `tools/export_reference.py`、`tools/native_reference/`：固定 commit、C++ 原生模块、无飞机、出处/构建日志。成功导出不代表数值比较通过。 | Passed generation after protected-constant fix, CHG-031. Successful helper build/export, final data and build log archived. Earlier failure retained in CHG-030. |
+| TST-313 | NUM-001～004/010、FDM-001/003/009 子集、BKE-015、VAL-002 | `validation/reference.py`：读取非空完整原生数据，按 SI、坐标和明确假设比较 12 项指标，保存环境、误差、失败索引和源码/数据摘要。 | Passed all four CPU/CUDA float32/float64 cells: 12/12 metrics each, zero failed/nonfinite elements, CHG-032–034. Limited to the declared native cases/hardware. |
+| TST-314 | SCP-006/011、BKE-015 | `tests/test_reference_validation.py`：9 项格式/出处/基线/非有限与超差拒绝测试，不执行原生生成器。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 
 ## 通用组件组合（CHG-019）
 
@@ -112,9 +127,9 @@ CHG-022 originally deferred new test work. CHG-023 responds to the user's reques
 
 | 用例 | 覆盖需求 | 脚本与有效验收范围 | 状态 |
 | --- | --- | --- | --- |
-| TST-315 | BKE-013/014/016、NUM-005～008、FDM-001、SIM-001～005/007/011、VAL-001/003/011 | `test_composition.py`，13 项：命名布局/契约、闭式耦合解、float32、组合顺序、故障隔离/局部重置、快照重放和布局拒绝、当前质量/CG 更新与恢复。 | 通过：用户输出，13 项，CHG-020。 |
-| TST-316 | BKE-014/016/018、FDM-006、SIM-004/005/011、VAL-001/003/011 | `test_actuator_bank.py`，7 项：异构一阶参数、限幅/越界恢复、所有权、非法/非有限输入、闭式阶跃和局部重置；不覆盖原生离散执行机构全链。 | 通过：用户输出，7 项，CHG-020。 |
-| TST-317 | BKE-014/017、NUM-002/008、FDM-001/005/008 子集、VAL-001/011 | `test_effectors.py`，10 项：已知合力/移矩/力偶、任意方向、两种精度、每环境几何、有符号自由矩、物理分配矩阵、所有权及异常输入；无分配求解器或推进包线验收。 | 通过：用户输出，10 项，CHG-020。 |
+| TST-315 | BKE-013/014/016、NUM-005～008、FDM-001、SIM-001～005/007/011、VAL-001/003/011 | `test_composition.py`，13 项：命名布局/契约、闭式耦合解、float32、组合顺序、故障隔离/局部重置、快照重放和布局拒绝、当前质量/CG 更新与恢复。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-316 | BKE-014/016/018、FDM-006、SIM-004/005/011、VAL-001/003/011 | `test_actuator_bank.py`，7 项：异构一阶参数、限幅/越界恢复、所有权、非法/非有限输入、闭式阶跃和局部重置；不覆盖原生离散执行机构全链。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-317 | BKE-014/017、NUM-002/008、FDM-001/005/008 子集、VAL-001/011 | `test_effectors.py`，10 项：已知合力/移矩/力偶、任意方向、两种精度、每环境几何、有符号自由矩、物理分配矩阵、所有权及异常输入；无分配求解器或推进包线验收。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 
 ## 通用三维查表（CHG-021）
 
@@ -122,22 +137,54 @@ CHG-022 originally deferred new test work. CHG-023 responds to the user's reques
 
 | 用例 | 覆盖需求 | 脚本与有效验收范围 | 状态 |
 | --- | --- | --- | --- |
-| TST-318 | NUM-007/008/010、BKE-014/019、SIM-001～004/007/008 子集、VAL-001/011 | `test_tables_3d.py`，12 项：已知三线性多项式、非均匀/独立切片网格、逐片夹紧、广播/标量、单节点、非有限、查询梯度、float32、参数所有权及单/批一致；无原生或性能证据。 | 待用户运行。 |
-| TST-319 | NUM-007/008/010、FDM-008/009、BKE-006/014/019、SIM-001/004/005/007/011 子集、VAL-001/003/011 | `test_expressions_3d.py`，10 项：严格三维 XML、lookup 顺序、负号/依赖、不同网格、两种精度/梯度、缺失/非法数据、来源报告与通用批量仿真/重置/重放；不覆盖整机 XML。 | 待用户运行。 |
+| TST-318 | NUM-007/008/010、BKE-014/019、SIM-001～004/007/008 子集、VAL-001/011 | `test_tables_3d.py`，12 项：已知三线性多项式、非均匀/独立切片网格、逐片夹紧、广播/标量、单节点、非有限、查询梯度、float32、参数所有权及单/批一致；无原生或性能证据。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-319 | NUM-007/008/010、FDM-008/009、BKE-006/014/019、SIM-001/004/005/007/011 子集、VAL-001/003/011 | `test_expressions_3d.py`，10 项：严格三维 XML、lookup 顺序、负号/依赖、不同网格、两种精度/梯度、缺失/非法数据、来源报告与通用批量仿真/重置/重放；不覆盖整机 XML。 | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
 
 ## Generic feature verification scripts (CHG-022/023)
 
-CHG-023 provides the following scripts, commands/resources in [contract 18](18-generic-verification.md), and a reporting runner. Methods are statically counted; no execution evidence exists for them. The user remains the execution owner. Public runtime changes also require regression of the existing 116 methods.
+CHG-024/025 user evidence records the original failed full run and corrected targeted pass. CHG-028 now verifies all these groups and the contact increment together in a complete successful 214-method CPU run. Preserve earlier records as history; the user remains the execution owner.
 
 | Test | Requirements | Planned acceptance | Status |
 | --- | --- | --- | --- |
-| TST-320 | BKE-020, SIM-005/006/011 | test_random_streams.py, 8 methods: known answers/scalar oracle, identity/stream/episode/counter, reset/reorder, moments and invalid inputs. | Pending user execution. |
-| TST-321 | BKE-021, FDM-003/011 | test_wind.py, 7 methods: steady/shear/cosine, OU moments/initialization, diagnostics and float32. | Pending user execution. |
-| TST-322 | BKE-022, NUM-002/004/008, FDM-004/005 | test_auxiliary.py, 6 methods: point flow/frames, Mach/rates, pure reads and invalid inputs. | Pending user execution. |
-| TST-323 | BKE-023, FDM-001/002/005/013 | test_shaft.py, 8 methods: torque/load, arbitrary axes/spin, carrier inertia, integrated momentum/work and envelope. | Pending user execution. |
-| TST-324 | BKE-024, FDM-006/009 | test_systems.py, 10 methods: analytical state-space/discrete conversion, PID, delay, deadband/hysteresis. | Pending user execution. |
-| TST-325 | BKE-024, NUM-005/006, SIM-004/005/007/011 | test_sampled_simulation.py, 8 methods: timing/hold, pre-update reads, rollback, reset/replay and schedule identity. | Pending user execution. |
-| TST-326 | BKE-025, FDM-008, SIM-004/005/007/011 | test_parameters.py, 6 methods: candidate validation/atomic rejection, reset boundary, row isolation and live references. | Pending user execution. |
-| TST-327 | BKE-020–025, FDM-008/009, SIM-001–008/011 | test_model_assembly.py, 13 methods: all factories, function/parameter bindings, independent builds, episodes and combined checkpoints. | Pending user execution. |
-| TST-328 | BKE-026, FDM-007, BKE-008 | test_initialization.py, 8 methods: offline provenance/digests, units/frames/attitude/identity, broadcast and named history. | Pending user execution. |
-| TST-329 | SCP-006/010/011, VAL-009/011, BKE-020–026 | tools/verify_generic.py: full/selected discovery, actual execution, explicit device, strict status/logs, environment/source records and source-change detection. No separate unittest method is counted. | Pending user execution. |
+| TST-320 | BKE-020, SIM-005/006/011 | test_random_streams.py, 8 methods: known answers/scalar oracle, identity/stream/episode/counter, reset/reorder, moments and invalid inputs. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-321 | BKE-021, FDM-003/011 | test_wind.py, 7 methods: steady/shear/cosine, OU moments/initialization, diagnostics and float32. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-322 | BKE-022, NUM-002/004/008, FDM-004/005 | test_auxiliary.py, 6 methods: point flow/frames, Mach/rates, pure reads and invalid inputs. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-323 | BKE-023, FDM-001/002/005/013 | test_shaft.py, 8 methods: torque/load, arbitrary axes/spin, carrier inertia, integrated momentum/work and envelope. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-324 | BKE-024, FDM-006/009 | test_systems.py, 10 methods: analytical state-space/discrete conversion, PID, delay, deadband/hysteresis. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-325 | BKE-024, NUM-005/006, SIM-004/005/007/011 | test_sampled_simulation.py, 8 methods: timing/hold, pre-update reads, rollback, reset/replay and schedule identity. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-326 | BKE-025, FDM-008, SIM-004/005/007/011 | test_parameters.py, 6 methods: candidate validation/atomic rejection, reset boundary, row isolation and live references. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-327 | BKE-020–025, FDM-008/009, SIM-001–008/011 | test_model_assembly.py, 13 methods: all factories, function/parameter bindings, independent builds, episodes and combined checkpoints. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-328 | BKE-026, FDM-007, BKE-008 | test_initialization.py, 8 methods: offline provenance/digests, units/frames/attitude/identity, broadcast and named history. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-329 | SCP-006/010/011, VAL-009/011, BKE-020–029 | tools/verify_generic.py: full/selected discovery, actual execution, explicit device, strict status/logs, environment/source records and source-change detection. No separate unittest method is counted. | Complete CPU discovery/success/artifacts evidenced, CHG-028; earlier failure/selected success retained under CHG-024/025/027. Other runner/device/infrastructure branches remain pending. |
+
+## Ground contact verification (CHG-026)
+
+The user executed all 24 methods successfully on CPU, CHG-027, then all 214 methods together, CHG-028. No assistant imports, tests, simulations or benchmarks were run. [Contract 19](19-generic-ground-contact.md) specifies formulas, independent analytical/energy expectations, tolerances, supported envelope, commands/resources and output locations. Full shared-package CPU regression Passed. This does not accept complete native landing gear or arbitrary stable contact parameters.
+
+| Test | Requirements | Planned acceptance | Status |
+| --- | --- | --- | --- |
+| TST-330 | BKE-027, NUM-002/004/008, FDM-008/012, SIM-001/004/011 | test_terrain.py, 6 methods: signed/sloped/translating planes, per-row times/heights, copied configuration/owned readouts, invalid query isolation, float32 and structural checks. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-331 | BKE-028, NUM-002–005/007/008, FDM-001/002/012, SIM-001/004/011 | test_contact.py, 9 methods: unilateral compression/rebound, friction work/bound, slopes, moving material, rotational flow, CG/datum/frame transforms, row diagnostics, ownership, float32/batch and invalid parameters. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-332 | BKE-029, BKE-025, FDM-001/002/008/012, NUM-005–008, SIM-001–008/011, VAL-001/003/011 | test_contact_simulation.py, 9 methods: static support, exact loaded oscillator/refinement, drop energy/refinement, translating support, separated ballistic path, partial reset/checkpoint/batch, current CG, fault quarantine and strict config identity. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+
+## CUDA/native stage (CHG-029)
+
+These acceptance items reuse existing scripts and add no unittest methods. CHG-029 originally contained 214 methods; current full discovery is 245. Commands, order, fixed scope, per-cell criteria/resources and evidence retention are in [workflow 20](20-cuda-native-verification.md) and [fuel contract 21](21-fuel-and-variable-mass.md). Native export TST-312 and comparison TST-313 remain independent from unit-test passes and from each other.
+
+| Test | Requirements | Acceptance / existing tools | Status |
+| --- | --- | --- | --- |
+| TST-333 | BKE-002/005/030–032, NUM-001–008/010, declared FDM/SIM subsets, VAL-001/003/011, SCP-006/010/011 | verify_generic.py --device cuda:0: all current 245 methods completed with no failure/error/skip/expected failure/unexpected success, passed status, unchanged sources and actual CUDA; retain log/report/device metadata. | Passed: 245/245 on cuda:0 / NVIDIA GeForce RTX 3060, CHG-037; unchanged recorded sources match CPU and current files. Historical CHG-031 evidence retained. |
+| TST-334 | BKE-015, NUM-001–004/010, FDM-001/003/009 subsets, VAL-002, SCP-002/006/010/011/017 | Existing native exporter and validation.reference; one fixed attributed dataset, 12 metrics independently passing for CPU/CUDA x float32/float64, matched reference digest and explicit device/dtype. Native generation prerequisite is TST-312; individual numerical comparisons are TST-313. | Passed: 4/4 cells, 12/12 metrics each. Float64 CHG-032/033, float32 CHG-034; common reference/backend digests and original tolerances. |
+
+TST-329's fuel selectors and full CPU/CUDA discovery/reporting are evidenced by CHG-036/037. TST-313/334's changed-shared-source constant-mass native regression remains Pending user execution. Earlier native passes retain their recorded scope and do not cover fuel/variable-CG physics. Reuse the generated reference with fresh report names; no assistant execution or regenerated baseline is needed.
+
+## Fuel and variable-mass verification (CHG-035)
+
+All 31 methods Passed on CPU and within full 245-method CPU/CUDA regressions, CHG-036/037. Generic selection contains 129 methods in sixteen files. The user executed verification; no assistant imports/tests/simulations/benchmarks were run. Contract 21 defines fixed-distribution co-moving-removal assumptions, capacity/reserve, dry/gross semantics, equations and tolerances. Declared device coverage does not accept complete FDM-010 or native FGTank equivalence.
+
+| Test | Requirements | Planned acceptance | Status |
+| --- | --- | --- | --- |
+| TST-335 | BKE-030, FDM-008/010, NUM-007/008, SIM-001/004/011 | test_fuel.py, 8 methods: rate/availability/reserve/shortage, refill mass accounting, numeric projection budget, ownership, invalid rows/materials/metadata, dtype and batch. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-336 | BKE-031, FDM-001/002/010, NUM-002–008, SIM-001/004/011, VAL-001/003 | test_dynamic_mass.py, 7 methods: analytical gross properties/rates, intrinsic inertia/finite differences, open-system linear/angular momentum flux, CG kinematics, exact no-flow reduction, diagnostics/datum/dtype/batch. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-337 | BKE-032, BKE-013/016, FDM-001/002/010, NUM-005–008, SIM-001–008/011, VAL-001/003/011 | test_fuel_simulation.py, 9 methods: fixed-datum CG motion, logarithmic variable-mass force/torque, depletion, per-physics demand, rollback, partial reset/replay, invalid state/checkpoint transactions and owned gross/base/rate readouts. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |
+| TST-338 | BKE-025/026/030–032, FDM-007/008/010, NUM-002/007/008, SIM-001/004/005/007/011 | test_fuel_assembly.py, 7 methods: dry/gross initial values/current-CG loads, per-row contents/environment velocities, fuel/mass/function signals, combined checkpoints/identity, explicit initial state, schema rejection and float32 batch. | Passed in complete CPU and RTX-3060 CUDA regressions (245 methods each), CHG-036/037. |

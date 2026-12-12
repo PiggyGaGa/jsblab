@@ -93,3 +93,7 @@ CHG-021 增加 BKE-019 三维查表和 XML 导入，支持不同切片网格，�
 ## Generic feature-list extensions
 
 [Contract 17](17-generic-runtime-and-models.md) defines BKE-020–026: explicit random streams, wind/OU disturbance, local flow/auxiliary quantities, fixed-axis shaft dynamics, sampled control scheduling, SI model/parameter assembly, and offline initial-state consumption. Native trim solving/conversion, complete engines/system XML and aircraft-specific assets remain separate scope. Traceability: DEC-025, CHG-022 and TST-223/320–328. Track implementation and verification in [implementation-status.md](implementation-status.md); the user deferred preparation/execution of new tests.
+
+[Contract 19](19-generic-ground-contact.md) defines BKE-027–029: batched translating planes, compliant point/skid normal loads, regularized friction, current-CG moment transfer and strict assembly. This is an explicit force-law subset of FDM-012, with wheel/static-constraint/native-equivalence acceptance separate. Traceability: DEC-026, CHG-026, TST-225/330–332. Current status is in the dedicated ledger.
+
+[Contract 21](21-fuel-and-variable-mass.md) defines BKE-030–032: bounded reservoirs, dry-plus-fuel mass/CG/inertia, co-moving-removal kinematics/momentum and common-state runtime/assembly. This FDM-010 subset excludes arbitrary internal mass motion and exhaust-relative flow. Traceability: DEC-027, CHG-035, TST-227/335–338. Status remains in the dedicated ledger.

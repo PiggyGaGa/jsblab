@@ -1,6 +1,6 @@
 """User-run verification with logs, environment/source records and strict status.
 
-TST-329 / CHG-023. Does not build JSBSim, run benchmarks or start training.
+TST-329 / CHG-023/026/035. Does not build JSBSim, run benchmarks or start training.
 """
 
 import argparse
@@ -22,6 +22,8 @@ import unittest
 GENERIC_MODULES = (
     "random_streams", "wind", "auxiliary", "shaft", "systems",
     "sampled_simulation", "parameters", "model_assembly", "initialization",
+    "terrain", "contact", "contact_simulation",
+    "fuel", "dynamic_mass", "fuel_simulation", "fuel_assembly",
 )
 
 
@@ -60,7 +62,7 @@ def source_record(repo, package):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("all", "generic"), default="all", help="all includes existing regression; generic selects CHG-022 modules")
+    parser.add_argument("--suite", choices=("all", "generic"), default="all", help="all includes existing regression; generic selects generic extension modules")
     parser.add_argument("--module", nargs="+", choices=GENERIC_MODULES, help="select specific generic modules instead of a suite")
     parser.add_argument("--device", default="cpu", help="cpu (default), cuda, or cuda:N; no implicit GPU fallback")
     parser.add_argument("--output-dir", help="default: outputs/backend-tests/verify-<suite>-<device>")

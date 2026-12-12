@@ -64,7 +64,11 @@ class SampledSimulationTests(TensorTest):
 
     def test_nonfinite_integrator_and_controls_preserve_sample_memory(self):
         def explode(context):
-            value = torch.where(context.controls == 777., 1e308, 0.)
+            # Scalar-only where branches use the default float dtype, even when
+            # controls are float64. Keep the injected derivative finite in the
+            # explicit state dtype; dt=10 then overflows the integrator stage.
+            huge = torch.full_like(context.local_state, 1e308)
+            value = torch.where(context.controls == 777., huge, torch.zeros_like(huge))
             return ComponentOutput(derivative=value)
         model, sim = self.runtime([SampledComponent("held", 1, 1, lambda c: c.local_state+1), ContinuousComponent("explode", 1, explode)], dt=10.)
         sim.step(self.tensor([[0.], [777.]]))

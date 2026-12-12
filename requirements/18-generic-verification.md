@@ -2,7 +2,7 @@
 
 CHG-023 delivers the scripts previously deferred under CHG-022. The user requested verification scripts, not assistant execution. No tests, imports, simulations, type checks, native builds or benchmarks were run by the assistant. Actual status belongs in [implementation-status.md](implementation-status.md).
 
-Scope: implemented BKE-020–026 subsets in [contract 17](17-generic-runtime-and-models.md), plus regression of existing generic functionality. This does not verify absent capabilities such as contact, fuel flow, global Earth, complete engines/XML or advanced turbulence. Traceability: SCP-006/008–011, NUM-002–008, relevant FDM/SIM subsets, VAL-001/003/009/011, TST-224/320–329.
+Scope: BKE-020–026 in [contract 17](17-generic-runtime-and-models.md), BKE-027–029 point contact in [contract 19](19-generic-ground-contact.md) and BKE-030–032 co-moving fuel/mass in [contract 21](21-fuel-and-variable-mass.md), plus existing generic regression. Complete wheel constraints, arbitrary mass transfer/slosh/exhaust, global Earth, complete engines/XML and advanced turbulence remain outside these scripts. Traceability: SCP-006/008–011, NUM-002–008, declared FDM/SIM subsets, VAL-001/003/009/011, TST-224/225/227/320–338, CHG-023/026/035.
 
 ## Module coverage
 
@@ -17,10 +17,17 @@ Scope: implemented BKE-020–026 subsets in [contract 17](17-generic-runtime-and
 | TST-326 | test_parameters.py | 6 | Live views, coupled-candidate checks, atomic rejection, reset/fault boundaries, row indices, snapshot load and ownership. |
 | TST-327 | test_model_assembly.py | 13 | Analytical actuator/load/mass integration, all eight factories, function bindings/live scalar parameters, OU phase timing, pure refresh, episode reset/replay, combined checkpoint transactions, independent instances, strict schemas, JSON example and float32. |
 | TST-328 | test_initialization.py | 8 | Shared/per-row records, digest/provenance, known Euler attitude, complete memory, wrong frames/identity/metadata, nonfinite/degenerate state, duplicate JSON and matching assembled initial-file ingestion. |
+| TST-330 | test_terrain.py | 6 | Signed normal distances, sloped/translating planes, independent clocks, ownership, nonfinite query isolation and float32. |
+| TST-331 | test_contact.py | 9 | Analytical normal/friction loads, dissipation/bound, rotational flow, moving ground, frame/datum transforms, ownership, invalid rows/parameters and batch agreement. |
+| TST-332 | test_contact_simulation.py | 9 | Static/analytical support, drop energy/refinement, stage-time platform, ballistic separation, reset/replay, current CG, overflow quarantine and strict configuration identity. |
+| TST-335 | test_fuel.py | 8 | Capacity/reserve, bounded rate/shortage, cold refill conservation, roundoff, ownership, invalid domains and dtype/batch. |
+| TST-336 | test_dynamic_mass.py | 7 | Analytical gross properties/rates, intrinsic inertia, finite differences, open-system momentum flux, CG-label kinematics, no-flow reduction and diagnostics. |
+| TST-337 | test_fuel_simulation.py | 9 | Free-datum/logarithmic force/torque analytics, depletion, demand clock, transactional rollback/reset/checkpoint and owned readers. |
+| TST-338 | test_fuel_assembly.py | 7 | Dry/gross/current-CG load semantics, per-row fuel, velocity readouts, mass/fuel/functions, initial overrides, identity/schema and float32 batch. |
 | TST-329 | tools/verify_generic.py | User-run tool | Real test execution, strict nonzero discovery/completion, failure status, device selection, logs, environment/source provenance and JSON summary. No separate unittest method is counted for this tool. |
 | TST-224 | Documentation/manual review | Not executable | Coverage, independent expected values, tolerances, resources, honest status, source attribution and report interpretation. |
 
-There are 74 new test methods in nine files, plus 116 existing methods: **190 expected for full discovery**. Counts are static, not evidence of execution or success. Tests use standard-library unittest and existing Torch; no additional dependency or third-party checkout is required. Synthetic fixtures in generic_fixtures.py do not contain aircraft parameters.
+CHG-023 delivered 74 extension methods, CHG-026 added 24 contact methods, and CHG-035 adds 31 fuel/mass methods: **129 extension methods in sixteen files**, plus 116 earlier methods, **245 expected for full discovery**. Counts are static, not execution evidence. Tests use standard-library unittest and existing Torch; no dependency or third-party checkout is added. Fixtures contain no aircraft parameters. Contract 19/TST-225 covers contact, and contract 21/TST-227 covers fuel assumptions, independent expectations, tolerances/resources and targeted/full-regression commands.
 
 ## User commands
 
@@ -54,7 +61,7 @@ An individual file can also run through existing unittest discovery:
 uv run --locked --package jsbsim-torch -m unittest discover -s packages/jsbsim_torch/tests -p test_random_streams.py -v
 ```
 
-Direct discovery defaults to CPU unless JSBSIM_TORCH_TEST_DEVICE is supplied. The reporting runner sets that variable from its explicit --device option, whose default is CPU. --module accepts random_streams, wind, auxiliary, shaft, systems, sampled_simulation, parameters, model_assembly and initialization. It overrides suite selection, rejects duplicate modules and does not run selected modules twice.
+Direct discovery defaults to CPU unless JSBSIM_TORCH_TEST_DEVICE is supplied. The reporting runner sets it from --device, default CPU. --module accepts random_streams, wind, auxiliary, shaft, systems, sampled_simulation, parameters, model_assembly, initialization, terrain, contact, contact_simulation, fuel, dynamic_mass, fuel_simulation and fuel_assembly. It overrides suite selection, rejects duplicate modules and does not run selected modules twice.
 
 ## Artifacts and acceptance
 
@@ -79,4 +86,4 @@ Estimated, unmeasured resources: small batches and at most a few hundred physica
 - Rotor scenarios have zero aerodynamic loads, zero gravity and analytical torque/work identities; arbitrary-axis and opposite-spin cases expose sign/double-inertia errors without aircraft data.
 - Integration step sizes are chosen to resolve the fastest tested lag. Failure should retain the full report/log; tolerances must not be widened merely to obtain a pass.
 
-Native TST-312/313, isolated TST-109 and benchmark TST-310 remain separate commands in the existing [test guide](../packages/jsbsim_torch/tests/README.md) and [native contract](14-native-module-reference.md). Newly delivered verification remains Pending user execution until results are supplied.
+Native TST-312/313, isolated TST-109 and benchmark TST-310 remain separate commands in the existing [test guide](../packages/jsbsim_torch/tests/README.md) and [native contract](14-native-module-reference.md). Current execution evidence and any correction/rerun status belong in [implementation-status.md](implementation-status.md) and [test.md](test.md).

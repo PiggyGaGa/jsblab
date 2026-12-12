@@ -52,9 +52,9 @@ Explicit system slices contain continuous memory and, under [contract 17](17-gen
 - 默认 ISA 使用 `R=287.05287`、`g=9.80665`；CHG-017 增加显式 jsbsim profile 保留原生英制节点与常数，见第 14 号文档。原生数值对照仍未执行；湿度等尚未覆盖。
 - 螺旋桨覆盖正转速、正功率、前向轴流及静止静态工况，CT/CP 超表范围端点夹紧。反向轴流、风车/反推等返回无效标记和 NaN。未实现发动机、桨叶动态、桨距控制、压缩性或转速加速反作用力矩；规定转速模型不等于完整推进链路。
 - 一阶执行机构要求有限正 tau/rate 与有效限位，非法参数、非有限状态/命令返回 NaN。kinematic 要求位置递增、首段时间 0、其余时间正；零时间跳变、完整 FCS XML 和离散调度未实现。kinematic.advance 为独立离散推进，不应在 RK4 回调中反复调用后冒充连续导数。
-- 质量聚合只是瞬时属性；燃油/质量流、动质心修正及相关运动方程未实现。运行时只允许 reset 后、物理步数为零时更新所选环境质量参数。**不宣称完成 FDM-010。**
+- Base mass parameters are updated only after reset with zero physics ticks. [Contract 21](21-fuel-and-variable-mass.md) adds a separate fixed-distribution co-moving fuel provider for stage gross mass, CG and inertia with explicit open-system kinematics. This does not accept complete FDM-010 or arbitrary mass transfer/slosh/exhaust behavior. Traceability: BKE-030–032, TST-227/335–338, CHG-035.
 - 惯量对称性按矩阵最大元素的相对 32×dtype epsilon 检查，接受的舍入误差显式对称化；要求正定和主惯量三角不等式。组件允许半正定点质量，零质量组件不可带非零固有惯量。
-- Later scope includes Earth curvature/rotation/Coriolis/global position, contact, complete turbulence and XML/property trees, compile, multi-GPU, aircraft, tasks and RL adaptation. Contract 17 specifies the narrower sampled-system, OU-gust and generic-assembly extensions; these are not complete upstream implementations.
+- Later scope includes Earth curvature/rotation/Coriolis/global position, complete wheel/contact constraints, complete turbulence and XML/property trees, compile, multi-GPU, aircraft, tasks and RL adaptation. Contract 17 specifies the narrower sampled-system, OU-gust and generic-assembly extensions; [contract 19](19-generic-ground-contact.md) specifies compliant point contact against translating planes. These are not complete upstream implementations. Traceability: BKE-027–029, TST-225/330–332, CHG-026.
 
 ## 4. 状态、故障与复现
 

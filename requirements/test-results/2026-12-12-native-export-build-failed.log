@@ -1,0 +1,175 @@
+
+$ git -C /home/liana/SSD/Ubuntu/robot/jsblab/thirdparty/jsbsim archive --format=tar 66f7fafc07fe13e7ede9db20873030fed2881713
+
+$ cmake -S /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter -B /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/build -DCMAKE_BUILD_TYPE=Release -DJSBSIM_SOURCE_DIR=/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source -DREFERENCE_COMMIT=66f7fafc07fe13e7ede9db20873030fed2881713 -DEXPORTER_SHA256=f79784aaa5f3546e84a17c69ac5dcdf30c928651cda07cd379387025a82e2558
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found PkgConfig: /usr/bin/pkg-config (found version "0.29.2")
+-- -- Found LSB_Release: /usr/bin/lsb_release
+-- Configuring done (1.0s)
+-- Generating done (1.0s)
+-- Build files have been written to: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/build
+
+$ cmake --build /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/build --config Release --target jsbsim_native_reference --parallel 2
+[  0%] Building CXX object upstream/src/initialization/CMakeFiles/Init.dir/FGInitialCondition.cpp.o
+[  0%] Building CXX object upstream/src/GeographicLib/CMakeFiles/GeographicLib.dir/Geodesic.cpp.o
+[  1%] Building CXX object upstream/src/GeographicLib/CMakeFiles/GeographicLib.dir/GeodesicLine.cpp.o
+[  2%] Building CXX object upstream/src/GeographicLib/CMakeFiles/GeographicLib.dir/Math.cpp.o
+[  2%] Built target GeographicLib
+[  2%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGGroundCallback.cpp.o
+[  3%] Building CXX object upstream/src/initialization/CMakeFiles/Init.dir/FGTrim.cpp.o
+[  4%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGPropertyManager.cpp.o
+[  6%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGScript.cpp.o
+[  7%] Building CXX object upstream/src/initialization/CMakeFiles/Init.dir/FGTrimAxis.cpp.o
+[  8%] Building CXX object upstream/src/initialization/CMakeFiles/Init.dir/FGLinearization.cpp.o
+[  9%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGXMLElement.cpp.o
+[  9%] Built target Init
+[ 10%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGColumnVector3.cpp.o
+[ 10%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGFunction.cpp.o
+[ 10%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGXMLParse.cpp.o
+[ 12%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGfdmSocket.cpp.o
+[ 13%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGXMLFileRead.cpp.o
+[ 14%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGOutputType.cpp.o
+[ 14%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGOutputFG.cpp.o
+[ 15%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGLocation.cpp.o
+[ 16%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGMatrix33.cpp.o
+[ 18%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGOutputSocket.cpp.o
+[ 19%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGPropertyValue.cpp.o
+[ 19%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGQuaternion.cpp.o
+[ 20%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGOutputFile.cpp.o
+[ 21%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGRealValue.cpp.o
+[ 22%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGOutputTextFile.cpp.o
+[ 24%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGTable.cpp.o
+[ 25%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGCondition.cpp.o
+[ 25%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGPropertyReader.cpp.o
+[ 25%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGRungeKutta.cpp.o
+[ 26%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGModelLoader.cpp.o
+[ 27%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGModelFunctions.cpp.o
+[ 28%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGInputType.cpp.o
+[ 30%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGTemplateFunc.cpp.o
+[ 31%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGInputSocket.cpp.o
+[ 32%] Building CXX object upstream/src/math/CMakeFiles/Math.dir/FGStateSpace.cpp.o
+[ 32%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGUDPInputSocket.cpp.o
+[ 32%] Built target Math
+[ 33%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGAerodynamics.cpp.o
+[ 34%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/string_utilities.cpp.o
+[ 36%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGAircraft.cpp.o
+[ 36%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGAtmosphere.cpp.o
+[ 37%] Building CXX object upstream/src/input_output/CMakeFiles/InputOutput.dir/FGLog.cpp.o
+[ 38%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGAuxiliary.cpp.o
+[ 38%] Built target InputOutput
+[ 38%] Building CXX object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/FGMSIS.cpp.o
+[ 39%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGFCS.cpp.o
+[ 40%] Building CXX object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/FGMars.cpp.o
+[ 42%] Building CXX object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/FGStandardAtmosphere.cpp.o
+[ 43%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGSurface.cpp.o
+[ 44%] Building CXX object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/FGWinds.cpp.o
+[ 44%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGGroundReactions.cpp.o
+[ 44%] Building C object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/MSIS/nrlmsise-00.c.o
+[ 45%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGInertial.cpp.o
+[ 46%] Building C object upstream/src/models/atmosphere/CMakeFiles/Atmosphere.dir/MSIS/nrlmsise-00_data.c.o
+[ 46%] Built target Atmosphere
+[ 48%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGElectric.cpp.o
+[ 49%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGLGear.cpp.o
+[ 49%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGEngine.cpp.o
+[ 50%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGForce.cpp.o
+[ 51%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGMassBalance.cpp.o
+[ 53%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGNozzle.cpp.o
+[ 54%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGPiston.cpp.o
+[ 54%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGModel.cpp.o
+[ 55%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGOutput.cpp.o
+[ 55%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGPropeller.cpp.o
+[ 56%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGPropagate.cpp.o
+[ 57%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGRocket.cpp.o
+[ 59%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGTank.cpp.o
+[ 60%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGPropulsion.cpp.o
+[ 61%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGThruster.cpp.o
+[ 61%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGTurbine.cpp.o
+[ 61%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGInput.cpp.o
+[ 62%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGExternalReactions.cpp.o
+[ 63%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGTurboProp.cpp.o
+[ 65%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGExternalForce.cpp.o
+[ 66%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGTransmission.cpp.o
+[ 67%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGBuoyantForces.cpp.o
+[ 68%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGRotor.cpp.o
+[ 68%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGGasCell.cpp.o
+[ 68%] Building CXX object upstream/src/models/propulsion/CMakeFiles/Propulsion.dir/FGBrushLessDCMotor.cpp.o
+[ 69%] Building CXX object upstream/src/models/CMakeFiles/Models.dir/FGAccelerations.cpp.o
+[ 69%] Built target Propulsion
+[ 71%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGDeadBand.cpp.o
+[ 71%] Built target Models
+[ 72%] Building CXX object upstream/src/simgear/props/CMakeFiles/Properties.dir/props.cxx.o
+[ 73%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGFCSComponent.cpp.o
+[ 73%] Built target Properties
+[ 74%] Building CXX object upstream/src/simgear/magvar/CMakeFiles/Magvar.dir/coremag.cxx.o
+[ 74%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGFilter.cpp.o
+[ 74%] Built target Magvar
+[ 74%] Building CXX object upstream/src/simgear/misc/CMakeFiles/Misc.dir/sg_path.cxx.o
+[ 75%] Building CXX object upstream/src/simgear/misc/CMakeFiles/Misc.dir/strutils.cxx.o
+[ 77%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGGain.cpp.o
+[ 77%] Built target Misc
+[ 78%] Building CXX object upstream/src/simgear/xml/CMakeFiles/Xml.dir/easyxml.cxx.o
+[ 79%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGKinemat.cpp.o
+[ 80%] Building C object upstream/src/simgear/xml/CMakeFiles/Xml.dir/xmlparse.c.o
+[ 81%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGSummer.cpp.o
+[ 81%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGSwitch.cpp.o
+[ 83%] Building C object upstream/src/simgear/xml/CMakeFiles/Xml.dir/xmltok.c.o
+[ 84%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGFCSFunction.cpp.o
+[ 84%] Building C object upstream/src/simgear/xml/CMakeFiles/Xml.dir/xmlrole.c.o
+[ 84%] Built target Xml
+[ 85%] Building CXX object upstream/src/simgear/io/iostreams/CMakeFiles/IOStreams.dir/sgstream.cxx.o
+[ 86%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGSensor.cpp.o
+[ 86%] Built target IOStreams
+[ 87%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGPID.cpp.o
+[ 87%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGActuator.cpp.o
+[ 89%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGAccelerometer.cpp.o
+[ 90%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGGyro.cpp.o
+[ 91%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGMagnetometer.cpp.o
+[ 91%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGAngles.cpp.o
+[ 92%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGWaypoint.cpp.o
+[ 93%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGDistributor.cpp.o
+[ 95%] Building CXX object upstream/src/models/flight_control/CMakeFiles/FlightControl.dir/FGLinearActuator.cpp.o
+[ 95%] Built target FlightControl
+[ 97%] Building CXX object upstream/src/CMakeFiles/libJSBSim.dir/FGFDMExec.cpp.o
+[ 97%] Building CXX object upstream/src/CMakeFiles/libJSBSim.dir/FGJSBBase.cpp.o
+[ 98%] Linking CXX static library libJSBSim.a
+[ 98%] Built target libJSBSim
+[100%] Building CXX object CMakeFiles/jsbsim_native_reference.dir/export.cpp.o
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp: In function ‘void {anonymous}::atmosphere(std::ostream&, JSBSim::FGFDMExec&)’:
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp:164:45: error: ‘constexpr const double JSBSim::FGJSBBase::fttom’ is protected within this context
+  164 |     const double ft = heights[i]/FGJSBBase::fttom;
+      |                                             ^~~~~
+In file included from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/math/FGModelFunctions.h:39,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/models/FGModel.h:44,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/models/FGPropagate.h:44,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/FGFDMExec.h:46,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp:3:
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/FGJSBBase.h:270:27: note: declared protected here
+  270 |   static constexpr double fttom = 0.3048;
+      |                           ^~~~~
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp: In function ‘void {anonymous}::accelerations(std::ostream&, JSBSim::FGFDMExec&)’:
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp:194:62: error: ‘constexpr const double JSBSim::FGJSBBase::fttom’ is protected within this context
+  194 |     in.vGravAccel = FGColumnVector3(0.,0.,9.80665/FGJSBBase::fttom);
+      |                                                              ^~~~~
+In file included from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/math/FGModelFunctions.h:39,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/models/FGModel.h:44,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/models/FGPropagate.h:44,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/FGFDMExec.h:46,
+                 from /home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/exporter/export.cpp:3:
+/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-meb118n0/source/src/FGJSBBase.h:270:27: note: declared protected here
+  270 |   static constexpr double fttom = 0.3048;
+      |                           ^~~~~
+gmake[3]: *** [CMakeFiles/jsbsim_native_reference.dir/build.make:79: CMakeFiles/jsbsim_native_reference.dir/export.cpp.o] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:527: CMakeFiles/jsbsim_native_reference.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:534: CMakeFiles/jsbsim_native_reference.dir/rule] Error 2
+gmake: *** [Makefile:189: jsbsim_native_reference] Error 2

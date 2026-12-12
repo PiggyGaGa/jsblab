@@ -1,0 +1,631 @@
+{
+  "schema_version": 1,
+  "upstream": {
+    "repository": "https://github.com/JSBSim-Team/jsbsim",
+    "version": "1.3.3",
+    "tag": "v1.3.3",
+    "commit": "66f7fafc07fe13e7ede9db20873030fed2881713"
+  },
+  "generator": {
+    "name": "jsbsim-native-reference",
+    "exporter_sha256": "220a9710ccf2f7cab0ef23adf7f3d5604724434f2998918762ee8ae099d653ba",
+    "native_version": "1.3.3 Dec 12 2026 16:41:41",
+    "compiler": "11.4.0",
+    "source_archive_sha256": "bf114f5bcd2928f1bdea9d23af8fa8f181f83926e05eb7f54b550763f5d78998",
+    "executable_sha256": "dddf4f08929eb93b8e87ac8666b0e4dc13748759856ad90d98edd736f7d279cf",
+    "cmake_cache_sha256": "ab330b0bc528281c04d4232f35494ad616f42241642d83921e943f310012761c",
+    "build_directory": "/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-48g9a4lu/build",
+    "build_type": "Release",
+    "jobs": 2,
+    "generated_utc": "2026-12-12T08:41:46.745829+00:00",
+    "build_log": "/home/liana/SSD/Ubuntu/robot/jsblab/outputs/native-reference/builds/native-reference-48g9a4lu/build.log",
+    "source_checkout": "/home/liana/SSD/Ubuntu/robot/jsblab/thirdparty/jsbsim"
+  },
+  "scope": {
+    "aircraft_loaded": false,
+    "planet_rotation": false,
+    "contacts": false,
+    "dry_standard_atmosphere": true
+  },
+  "rotations": [
+    {
+      "euler_rad": [
+        0,
+        0,
+        0
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.3,
+        0.4
+      ],
+      "quaternion_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "body_to_ned": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "quaternion_dot": [
+        0,
+        0.1,
+        -0.15,
+        0.2
+      ]
+    },
+    {
+      "euler_rad": [
+        0,
+        0,
+        1.5707963267948966
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.3,
+        0.4
+      ],
+      "quaternion_wxyz": [
+        0.7071067811865476,
+        0,
+        0,
+        0.7071067811865475
+      ],
+      "body_to_ned": [
+        [
+          2.220446049250313e-16,
+          -1,
+          0
+        ],
+        [
+          1,
+          2.220446049250313e-16,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "quaternion_dot": [
+        -0.1414213562373095,
+        0.17677669529663687,
+        -0.035355339059327376,
+        0.14142135623730953
+      ]
+    },
+    {
+      "euler_rad": [
+        0.3,
+        -0.4,
+        0.7
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.3,
+        0.4
+      ],
+      "quaternion_wxyz": [
+        0.90012970217017,
+        0.20493821485715313,
+        -0.1343083763230528,
+        0.3601778830129209
+      ],
+      "body_to_ned": [
+        [
+          0.7044663052755915,
+          -0.703463458897424,
+          -0.09416149280586417
+        ],
+        [
+          0.5933637833613874,
+          0.6565444413589876,
+          -0.46569176191519085
+        ],
+        [
+          0.38941834230865036,
+          0.27219213529543135,
+          0.8799231762812567
+        ]
+      ],
+      "quaternion_dot": [
+        -0.11267565453675742,
+        0.11717797740434457,
+        -0.139989309995664,
+        0.1627160458377663
+      ]
+    },
+    {
+      "euler_rad": [
+        -1.2,
+        0.6,
+        -2
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.3,
+        0.4
+      ],
+      "quaternion_wxyz": [
+        0.5664244956610599,
+        -0.08621419893461504,
+        0.5856908159156287,
+        -0.5733207398736433
+      ],
+      "body_to_ned": [
+        [
+          -0.34346080523435313,
+          0.5484960928348542,
+          0.7623560266782632
+        ],
+        [
+          -0.7504755509049622,
+          0.3277408822656018,
+          -0.5739097155351688
+        ],
+        [
+          -0.5646424733950353,
+          -0.7692450521366153,
+          0.29906676010829564
+        ]
+      ],
+      "quaternion_dot": [
+        0.21113919025553446,
+        0.08778250176818524,
+        -0.1250529085496003,
+        0.06764794738084137
+      ]
+    },
+    {
+      "euler_rad": [
+        0.4,
+        1.5707962267948965,
+        -0.8
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.3,
+        0.4
+      ],
+      "quaternion_wxyz": [
+        0.5836004447079881,
+        0.3992625148595522,
+        0.5836003754068158,
+        -0.3992625289075954
+      ],
+      "body_to_ned": [
+        [
+          6.967067098240243e-08,
+          0.9320390859672253,
+          0.3623577544766705
+        ],
+        [
+          -7.17356092305721e-08,
+          0.3623577544766752,
+          -0.9320390859672234
+        ],
+        [
+          -0.9999999999999953,
+          3.894183414621111e-08,
+          9.210609949739101e-08
+        ]
+      ],
+      "quaternion_dot": [
+        0.12746631060658623,
+        0.11519074021602267,
+        -0.2073188225688682,
+        -0.0015293258280167782
+      ]
+    }
+  ],
+  "table1d": {
+    "rows": [
+      -2,
+      0,
+      5
+    ],
+    "values": [
+      3,
+      1,
+      4
+    ],
+    "queries": [
+      -10,
+      -2,
+      -1,
+      0,
+      2,
+      5,
+      10
+    ],
+    "expected": [
+      3,
+      3,
+      2,
+      1,
+      2.2,
+      4,
+      4
+    ]
+  },
+  "table2d": {
+    "rows": [
+      0,
+      2
+    ],
+    "columns": [
+      -1,
+      3,
+      5
+    ],
+    "values": [
+      [
+        1,
+        4,
+        9
+      ],
+      [
+        2,
+        5,
+        7
+      ]
+    ],
+    "queries": [
+      [
+        -1,
+        -2
+      ],
+      [
+        0,
+        -1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        0.3,
+        4
+      ]
+    ],
+    "expected": [
+      1,
+      1,
+      3,
+      5,
+      7,
+      6.425
+    ]
+  },
+  "functions": {
+    "xml": "<functions><function name=\"reference/function\"><sum><product><value>2.5</value><property>reference/x</property></product><sqrt><property>reference/y</property></sqrt><sin><property>reference/x</property></sin><quotient><value>1</value><property>reference/y</property></quotient></sum></function></functions>",
+    "samples": [
+      {
+        "properties": {
+          "reference/x": -2,
+          "reference/y": 4
+        },
+        "expected": {
+          "reference/function": -3.659297426825682
+        }
+      },
+      {
+        "properties": {
+          "reference/x": 0,
+          "reference/y": 0.5
+        },
+        "expected": {
+          "reference/function": 2.7071067811865475
+        }
+      },
+      {
+        "properties": {
+          "reference/x": 2,
+          "reference/y": 3
+        },
+        "expected": {
+          "reference/function": 7.974681567727892
+        }
+      }
+    ]
+  },
+  "atmosphere": [
+    {
+      "altitude_m": -500,
+      "temperature_rankine": 524.5204601831512,
+      "pressure_psf": 2244.737272488642,
+      "density_slug_ft3": 0.002493129370865813,
+      "sound_speed_fps": 1122.7275229426066
+    },
+    {
+      "altitude_m": 0,
+      "temperature_rankine": 518.67,
+      "pressure_psf": 2116.228,
+      "density_slug_ft3": 0.0023769117527742576,
+      "sound_speed_fps": 1116.4485575897318
+    },
+    {
+      "altitude_m": 1000,
+      "temperature_rankine": 506.9718402544171,
+      "pressure_psf": 1877.114557272287,
+      "density_slug_ft3": 0.0021569926805529984,
+      "sound_speed_fps": 1103.7864820496104
+    },
+    {
+      "altitude_m": 5000,
+      "temperature_rankine": 460.21597772612563,
+      "pressure_psf": 1128.825544687847,
+      "density_slug_ft3": 0.001428916552493423,
+      "sound_speed_fps": 1051.6567135905682
+    },
+    {
+      "altitude_m": 11019,
+      "temperature_rankine": 389.9707907291223,
+      "pressure_psf": 472.6856168442599,
+      "density_slug_ft3": 0.0007061257341042561,
+      "sound_speed_fps": 968.075417125836
+    },
+    {
+      "altitude_m": 11020,
+      "temperature_rankine": 389.97,
+      "pressure_psf": 472.61134313459604,
+      "density_slug_ft3": 0.0007060162112059703,
+      "sound_speed_fps": 968.0744356602607
+    },
+    {
+      "altitude_m": 20063,
+      "temperature_rankine": 389.97,
+      "pressure_psf": 114.34710598374568,
+      "density_slug_ft3": 0.0001708188169872599,
+      "sound_speed_fps": 968.0744356602607
+    },
+    {
+      "altitude_m": 20064,
+      "temperature_rankine": 389.97156746285043,
+      "pressure_psf": 114.32918942869489,
+      "density_slug_ft3": 0.0001707913656368293,
+      "sound_speed_fps": 968.0763812191365
+    },
+    {
+      "altitude_m": 32161,
+      "temperature_rankine": 411.56839054797,
+      "pressure_psf": 18.131168817293783,
+      "density_slug_ft3": 2.566406933287755e-05,
+      "sound_speed_fps": 994.5214596176735
+    },
+    {
+      "altitude_m": 47350,
+      "temperature_rankine": 487.16954199545165,
+      "pressure_psf": 2.3163108494421594,
+      "density_slug_ft3": 2.7698639882486514e-06,
+      "sound_speed_fps": 1082.0148383455746
+    },
+    {
+      "altitude_m": 51413,
+      "temperature_rankine": 487.1674191585633,
+      "pressure_psf": 1.3979292455920933,
+      "density_slug_ft3": 1.6716628292865792e-06,
+      "sound_speed_fps": 1082.0124809080537
+    },
+    {
+      "altitude_m": 71802,
+      "temperature_rankine": 386.3698967236252,
+      "pressure_psf": 0.08262872987286064,
+      "density_slug_ft3": 1.2458608134459307e-07,
+      "sound_speed_fps": 963.595566983297
+    },
+    {
+      "altitude_m": 80000,
+      "temperature_rankine": 357.5494372482688,
+      "pressure_psf": 0.02198061432546177,
+      "density_slug_ft3": 3.581339214228265e-08,
+      "sound_speed_fps": 926.96044375617
+    }
+  ],
+  "accelerations": [
+    {
+      "euler_rad": [
+        0,
+        0,
+        0
+      ],
+      "mass_slug": 5,
+      "inertia_slug_ft2": [
+        [
+          2,
+          0.25,
+          0.1
+        ],
+        [
+          0.25,
+          3,
+          -0.2
+        ],
+        [
+          0.1,
+          -0.2,
+          4
+        ]
+      ],
+      "velocity_fps": [
+        50,
+        0,
+        -4
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.1,
+        0.3
+      ],
+      "force_lbf": [
+        10,
+        -3,
+        2
+      ],
+      "moment_lbf_ft": [
+        0.5,
+        -1,
+        2
+      ],
+      "gravity_fps2": [
+        0,
+        0,
+        32.17404855643044
+      ],
+      "velocity_dot_fps2": [
+        1.6,
+        -16.400000000000002,
+        27.57404855643044
+      ],
+      "omega_dot_rad_s2": [
+        0.27652158273381294,
+        -0.28191906474820133,
+        0.4843660071942446
+      ]
+    },
+    {
+      "euler_rad": [
+        0.1,
+        -0.2,
+        0.3
+      ],
+      "mass_slug": 6,
+      "inertia_slug_ft2": [
+        [
+          2,
+          0.25,
+          0.1
+        ],
+        [
+          0.25,
+          3,
+          -0.2
+        ],
+        [
+          0.1,
+          -0.2,
+          4
+        ]
+      ],
+      "velocity_fps": [
+        50,
+        2,
+        -4
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.1,
+        0.3
+      ],
+      "force_lbf": [
+        11,
+        -3,
+        2
+      ],
+      "moment_lbf_ft": [
+        0.5,
+        -1,
+        2
+      ],
+      "gravity_fps2": [
+        0,
+        0,
+        32.17404855643044
+      ],
+      "velocity_dot_fps2": [
+        8.425330029007174,
+        -13.151981858110553,
+        26.308510791514717
+      ],
+      "omega_dot_rad_s2": [
+        0.27652158273381294,
+        -0.28191906474820133,
+        0.4843660071942446
+      ]
+    },
+    {
+      "euler_rad": [
+        0.2,
+        -0.4,
+        0.6
+      ],
+      "mass_slug": 7,
+      "inertia_slug_ft2": [
+        [
+          2,
+          0.25,
+          0.1
+        ],
+        [
+          0.25,
+          3,
+          -0.2
+        ],
+        [
+          0.1,
+          -0.2,
+          4
+        ]
+      ],
+      "velocity_fps": [
+        50,
+        4,
+        -4
+      ],
+      "omega_rad_s": [
+        0.2,
+        -0.1,
+        0.3
+      ],
+      "force_lbf": [
+        12,
+        -3,
+        2
+      ],
+      "moment_lbf_ft": [
+        0.5,
+        -1,
+        2
+      ],
+      "gravity_fps2": [
+        0,
+        0,
+        32.17404855643044
+      ],
+      "velocity_dot_fps2": [
+        15.043450368488886,
+        -10.341152598390924,
+        23.529263192441334
+      ],
+      "omega_dot_rad_s2": [
+        0.27652158273381294,
+        -0.28191906474820133,
+        0.4843660071942446
+      ]
+    }
+  ]
+}

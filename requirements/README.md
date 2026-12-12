@@ -25,6 +25,9 @@ This directory defines the PyTorch flight-dynamics backend, batched UAV environm
 | [16-three-dimensional-tables.md](16-three-dimensional-tables.md) | Independent-slice 3D tables and strict XML subset. |
 | [17-generic-runtime-and-models.md](17-generic-runtime-and-models.md) | Random/wind/flow, shafts, sampled systems, assembly, parameters and initialization. |
 | [18-generic-verification.md](18-generic-verification.md) | User-run module verification, independent expectations, tolerances, resources and reporting artifacts. |
+| [19-generic-ground-contact.md](19-generic-ground-contact.md) | Translating planes, compliant point/skid loads, friction, strict assembly and contact verification. |
+| [20-cuda-native-verification.md](20-cuda-native-verification.md) | User-run CUDA regression and native CPU/CUDA precision matrix, prerequisites, acceptance and artifacts. |
+| [21-fuel-and-variable-mass.md](21-fuel-and-variable-mass.md) | Reservoir bounds, co-moving fuel loss, stage mass/CG/inertia, kinematics, assembly and user-run verification. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

@@ -1,17 +1,18 @@
 """Local, nonrotating-frame six-DOF equations (FDM-001, NUM-004/006).
 
-Equivalent to the zero-planet-rate specialization of FGAccelerations, not
-JSBSim's rotating-Earth propagator. No inverse matrix or per-environment loop.
+Constant-mass equations correspond to zero-planet-rate FGAccelerations. The
+explicit co-moving fuel subset is documented in contract 21, not claimed as
+native variable-mass equivalence. No inverse matrix or per-environment loop.
 """
 
 import torch
 
 from ..math.rotation import inverse_rotate, quaternion_derivative, rotate
-from .mass import MassProperties
+from .mass import MassProperties, MassPropertiesSample
 from .state import FlightState, ModelOutput
 
 
-def derivative(state: FlightState, properties: MassProperties, output: ModelOutput,
+def derivative(state: FlightState, properties: MassProperties | MassPropertiesSample, output: ModelOutput,
                gravity_ned: torch.Tensor) -> torch.Tensor:
     velocity, omega = state.velocity_body, state.omega_body
     angular_momentum = (properties.inertia @ omega.unsqueeze(-1)).squeeze(-1)
@@ -21,6 +22,13 @@ def derivative(state: FlightState, properties: MassProperties, output: ModelOutp
     linear_accel = (output.wrench.force_body / properties.mass[:, None]
                     + inverse_rotate(state.quaternion, gravity_ned)
                     - torch.linalg.cross(omega, velocity))
-    return torch.cat((rotate(state.quaternion, velocity), linear_accel,
+    position_velocity = velocity
+    if isinstance(properties, MassPropertiesSample):
+        # Co-moving outflow carries the inertia-rate angular momentum, so no
+        # artificial -I_dot*omega torque is added. The instantaneous CG label
+        # moves within the rigid field: P_C_dot=R*(V_C+cg_dot).
+        position_velocity = velocity+properties.cg_dot
+        linear_accel = linear_accel+torch.linalg.cross(omega, properties.cg_dot)
+    return torch.cat((rotate(state.quaternion, position_velocity), linear_accel,
                       quaternion_derivative(state.quaternion, omega), angular_accel,
                       output.systems_dot), dim=-1)

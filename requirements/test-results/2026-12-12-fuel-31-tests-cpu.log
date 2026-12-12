@@ -1,0 +1,36 @@
+test_configuration_and_results_are_owned (test_fuel.FuelTests) ... ok
+test_flow_is_capped_by_available_mass_and_reports_shortage (test_fuel.FuelTests) ... ok
+test_invalid_demands_or_contents_do_not_poison_other_rows (test_fuel.FuelTests) ... ok
+test_invalid_geometry_and_material_parameters_raise (test_fuel.FuelTests) ... ok
+test_refill_clips_capacity_and_conserves_accepted_and_rejected_mass (test_fuel.FuelTests) ... ok
+test_single_batch_and_float32_agree (test_fuel.FuelTests) ... ok
+test_stage_projection_accepts_only_declared_roundoff_budget (test_fuel.FuelTests) ... ok
+test_wrong_metadata_and_invalid_intervals_raise (test_fuel.FuelTests) ... ok
+test_cg_position_and_material_velocity_have_distinct_derivatives (test_dynamic_mass.DynamicMassTests) ... ok
+test_float32_single_batch_and_datum_translation (test_dynamic_mass.DynamicMassTests) ... ok
+test_invalid_samples_are_row_local_and_safe_fallback_is_explicit (test_dynamic_mass.DynamicMassTests) ... ok
+test_known_gross_mass_cg_parallel_axis_and_rates (test_dynamic_mass.DynamicMassTests) ... ok
+test_linear_and_angular_momentum_flux_balance (test_dynamic_mass.DynamicMassTests) ... ok
+test_no_flow_reduces_to_existing_fixed_mass_equations (test_dynamic_mass.DynamicMassTests) ... ok
+test_specific_inertia_and_analytical_rate (test_dynamic_mass.DynamicMassTests) ... ok
+test_bad_demand_and_controls_roll_back_fuel_and_body_per_row (test_fuel_simulation.FuelSimulationTests) ... ok
+test_changing_inertia_co_moving_flux_has_no_spurious_spinup (test_fuel_simulation.FuelSimulationTests) ... ok
+test_constant_force_uses_stage_mass_and_matches_logarithmic_response (test_fuel_simulation.FuelSimulationTests) ... ok
+test_demand_is_sampled_once_per_physics_substep (test_fuel_simulation.FuelSimulationTests) ... ok
+test_free_motion_relabels_cg_without_moving_the_body_datum (test_fuel_simulation.FuelSimulationTests) ... ok
+test_fuel_depletion_and_reserve_both_precisions (test_fuel_simulation.FuelSimulationTests) ... ok
+test_invalid_reset_and_checkpoint_fuel_are_transactionally_rejected (test_fuel_simulation.FuelSimulationTests) ... ok
+test_mass_readers_refresh_and_reset_boundary_base_configuration (test_fuel_simulation.FuelSimulationTests) ... ok
+test_partial_reset_and_snapshot_replay_restore_derived_properties (test_fuel_simulation.FuelSimulationTests) ... ok
+test_configured_checkpoint_partial_reset_and_identity (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_explicit_initial_state_overrides_declared_default_and_is_validated (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_float32_batch_single_and_owned_mass_sample (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_fuel_and_mass_signals_bind_through_existing_function_graph (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_initial_contents_dry_vs_gross_mass_and_force_uses_gross_cg (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_per_environment_fuel_and_derived_environment_velocity (test_fuel_assembly.FuelAssemblyTests) ... ok
+test_strict_schema_and_signal_widths_reject_unsupported_fuel_models (test_fuel_assembly.FuelAssemblyTests) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 3.689s
+
+OK

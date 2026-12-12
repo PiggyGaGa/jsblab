@@ -1,5 +1,7 @@
 # 通用模块的原生 JSBSim 离线对照
 
+For the current staged user-run CUDA/native procedure, see [workflow 20](20-cuda-native-verification.md), CHG-029 / TST-226/312/313/333/334. The historical records below remain unchanged; current implementation/verification status is maintained in [implementation-status.md](implementation-status.md).
+
 状态：**用户已回传 64 项全部通过（3.408 s），包含新增配置/校验器测试及原有回归；原生构建/导出/数值比较仍待执行证据。** 关联 CHG-017/018、SCP-002/006/010/011/020、VAL-002。证据见 [结果与原始输出](test-results/2026-12-12-generic-backend-64-tests.md)，不把单元测试通过视为原生等价通过。
 
 ## 1. 目的与边界

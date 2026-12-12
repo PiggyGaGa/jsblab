@@ -11,6 +11,50 @@ import torch
 from torch import Tensor
 
 
+def aggregate_components(masses, locations, inertias):
+    """Pure parallel-axis kernel; caller validates domains/metadata (BKE-031).
+
+    Used by cold MassProperties construction and validated stage providers.
+    No cloning, host checks, eigensolve or silent projection occurs here.
+    """
+    mass = masses.sum(-1)
+    cg = (masses[..., None]*locations).sum(1)/mass[:, None]
+    arm = locations-cg[:, None, :]
+    identity = torch.eye(3, device=masses.device, dtype=masses.dtype)
+    shift = arm.square().sum(-1)[..., None, None]*identity-arm[..., :, None]*arm[..., None, :]
+    inertia = (inertias+masses[..., None, None]*shift).sum(1)
+    return mass, cg, inertia
+
+
+@dataclass
+class MassPropertiesSample:
+    """Stage-only properties for fixed-distribution, co-moving mass removal.
+
+    Construction is internal to validated providers, not cold input validation.
+    cg_dot is body-datum CG relabeling speed, not an internal material velocity.
+    Removed material carries its local momentum; inertia_dot flux cancels from
+    the angular equation. Do not use this contract for arbitrary moving loads.
+    """
+
+    mass: Tensor
+    cg_body: Tensor
+    inertia: Tensor
+    cg_dot: Tensor
+    mass_dot: Tensor
+    inertia_dot: Tensor
+    valid: Tensor
+
+    def safe(self, base):
+        """Finite fallback per invalid row for runtime quarantine, not repair."""
+        return MassPropertiesSample(
+            torch.where(self.valid, self.mass, base.mass),
+            torch.where(self.valid[:, None], self.cg_body, base.cg_body),
+            torch.where(self.valid[:, None, None], self.inertia, base.inertia),
+            torch.where(self.valid[:, None], self.cg_dot, 0.),
+            torch.where(self.valid, self.mass_dot, 0.),
+            torch.where(self.valid[:, None, None], self.inertia_dot, 0.), self.valid)
+
+
 @dataclass
 class MassProperties:
     mass: Tensor
@@ -74,10 +118,5 @@ class MassProperties:
             raise ValueError("Component principal moments must satisfy the triangle inequality")
         if not bool(((masses > 0) | (scale == 0)).all()):
             raise ValueError("Zero-mass components cannot have nonzero intrinsic inertia")
-        mass = masses.sum(-1)
-        cg = (masses[..., None]*locations).sum(1) / mass[:, None]
-        arm = locations-cg[:, None, :]
-        identity = torch.eye(3, device=masses.device, dtype=masses.dtype)
-        shift = arm.square().sum(-1)[..., None, None]*identity - arm[..., :, None]*arm[..., None, :]
-        inertia = (inertias + masses[..., None, None]*shift).sum(1)
+        mass, cg, inertia = aggregate_components(masses, locations, inertias)
         return cls(mass, cg, inertia)

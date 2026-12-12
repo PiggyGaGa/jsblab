@@ -25,7 +25,7 @@
 | FDM-013 | P1 | 扩展多旋翼旋翼作用、布局、混控及机体阻力，区分参考兼容和新增模型。 | 悬停平衡、差动控制方向、转速动态和机型参数验证。 |
 | FDM-014 | P2 | 扩展 VTOL 过渡、复杂推进和其他 JSBSim 子系统。 | 增量兼容清单及对应飞行包线验证。 |
 
-当前通用组件的模块脚本已由用户运行通过（CHG-016），不代表本表完整实现或原生数值等价。后续明确机型/任务时再提升必要依赖；C172 燃油闭包不约束通用阶段。FDM-010 目前只含瞬时属性聚合，尚无连续耗油/动质心方程。
+The original generic CPU passes do not accept this complete table or establish native equivalence. Aircraft-specific dependencies remain deferred. CHG-035 adds the explicit FDM-010 fixed-distribution/co-moving fuel-removal subset in [contract 21](21-fuel-and-variable-mass.md): BKE-030–032, TST-227/335–338. Actual execution status is in the separate implementation ledger; slosh, within-tank centroid motion, arbitrary internal transfer and exhaust-relative momentum remain later scope.
 
 CHG-021 扩展通用三维系数表和函数 XML 导入，保留不同切片各自的网格/边界，不依赖特定机型。对应 NUM-010、FDM-008/009、BKE-019、TST-222/318/319，契约见 [第 16 号文档](16-three-dimensional-tables.md)。新测试及共享解析器修改后回归待用户运行。
 

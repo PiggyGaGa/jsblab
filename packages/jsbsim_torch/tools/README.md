@@ -10,4 +10,6 @@ These user-run tools support verification, native reference data and performance
 
 The native comparator is `jsbsim_torch.validation.reference` (TST-313). Scripts do not imply automatic aircraft trim/trajectory conversion. Commands, resources and output locations are in the linked contracts. Verification execution belongs to the user unless explicitly authorized otherwise.
 
+[CUDA/native workflow 20](../../../requirements/20-cuda-native-verification.md) orders the existing tools into full CUDA regression, one native export, CPU/CUDA float64 comparisons and float32 follow-up, with separate artifacts and unchanged tolerances. Traceability: BKE-002/005/015, TST-226/312/313/329/333/334, CHG-029.
+
 Progress/evidence: [implementation ledger](../../../requirements/implementation-status.md). Traceability: SCP-002/008/010/011, BKE-008/015, VAL-009, TST-224/329 and CHG-023.

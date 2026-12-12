@@ -2,15 +2,17 @@
 
 User-run checks for implemented generic physics, model construction and runtime contracts. Use standard-library unittest and the existing Torch dependency. Run commands from the repository root. Implementation/proof status is maintained in [the ledger](../../../requirements/implementation-status.md), not this guide.
 
+For staged full CUDA regression followed by native reference generation and CPU/CUDA float32/float64 comparisons, use [workflow 20](../../../requirements/20-cuda-native-verification.md). It reuses the tools below and records prerequisites, resources, separate output files and acceptance boundaries. Traceability: BKE-002/005/015, TST-226/312/313/329/333/334, CHG-029.
+
 ## Full regression with reports
 
 ```sh
 uv run --locked --package jsbsim-torch packages/jsbsim_torch/tools/verify_generic.py
 ```
 
-The default is CPU and full discovery. It expects 190 test methods and writes tests.log plus summary.json to outputs/backend-tests/verify-all-cpu. The summary captures actual environment/device, per-test failures and source hashes. A reused output directory replaces those two files; use --output-dir for separate records.
+The default is CPU and full discovery. It expects 245 test methods and writes tests.log plus summary.json to outputs/backend-tests/verify-all-cpu. The summary captures actual environment/device, per-test failures and source hashes. A reused output directory replaces those two files; use --output-dir for separate records.
 
-Only the nine generic-extension modules (74 methods):
+Only the sixteen generic-extension modules (129 methods):
 
 ```sh
 uv run --locked --package jsbsim-torch packages/jsbsim_torch/tools/verify_generic.py --suite generic
@@ -38,6 +40,30 @@ CPU is selected unless --device explicitly requests CUDA. No GPU fallback or aut
 | TST-326 | parameters / test_parameters.py | Candidate validation, reset boundary, live references and transactions. |
 | TST-327 | model_assembly / test_model_assembly.py | All component factories, functions, checkpoints, episodes and strict configuration. |
 | TST-328 | initialization / test_initialization.py | Complete named memory, source records, units/frames and model matching. |
+| TST-330 | terrain / test_terrain.py | Signed planes, slope, translating surfaces and query validity. |
+| TST-331 | contact / test_contact.py | Point spring/damper/friction forces, CG/frame transfer and numeric diagnostics. |
+| TST-332 | contact_simulation / test_contact_simulation.py | Support, analytical/impact refinement, moving platform, assembly and lifecycle. |
+| TST-335 | fuel / test_fuel.py | Capacity/reserve, actual demand limits, shortage and cold refill. |
+| TST-336 | dynamic_mass / test_dynamic_mass.py | Mass/CG/inertia/rates and co-moving open-system momentum. |
+| TST-337 | fuel_simulation / test_fuel_simulation.py | Analytical variable-mass response, depletion, rollback/reset/replay and readers. |
+| TST-338 | fuel_assembly / test_fuel_assembly.py | Dry/gross convention, current-CG loads, signals, initial states and strict schema. |
+
+Fuel-only checks (31 methods) and shared full regression (245 methods):
+
+```sh
+uv run --locked --package jsbsim-torch packages/jsbsim_torch/tools/verify_generic.py --module fuel dynamic_mass fuel_simulation fuel_assembly --output-dir outputs/backend-tests/fuel-cpu
+uv run --locked --package jsbsim-torch packages/jsbsim_torch/tools/verify_generic.py --output-dir outputs/backend-tests/fuel-regression-cpu
+```
+
+Both write tests.log/summary.json in their named directories. Purpose, co-moving fuel assumptions, independent expectations and resource estimates are in [contract 21](../../../requirements/21-fuel-and-variable-mass.md), BKE-030–032/TST-227/335–338/CHG-035. CUDA full regression uses --device cuda:0 and a separate output directory, as documented there.
+
+Contact-only checks (24 methods), with a separate artifact directory:
+
+```sh
+uv run --locked --package jsbsim-torch packages/jsbsim_torch/tools/verify_generic.py --module terrain contact contact_simulation --output-dir outputs/backend-tests/contact-cpu
+```
+
+This writes tests.log and summary.json under outputs/backend-tests/contact-cpu. Contact includes an explicit penalty model; select a physics step that resolves its stiffness and friction scales. Expected values, limits and resource estimates are in [contract 19](../../../requirements/19-generic-ground-contact.md).
 
 Existing test_units, test_rotations, test_tables, test_mass, test_atmosphere, test_expressions, test_controls, test_aerodynamics_propeller, test_simulation, test_atmosphere_profiles, test_reference_validation, test_composition, test_actuator_bank, test_effectors, test_tables_3d and test_expressions_3d are included in full discovery.
 
@@ -79,4 +105,4 @@ uv run --locked --package jsbsim-torch -m jsbsim_torch.validation.reference outp
 
 Run the comparator only after valid native data exists. These commands are not invoked by verify_generic.py. See [native reference contract](../../../requirements/14-native-module-reference.md) for scope, provenance, tolerances and output policy. Unit tests of format handling do not replace native numerical evidence.
 
-Traceability: CHG-023, TST-224/301–329 applicable subsets, BKE-013–026, VAL-001/003/009/011.
+Traceability: CHG-023/026/035, TST-224/225/227/301–338 applicable subsets, BKE-013–032, VAL-001/003/009/011.
