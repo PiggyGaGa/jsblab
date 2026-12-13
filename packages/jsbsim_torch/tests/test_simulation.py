@@ -24,6 +24,28 @@ def force_from_controls(state, controls, time):
 
 
 class SimulationTests(TensorTest):
+    def test_selected_state_snapshot_is_owned_and_ordered(self):
+        """VIS-003, TST-372: subset readback without exposing mutable state."""
+        state = self.state()
+        state.data[:, 0] = self.tensor([10.0, 20.0, 30.0, 40.0])
+        sim = self.simulation(state=state)
+        selected = sim.read_state([3, 1])
+        self.assertEqual(selected.data.device, state.data.device)
+        self.assertEqual(selected.data.dtype, state.data.dtype)
+        self.close(selected.position_ned[:, 0], [40.0, 20.0])
+        selected.data.zero_()
+        self.close(sim.read_state().position_ned[:, 0], [10.0, 20.0, 30.0, 40.0])
+        mask = torch.tensor([False, True, False, True], device=self.device)
+        self.close(sim.read_state(mask).position_ned[:, 0], [20.0, 40.0])
+        saved = sim.read_state([1])
+        sim.step()
+        sim.reset([1])
+        self.close(saved.position_ned[:, 0], [20.0])
+        with self.assertRaises(ValueError):
+            sim.read_state([])
+        with self.assertRaises((ValueError, IndexError)):
+            sim.read_state([4])
+
     def state(self, n=4, systems=0, dtype=torch.float64):
         return FlightState.zeros(
             n, num_systems=systems, device=self.device, dtype=dtype

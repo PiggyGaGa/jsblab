@@ -22,7 +22,8 @@ reference. The earlier port used `thirdparty/mjlab` at
 `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`; those histories are distinct.
 
 The port preserves copied Apache and BSD notices. Package attribution is in
-`packages/jsblab/NOTICE.mjlab`; original Apache text remains in LICENSE.mjlab.
+`packages/jsblab/NOTICE.jsblab`; original Apache text remains in LICENSE.jsblab.
+These files were formerly named `NOTICE.mjlab` and `LICENSE.mjlab`.
 Imports and module paths use `jsblab`. Public configuration, manager term
 construction, ordered dispatch, optional/null managers and standard runner
 logging remain based on the copied source. A direct dependency on the complete
@@ -37,13 +38,18 @@ demand behind the existing public exports; native flight rendering/sensing is
 not claimed. TST-368 manual review and TST-369 import-boundary execution are
 Planned. Historical passes do not accept these later edits automatically.
 
+CHG-072 adds a separate native flight Viser display using the shared viewer
+lifecycle and playback widgets; [contract 27](27-flight-viewer.md) records
+VIS-001–004, TST-372–375 and Pending user execution. This does not port the
+retained MuJoCo sensor/rendering bindings or provide sensor images.
+
 | Audit finding | Reused functionality | Necessary flight adaptation |
 | --- | --- | --- |
 | Typed configuration / CLI | Copied RL model/algorithm/runner dataclasses; TrainConfig; task-first two-stage tyro parse and TYRO_FLAGS. | Environment configuration describes a flight scene and its backend clock, rather than a MuJoCo model or viewer. |
 | Task dispatch | Copied registry, separate deep-copied train/play configuration and runner selection; copied task importer. | Register flight tasks. CHG-062/063 remove unrelated robot presets and remaining locomotion/imitation task packages. |
 | Logs / checkpoints | Runner receives its real log directory, writes normal logger metrics, periodic `model_<iteration>.pt` and configuration snapshots. | Checkpoint info adds task/model identity. Flight run metadata records baseline fingerprints and actual versions. |
 | Resume | Copied `get_checkpoint_path`, agent `resume/load_run/load_checkpoint`, runner save/load and common-step persistence. | Reject a different aircraft source/layout or task before loading weights. Recovery remains training-state only. |
-| Play / export | Copied PlayConfig/task-first selection, checkpoint loading, inference policy and zero/random agents. | Bounded headless rollout replaces the MuJoCo viewer. `policy_file`, steps, seed and JSON output serve export and flight acceptance. |
+| Play / export | Copied PlayConfig/task-first selection, checkpoint loading, inference policy and zero/random agents. | Bounded headless rollout serves acceptance. CHG-072 adds optional native flight Viser playback; interactive output is a separate session record. `policy_file`, steps, seed and headless JSON output retain their acceptance roles. |
 | Environment / managers | Copied action term build/process/apply, event modes, command timers, curriculum/metrics/recorder lifecycle and result queries. | Flight scene/entity bindings, one native control-period call, candidate reset state, fault quarantine and pre-reset snapshots. |
 | Rewards / termination | Copied global reward scaling, standard episode log keys, term queries and termination properties. | Buffer dtype follows the native runtime. Backend faults and the accepted episode/final-observation rules remain explicit. |
 | Observation tools | Copied CircularBuffer, DelayBuffer, noise operations, group/history/delay configuration and processing order. | Keyed RNG hooks and numerical fault masks preserve flight reset/rollout guarantees. |

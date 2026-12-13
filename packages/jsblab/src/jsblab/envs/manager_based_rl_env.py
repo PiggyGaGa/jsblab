@@ -39,6 +39,7 @@ from jsblab.utils import random as random_utils
 from jsblab.utils.noise.sampling import sampling_scope
 from jsblab.utils.spaces import Box, batch_space
 from jsblab.utils.spaces import Dict as DictSpace
+from jsblab.viewer.viewer_config import ViewerConfig
 
 
 @dataclass(kw_only=True)
@@ -60,6 +61,9 @@ class ManagerBasedRlEnvCfg:
     is_finite_horizon: bool = False
     auto_reset: bool = True
     scale_rewards_by_dt: bool = True
+    viewer: ViewerConfig = field(
+        default_factory=lambda: ViewerConfig(distance=80.0, elevation=-20.0)
+    )
 
 
 def _snapshot(observations):

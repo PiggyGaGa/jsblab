@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Play a registered flight policy using mjlab's task and checkpoint workflow.
 
-Headless rollout/reporting replaces the MuJoCo viewer (RL-006/009, TST-363).
+Headless rollout/reporting or optional native flight Viser (VIS-001, TST-374).
 """
 
 import json
@@ -36,12 +36,15 @@ class PlayConfig:
     seed: int = 100
     steps: int = 299
     output: str | None = None
+    viewer: Literal["none", "viser"] = "none"
 
 
 @torch.no_grad()
 def run_play(task_id: str, cfg: PlayConfig):
     if cfg.steps < 1:
         raise ValueError("steps must be positive.")
+    if cfg.viewer not in ("none", "viser"):
+        raise ValueError("viewer must be 'none' or 'viser'.")
     configure_torch_backends()
     device = cfg.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
     env_cfg = load_env_cfg(task_id, play=True)
@@ -114,6 +117,44 @@ def run_play(task_id: str, cfg: PlayConfig):
                     device=env.device,
                     dtype=env.dtype,
                 ).uniform_(-1, 1)
+
+        if cfg.viewer == "viser":
+            from jsblab.viewer import FlightViserViewer
+
+            if cfg.agent != "trained":
+                env.playback_policy_label = cfg.agent.capitalize()
+            elif cfg.policy_file is not None:
+                policy_path = Path(cfg.policy_file)
+                env.playback_policy_label = (
+                    f"Export: {policy_path.parent.parent.name}/{policy_path.name}"
+                )
+            else:
+                env.playback_policy_label = (
+                    f"Checkpoint: {checkpoint.parent.name}/{checkpoint.name}"
+                )
+            viewer = FlightViserViewer(wrapped, policy)
+            try:
+                viewer.run(num_steps=cfg.steps)
+                result = {
+                    **viewer.session_summary(),
+                    "task_id": task_id,
+                    "backend_model_id": env.sim.model_id,
+                    "seed": cfg.seed,
+                    "num_envs": env.num_envs,
+                    "agent": cfg.agent,
+                    "checkpoint_file": cfg.checkpoint_file,
+                    "policy_file": cfg.policy_file,
+                }
+                text = json.dumps(result, indent=2, allow_nan=False) + "\n"
+                if cfg.output is not None:
+                    Path(cfg.output).write_text(text)
+                print(text, end="")
+                if result["last_error"]:
+                    raise RuntimeError(result["last_error"])
+                return result
+            finally:
+                # Also close a partially constructed scene if setup raises.
+                viewer.close()
 
         observations = wrapped.get_observations()
         totals = torch.zeros(3, dtype=torch.float64, device=device)

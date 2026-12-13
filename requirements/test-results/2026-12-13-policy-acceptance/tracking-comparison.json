@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "no_simulation_faults": true,
+    "no_observation_faults": true,
+    "baseline_no_simulation_faults": true,
+    "baseline_no_observation_faults": true,
+    "higher_mean_reward": true,
+    "higher_tolerance_fraction": true,
+    "no_more_altitude_terminations": true
+  },
+  "passed": true
+}

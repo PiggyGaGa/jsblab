@@ -33,6 +33,7 @@ from jsblab.viewer.viser.overlays import (
     ViserTermOverlays,
 )
 from jsblab.viewer.viser.scene import MjlabViserScene
+from jsblab.viewer.viser_controls import create_playback_controls
 
 
 @dataclass
@@ -124,51 +125,9 @@ class ViserPlayViewer(BaseViewer):
             with self._server.gui.add_folder("Info"):
                 self._status_html = self._server.gui.add_html("")
 
-            # Simulation controls.
-            with self._server.gui.add_folder("Simulation"):
-                # Play/Pause button.
-                self._pause_button = self._server.gui.add_button(
-                    "Play" if self._is_paused else "Pause",
-                    icon=viser.Icon.PLAYER_PLAY
-                    if self._is_paused
-                    else viser.Icon.PLAYER_PAUSE,
-                )
-
-                @self._pause_button.on_click
-                def _(_) -> None:
-                    self.request_toggle_pause()
-
-                # Single-step button.
-                self._step_button = self._server.gui.add_button(
-                    "Step",
-                    icon=viser.Icon.PLAYER_TRACK_NEXT,
-                )
-
-                @self._step_button.on_click
-                def _(_) -> None:
-                    self.request_single_step()
-
-                # Reset button.
-                reset_button = self._server.gui.add_button("Reset Environment")
-
-                @reset_button.on_click
-                def _(_) -> None:
-                    self.request_reset()
-
-                # Speed controls.
-                speed_buttons = self._server.gui.add_button_group(
-                    "Speed",
-                    options=["Slower", "1x", "Faster"],
-                )
-
-                @speed_buttons.on_click
-                def _(event) -> None:
-                    if event.target.value == "Slower":
-                        self.request_speed_down()
-                    elif event.target.value == "1x":
-                        self.request_reset_speed()
-                    else:
-                        self.request_speed_up()
+            self._pause_button, self._step_button = create_playback_controls(
+                self._server, self
+            )
 
             # Let command terms create their own GUI controls.
             env = self.env.unwrapped

@@ -94,11 +94,16 @@ uv run --locked --package jsblab play Jsblab-Heading-C172P \
 ```
 
 This follows mjlab's task-first play and `--checkpoint-file` convention.
-Flight execution is headless: `--steps` bounds the rollout and `--output`
+Flight execution is headless by default: `--steps` bounds the rollout and `--output`
 writes numerical evidence. Its parent directory must exist. The evaluator
 uses play configuration, a held-out default seed of 100, and the same action
 processing as training. It checks checkpoint task and backend model identity.
 No simulation or RNG snapshot is restored for evaluation.
+
+For optional interactive 3D playback, use `--extra viewer` with uv and
+`--viewer viser` with play. See [the browser viewer guide](flight-viewer.md)
+for aircraft/trail display, playback controls and user-run verification
+(VIS-001–004, TST-372–375, CHG-072).
 
 To run the exported TorchScript policy without constructing a training runner:
 

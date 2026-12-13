@@ -8,6 +8,7 @@ from jsbsim_torch.math.rotation import from_euler
 from jsbsim_torch.models import build_piston_aircraft_simulation
 
 from jsblab.asset_zoo import load_aircraft
+from jsblab.viewer.viewer_config import FlightTelemetryChannelCfg
 
 from .entity import EntityCfg
 
@@ -17,6 +18,43 @@ class PistonAircraftCfg(EntityCfg):
     aircraft: str
     initial_rpm: float = 0.0
     locked_surfaces: dict[str, float] = field(default_factory=dict)
+
+    def get_telemetry_channels(self, runtime):
+        """Piston-profile state semantics, independent of aircraft/task identity."""
+        tanks = runtime.model.tanks.num_tanks
+        return (
+            *super().get_telemetry_channels(runtime),
+            FlightTelemetryChannelCfg(
+                name="Absolute rotor speed",
+                field="shaft",
+                unit="rpm",
+                group="Propulsion",
+                scale=30 / math.pi,
+            ),
+            FlightTelemetryChannelCfg(
+                name="Tank contents",
+                field=runtime.model.fuel_name,
+                unit="kg",
+                group="Energy",
+                indices=tuple(range(tanks)),
+            ),
+            FlightTelemetryChannelCfg(
+                name="Held tank fuel flow",
+                field=runtime.model.fuel_name,
+                unit="kg/s",
+                group="Energy",
+                indices=tuple(range(tanks, 2 * tanks)),
+            ),
+        )
+
+    def get_telemetry_bounds(self, runtime, env_idx):
+        # Use the public bank's actual row capacities; do not infer from fill level.
+        return {
+            ("Energy", f"Tank contents [{index + 1}]"): (0.0, capacity)
+            for index, capacity in enumerate(
+                runtime.model.tanks.capacity[env_idx].detach().cpu().tolist()
+            )
+        }
 
     def build(self, num_envs, device, dtype, sim_cfg, decimation, seed):
         source = load_aircraft(self.aircraft)

@@ -1,0 +1,76 @@
+jsblab provides native batched flight environments, rsl-rl integration and
+flight visualization over the separate jsbsim_torch simulation backend.
+
+Copyright 2025, The mjlab Developers (copied mjlab source).
+Copyright 2026, The jsblab Contributors (jsblab additions and modifications).
+
+JSBLab contains source copied from mjlab, developed by The mjlab Developers.
+The original Apache License 2.0 text is retained in LICENSE.jsblab.
+Files under utils/lab_api retain their original Isaac Lab copyright and
+BSD-3-Clause SPDX notices. These notices are not replaced by this notice.
+
+Modified for the jsbsim_torch flight backend: module namespace, package
+initialization and discovery; MuJoCo-specific simulation, scene and entity
+bindings; train/play backend and headless execution; checkpoint model/task
+identity; flight-owned snapshots and faults; identity-keyed random sampling.
+Configuration, task registry, manager and buffer behavior is retained where
+backend-independent. Unrelated robot task presets and demonstrations were
+removed; retained components for possible future flight use remain outside
+the supported flight entry path. Tool robot aliases and spawn presets were
+removed without replacing the generic tool functionality.
+Further removal covers locomotion/imitation tasks and evaluation, arm IK,
+tendon action/randomization, muscle physiology, tactile arrays and legged
+stair/footstep terrain specializations. The copied MuJoCo terrain subsystem,
+terrain visualizer and terrain reset callbacks were subsequently removed;
+native jsbsim_torch ground/contact functionality and tests are preserved.
+Motor/control and sensing components retained for flight adaptation keep
+their original attribution.
+
+Native flight browser playback reuses viewer/base.py's scheduling and action
+lifecycle and extracts the Simulation controls from mjlab's ViserPlayViewer
+into shared viewer/viser_controls.py. FlightState pose/readback, FRD/NED-to-ENU
+conversion, bounded trails and primitive aircraft graphics replace only the
+MuJoCo scene binding for this path. See requirements/27-flight-viewer.md.
+
+The common flight panel reuses mjlab's ViserTermPlotter selector, history,
+plot creation and cleanup, and the tab/folder lifecycle from ViserTermOverlays.
+Native readback provides aircraft identity, attitude, position/velocity,
+environment, controls, mass/CG and explicitly registered subsystem channels.
+Aircraft configuration supplies the channel semantics; no C172-specific
+viewer branch or task-target/reward panel is introduced. Missing physical
+feedback remains unavailable rather than being replaced by commands or zero.
+Generic plotting loads without importing retained MuJoCo scene bindings.
+References: ../mjlab/src/mjlab/viewer/viser/{overlays,term_plotter,reward_bar_panel}.py;
+requirements/references/flight-panel-mjlab-source-2026-12-13.sha256;
+VIS-005–007, TST-376–380, CHG-073.
+
+The attitude/position display separation composes public Viser panels and
+read-only controls, retaining actual native world state and a separate world
+trajectory mode. mjlab's plotter gains only an initial signal-selection helper;
+its filter/history/plot lifecycle remains shared. Declared command bounds and
+aircraft-owned capacity metadata drive native sliders/progress bars. No new
+aviation instrument renderer or task-goal panel is included. Sources and
+adaptation rationale: requirements/27-flight-viewer.md and
+requirements/references/flight-display-mjlab-source-2026-12-13.sha256
+(VIS-008–010, TST-381–384, CHG-076).
+
+Independent 2D/3D spatial paths use Viser's add_plotly with the optional Plotly
+dependency and the existing bounded native ENU trajectory. mjlab's attribute
+history plotter remains on an auxiliary page. Only flight data binding,
+display refresh/navigation lifecycle and panel composition are adapted; no
+Plotly or Viser frontend source is copied or relicensed. Plotly retains its own
+dependency license. See requirements/27-flight-viewer.md and
+requirements/references/spatial-trajectory-mjlab-source-2026-12-14.sha256
+(VIS-011/012, TST-385–388, CHG-077).
+
+Bundled JSBSim aircraft/engine/system assets retain their original source
+records and accompanying asset notices. jsbsim_torch is a separate package;
+the present notice does not change its licensing or the licenses of optional
+rendering/training dependencies. LICENSE.isaaclab and retained per-file
+copyright/SPDX headers remain applicable to their respective files.
+
+The pre-edit source inventory and adaptation/test mapping are recorded in
+requirements/references/mjlab-copied-source-2026-12-13.sha256 and
+requirements/25-copied-mjlab-flight-adaptation.md in the source repository.
+Cleanup and retention are mapped in requirements/26-upstream-content-cleanup.md
+(SCP-008/011/012/014/022/023, TST-330–332/364–366, CHG-062–064).

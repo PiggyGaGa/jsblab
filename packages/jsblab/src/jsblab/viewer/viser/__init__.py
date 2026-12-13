@@ -1,25 +1,39 @@
-"""Viser web-based viewer implementation."""
+"""Lazy Viser exports; plotting does not load MuJoCo bindings (VIS-007)."""
 
-from mjviser.conversions import create_primitive_mesh as create_primitive_mesh
-from mjviser.conversions import create_site_mesh as create_site_mesh
-from mjviser.conversions import get_body_name as get_body_name
-from mjviser.conversions import get_geom_texture_id as get_geom_texture_id
-from mjviser.conversions import get_site_name as get_site_name
-from mjviser.conversions import (
-    group_geoms_by_visual_compat as group_geoms_by_visual_compat,
+from importlib import import_module
+
+_CONVERSIONS = (
+    "create_primitive_mesh",
+    "create_site_mesh",
+    "get_body_name",
+    "get_geom_texture_id",
+    "get_site_name",
+    "group_geoms_by_visual_compat",
+    "is_fixed_body",
+    "merge_geoms",
+    "merge_sites",
+    "mujoco_mesh_to_trimesh",
+    "rotation_matrix_from_vectors",
 )
-from mjviser.conversions import is_fixed_body as is_fixed_body
-from mjviser.conversions import merge_geoms as merge_geoms
-from mjviser.conversions import merge_sites as merge_sites
-from mjviser.conversions import mujoco_mesh_to_trimesh as mujoco_mesh_to_trimesh
-from mjviser.conversions import (
-    rotation_matrix_from_vectors as rotation_matrix_from_vectors,
-)
+_EXPORTS = {
+    **{name: ("mjviser.conversions", name) for name in _CONVERSIONS},
+    "RewardBarPanel": ("jsblab.viewer.viser.reward_bar_panel", "RewardBarPanel"),
+    "MjlabViserScene": ("jsblab.viewer.viser.scene", "MjlabViserScene"),
+    "ViserMujocoScene": ("jsblab.viewer.viser.scene", "MjlabViserScene"),
+    "ViserTermPlotter": ("jsblab.viewer.viser.term_plotter", "ViserTermPlotter"),
+    "ViserPlayViewer": ("jsblab.viewer.viser.viewer", "ViserPlayViewer"),
+}
+__all__ = list(_EXPORTS)
 
-from jsblab.viewer.viser.reward_bar_panel import RewardBarPanel as RewardBarPanel
-from jsblab.viewer.viser.scene import MjlabViserScene as MjlabViserScene
-from jsblab.viewer.viser.term_plotter import ViserTermPlotter as ViserTermPlotter
-from jsblab.viewer.viser.viewer import ViserPlayViewer as ViserPlayViewer
 
-# Backwards compatibility alias.
-ViserMujocoScene = MjlabViserScene
+def __getattr__(name):
+    if name not in _EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module, member = _EXPORTS[name]
+    value = getattr(import_module(module), member)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))

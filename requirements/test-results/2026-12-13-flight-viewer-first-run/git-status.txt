@@ -1,0 +1,51 @@
+ M README.md
+ M docs/README.md
+ M docs/get-started.md
+ D packages/jsblab/LICENSE.mjlab
+ D packages/jsblab/NOTICE.mjlab
+ M packages/jsblab/README.md
+ M packages/jsblab/pyproject.toml
+ M packages/jsblab/src/jsblab/entity/entity.py
+ M packages/jsblab/src/jsblab/entity/piston.py
+ M packages/jsblab/src/jsblab/envs/manager_based_rl_env.py
+ M packages/jsblab/src/jsblab/envs/mdp/flight_actions.py
+ M packages/jsblab/src/jsblab/scripts/play.py
+ M packages/jsblab/src/jsblab/viewer/__init__.py
+ M packages/jsblab/src/jsblab/viewer/viewer_config.py
+ M packages/jsblab/src/jsblab/viewer/viser/__init__.py
+ M packages/jsblab/src/jsblab/viewer/viser/viewer.py
+ M packages/jsbsim_torch/src/jsbsim_torch/sim/simulation.py
+ M packages/jsbsim_torch/tests/test_simulation.py
+ M requirements/22-jsblab-environment.md
+ M requirements/24-mjlab-reuse-audit.md
+ M requirements/25-copied-mjlab-flight-adaptation.md
+ M requirements/README.md
+ M requirements/changes.md
+ M requirements/implementation-status.md
+ M requirements/test.md
+ M tests/integration/README.md
+ M tests/integration/verify_milestone1.sh
+ M tests/integration/verify_piston_aircraft.sh
+ M uv.lock
+?? docs/flight-viewer.md
+?? packages/jsblab/LICENSE.jsblab
+?? packages/jsblab/NOTICE.jsblab
+?? packages/jsblab/src/jsblab/viewer/flight.py
+?? packages/jsblab/src/jsblab/viewer/flight_panel.py
+?? packages/jsblab/src/jsblab/viewer/flight_scene.py
+?? packages/jsblab/src/jsblab/viewer/flight_telemetry.py
+?? packages/jsblab/src/jsblab/viewer/viser_controls.py
+?? requirements/27-flight-viewer.md
+?? requirements/references/flight-panel-mjlab-source-2026-12-13.sha256
+?? requirements/references/flight-panel-mjlab-source-2026-12-13.txt
+?? requirements/references/flight-viewer-mjlab-source-2026-12-13.sha256
+?? requirements/references/flight-viewer-mjlab-source-2026-12-13.txt
+?? requirements/test-results/2026-12-13-flight-panel-static.md
+?? requirements/test-results/2026-12-13-flight-viewer-static.md
+?? requirements/test-results/2026-12-13-policy-acceptance.md
+?? requirements/test-results/2026-12-13-policy-acceptance/
+?? requirements/test-results/2026-12-13-training-completed.md
+?? requirements/test-results/2026-12-13-training-completed/
+?? tests/integration/test_flight_panel.py
+?? tests/integration/test_flight_viewer.py
+?? tests/integration/verify_flight_viewer.sh

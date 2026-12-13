@@ -42,7 +42,7 @@ uv run --locked --package jsblab play Jsblab-Heading-C172P \
   --output "$JSBLAB_QUICK_RUN_DIR/evaluation.json"
 ```
 
-Play prints metrics and writes `evaluation.json`; flight execution is headless. Use `--policy-file "$JSBLAB_QUICK_RUN_DIR/exported/policy.pt"` instead of `--checkpoint-file` for exported-policy inference. Eight steps check execution, not full-episode tracking quality.
+Play prints metrics and writes `evaluation.json`; flight execution is headless by default. Use `--policy-file "$JSBLAB_QUICK_RUN_DIR/exported/policy.pt"` instead of `--checkpoint-file` for exported-policy inference. Eight steps check execution, not full-episode tracking quality.
 
 Resume the quick run for **two additional updates**, using the same task, batch size, rollout length and seed. Replace `<timestamp>` in `--agent.load-run` with the source run's timestamp:
 
@@ -56,6 +56,34 @@ uv run --locked --package jsblab train Jsblab-Heading-C172P \
 ```
 
 This creates a new timestamped run ending in `_quickstart_resumed`, leaving the source run intact. Its final checkpoint is `model_3.pt`.
+
+### Interactive flight viewer
+
+Use the optional Viser browser viewer for a 3D aircraft, trajectory and mjlab-style
+pause, single-step, reset and speed controls:
+
+```sh
+uv run --locked --package jsblab --extra viewer play Jsblab-Heading-C172P \
+  --agent zero --viewer viser --device cpu --num-envs 2 --steps 2990
+```
+
+Open the URL printed by Viser; playback starts paused. Select a checkpoint or
+export using the existing `--checkpoint-file` / `--policy-file` arguments.
+See [flight viewer setup, controls and user-run verification](docs/flight-viewer.md).
+Keep `--viewer none` (the default) for matched JSON policy/baseline evaluation;
+interactive `--output` writes a separate session record.
+
+The common flight panel displays aircraft state, referenced heights, air/ground
+velocity, control processing, environment, mass and available subsystem readings.
+Flight-state history reuses mjlab's plotter. Task goals/rewards are outside this
+panel; unavailable physical feedback is shown as N/A.
+
+The 3D viewport defaults to a fixed-centre Attitude display. Independent Plotly
+panels show actual 2D East–North and 3D East–North–local-up flight paths; the
+viewer extra installs Viser and Plotly. Attribute time-series curves are on the
+auxiliary History page. Native read-only controls, bounded command sliders and
+known-capacity energy bars provide current readouts. See the viewer guide for
+native plot navigation, refresh limits and reset/clear behavior.
 
 ### Milestone 2 training (single CUDA GPU)
 

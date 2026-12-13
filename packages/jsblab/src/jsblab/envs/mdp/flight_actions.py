@@ -74,6 +74,26 @@ class NamedControlAction(ActionTerm):
     def raw_action(self):
         return self._raw
 
+    @property
+    def processed_actions(self):
+        """Read-only-by-contract scaled/clipped command, not actuator response."""
+        return self._processed
+
+    @property
+    def command_bounds(self):
+        """Declared processed-command clipping bounds; infinities mean unbounded."""
+        return self._clip
+
+    @property
+    def clipped_actions(self):
+        """Affine scaling alone is not clipping."""
+        requested = self._raw * self._scale + self._offset
+        return (
+            torch.isfinite(requested)
+            & torch.isfinite(self._processed)
+            & (requested != self._processed)
+        )
+
     def process_actions(self, actions):
         self._raw = actions.clone()
         processed = actions * self._scale + self._offset

@@ -1,4 +1,6 @@
-"""Plotting functionality for Viser viewer."""
+# Copyright 2025, The mjlab Developers
+# SPDX-License-Identifier: Apache-2.0
+"""Copied mjlab plotting; VIS-010 adds public initial signal selection only."""
 
 from __future__ import annotations
 
@@ -150,6 +152,21 @@ class ViserTermPlotter:
         """Update the displayed environment index."""
         self._env_idx = env_idx
         self._env_label.content = self._env_label_text()
+
+    def set_enabled(self, names: list[str]) -> None:
+        """Select signals through the same lifecycle as the existing GUI widgets.
+
+        VIS-010: native flight plots start visible; reward/metric defaults remain
+        unchanged for callers that do not use this method.
+        """
+        unknown = set(names) - self._terms.keys()
+        if unknown:
+            raise ValueError(f"Unknown plot terms: {sorted(unknown)}")
+        selected = set(names)
+        for name, state in self._terms.items():
+            state.enabled = name in selected
+            self._checkboxes[name].value = state.enabled
+        self._sync_plots()
 
     def _sync_plots(self) -> None:
         """Create or remove plots to match current selection."""

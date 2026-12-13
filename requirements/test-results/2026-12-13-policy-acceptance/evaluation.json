@@ -1,0 +1,17 @@
+{
+  "task_id": "Jsblab-Heading-C172P",
+  "agent": "trained",
+  "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+  "num_envs": 16,
+  "steps": 299,
+  "seed": 100,
+  "mean_reward": 0.5370959711314045,
+  "faulted_transitions": 0,
+  "observation_faults": 0,
+  "task_metrics": {
+    "mean_absolute_altitude_error_ft": 91.86500248223244,
+    "mean_absolute_track_error_deg": 14.695350774554505,
+    "fraction_within_150_ft_and_8_deg": 0.29431438127090304,
+    "altitude_terminations": 0
+  }
+}

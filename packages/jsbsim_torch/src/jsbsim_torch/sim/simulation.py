@@ -206,9 +206,18 @@ class Simulation:
     def physics_steps(self):
         return self._ticks.clone()
 
-    def read_state(self) -> FlightState:
-        """Owned snapshot; later stepping/resetting cannot overwrite the caller's data."""
-        return self._state.clone()
+    def read_state(self, env_ids=None) -> FlightState:
+        """Owned snapshot, optionally selecting rows before copying (VIS-003).
+
+        Later stepping/resetting cannot overwrite the caller's data. Selection
+        uses the same validated ordering as the public reset/parameter APIs.
+        """
+        if env_ids is None:
+            return self._state.clone()
+        ids = self.env_indices(env_ids)
+        if ids.numel() == 0:
+            raise ValueError("A state selection must contain at least one row")
+        return FlightState(self._state.data[ids])
 
     def read_initial_state(self, env_ids=None) -> FlightState:
         """Owned constructor-state rows, in index order, for preparing a reset."""

@@ -1,0 +1,13 @@
+test_html_escapes_names_values_units_and_formats_missing_data (test_flight_panel.PanelLifecycleTests) ... ok
+test_updates_once_per_control_sample_and_clears_on_episode_or_row_change (test_flight_panel.PanelLifecycleTests) ... ok
+test_actions_report_affine_processing_and_clipping_without_claiming_feedback (test_flight_panel.TelemetryTests) ... ok
+test_aircraft_owned_rotor_fuel_and_missing_channel_bindings (test_flight_panel.TelemetryTests) ... ok
+test_heading_track_airspeed_and_altitude_datums_are_distinct (test_flight_panel.TelemetryTests) ... ok
+test_low_speed_and_missing_feedback_are_unavailable (test_flight_panel.TelemetryTests) ... ok
+test_missing_optional_readers_never_assume_still_air (test_flight_panel.TelemetryTests) ... ok
+test_pure_selected_readback_avoids_task_managers (test_flight_panel.TelemetryTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.277s
+
+OK

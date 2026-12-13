@@ -1,0 +1,21 @@
+test_ballistic_trajectory_and_control_clock (test_simulation.SimulationTests) ... ok
+test_float32_and_parameter_changes_only_at_reset_boundary (test_simulation.SimulationTests) ... ok
+test_free_rotation_preserves_inertial_translation_and_quaternion_norm (test_simulation.SimulationTests) ... ok
+test_generic_expression_model_drives_runtime (test_simulation.SimulationTests) ... ok
+test_invalid_clock_dtype_and_initial_quaternion (test_simulation.SimulationTests) ... ok
+test_nonfinite_control_and_model_fault_latch_and_recovery (test_simulation.SimulationTests) ... ok
+test_nonfinite_integrator_state_is_quarantined_per_environment (test_simulation.SimulationTests) ... ok
+test_partial_reset_preserves_unselected_trajectories_and_parameters (test_simulation.SimulationTests) ... ok
+test_per_environment_mass_and_single_batch_agreement (test_simulation.SimulationTests) ... ok
+test_readers_are_owned_and_refresh_has_no_side_effects (test_simulation.SimulationTests) ... ok
+test_rk4_step_halving_on_coupled_oscillator (test_simulation.SimulationTests) ... ok
+test_selected_state_snapshot_is_owned_and_ordered (test_simulation.SimulationTests)
+VIS-003, TST-372: subset readback without exposing mutable state. ... ok
+test_snapshot_resume_and_transactional_rejection (test_simulation.SimulationTests) ... ok
+test_system_state_is_evaluated_at_each_stage (test_simulation.SimulationTests) ... ok
+test_time_dependent_force_uses_stage_time (test_simulation.SimulationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.494s
+
+OK

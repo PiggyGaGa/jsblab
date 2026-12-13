@@ -1,3 +1,14 @@
+jsblab — native batched flight environments and reinforcement-learning tools
+
+This package includes Apache-2.0 source derived from mjlab.
+Copyright 2025, The mjlab Developers.
+Copyright 2026, The jsblab Contributors (jsblab additions and modifications).
+
+The Apache License 2.0 text and original mjlab notice follow unchanged.
+See NOTICE.jsblab for source attribution and adaptation details. Isaac Lab
+utility files retain their BSD-3-Clause notices and LICENSE.isaaclab.
+Bundled JSBSim aircraft assets retain their accompanying upstream notices;
+this file does not replace those asset licenses or dependency licenses.
 
                                  Apache License
                            Version 2.0, January 2004

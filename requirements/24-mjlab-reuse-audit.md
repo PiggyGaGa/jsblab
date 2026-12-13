@@ -46,7 +46,8 @@ The initial port used `thirdparty/mjlab`, HEAD
 `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`, as recorded in
 [contract 22](22-jsblab-environment.md#port-source). These references must
 not be treated as interchangeable. A later port should record the exact
-source for each file and retain `packages/jsblab/LICENSE.mjlab` and notices.
+source for each file and retain `packages/jsblab/LICENSE.jsblab` (formerly
+`LICENSE.mjlab`) and notices.
 
 Reviewed local implementations: all Python implementation files under
 `jsblab/scripts`, `rl`, `envs`, `managers`, `utils/buffers`, `utils/noise`,

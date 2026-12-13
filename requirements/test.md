@@ -1,5 +1,108 @@
 # 需求与测试计划
 
+## Viewer commit preparation (CHG-078)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-389 | SCP-008/010/011/014/016/023, VIS-001–012, VAL-009 | Manually review accumulated source/docs/notices/optional dependencies and archived evidence for the English viewer commit on develop. Preserve ignored raw experiment artifacts and distinguish historical passes from unexecuted new spatial/layout checks. No executable test is added. | Formatting/scoped Ruff and Python 3.10 syntax Passed for all 23 changed/new Python files; shell syntax and whitespace Passed. Manual content review is Pending user review. Runtime/browser checks remain Pending user execution. |
+
+## Spatial trajectory charts (CHG-077)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-385 | VIS-011, NUM-002/003, VAL-009 | Plotly 2D/3D paths use actual chronological ENU points, including loops/decreasing x; show newest and oldest-retained markers; preserve metric axis proportions, valid empty/singleton cases and finite shape validation; write figure JSON evidence. | Pending user execution. |
+| TST-386 | VIS-012, SCP-023, ENV-001 | Share bounded trail data, retain all samples under throttled rendering, deduplicate, refresh row/episode/clear boundaries immediately, preserve view revisions, enqueue per-plot Fit resets and clean up native handles idempotently. | Pending user execution. |
+| TST-387 | VIS-011/012, SCP-008/013/014/016/022/023, RL-006 | Optional/lazy Plotly and real Viser add_plotly handles are wired to the native scene's exact trail; two spatial panels coexist with central Attitude and auxiliary attribute History. Existing native/backend/headless regressions remain in the user runner. | Pending user execution. |
+| TST-388 | VIS-011/012, VAL-009 | Manual browser inspection of 2D/3D spatial paths, turns/loops, metric orientation/height labels, latest point, independent navigation/Fit, pause/reset/clear/row switch and central fixed attitude, with attribute histories on an auxiliary page. | Pending user execution. |
+
+User commands and planning resources are in
+[contract 27](27-flight-viewer.md#independent-spatial-trajectory-panels-chg-077).
+The assistant resolves dependency metadata and performs static checks only;
+no tests, figures, browser/viewer, policy or simulation are executed.
+
+## Separate flight views and native components (CHG-076)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-381 | VIS-008, SCP-023, NUM-002/003 | Verify fixed-origin attitude display under large displacement/history, preserved world data and quaternion, hidden world trail/grid, independent camera offsets/presets and no physics step caused by view changes. | Pending user execution. |
+| TST-382 | VIS-009, SCP-014/022, ENV-001 | Verify public native read-only widget composition, N/A/NaN handling, no invented bounds, sliders/ratios, non-clamped out-of-range readings, capacity changes and selected-row fuel metadata. | Pending user execution. |
+| TST-383 | VIS-008–010, SCP-008/012/023, RL-006 | Extend actual Viser/native service to independent panel and mode lifecycle, real numeric/progress components, initially active reused plots, reset/row history behavior, JSON snapshots and no MuJoCo/mjviser imports. Preserve earlier batch-transform regression and headless checks. | Pending user execution. |
+| TST-384 | VIS-008–010, VAL-009 | Manual browser review of long-run attitude readability, independent position panel layout, modes/orbits, read-only components, valid capacities/bounds/N/A and cleanup; no unsupported dual-3D or custom aviation instruments. | Pending user execution. |
+
+The existing `bash tests/integration/verify_flight_viewer.sh` now includes
+`test_flight_display.py`. CPU, approximately 1–5 minutes after downloads, up to
+4 GiB RAM. Evidence: `outputs/flight-viewer/cpu.<suffix>/`. Browser review is
+separate. [Contract and reuse mapping](27-flight-viewer.md#separate-attitude-position-and-native-readouts-chg-076).
+No assistant runtime checks are performed; earlier failures stay recorded.
+
+CHG-077 read-only reconciliation also recovered the historical cpu.EqRnkf
+overall Passed rerun (15 backend, 12 viewer and 8 panel methods plus separate
+headless/source guard). This supersedes earlier Pending statements for the
+original rerun only; current layout/spatial changes remain Pending user
+execution. [Source/evidence boundary](test-results/2026-12-14-spatial-trajectory-static.md#earlier-user-run-rerun-recovered-during-inspection).
+
+CHG-075: the first user-run viewer script passed 15 backend simulation/state
+tests, then Failed the viewer suite (11 successful methods, one batched-pose
+error). Playback and real-service/CLI subsets passed within that run; the
+common-panel module, separate headless rollout and source guard were not
+reached. The frame-quaternion expansion correction and broader batch/dtype
+cases are prepared; rerun is Pending user execution.
+[Original evidence and correction scope](test-results/2026-12-13-flight-viewer-first-run.md).
+
+## Common flight panels and source notices (CHG-073)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-376 | VIS-005/006, NUM-002/003, RL-006 | Read selected flight state without stepping, RNG mutation or command/reward/observation/recorder access. Distinguish airspeed/ground speed, heading/track and local/MSL/AGL height under nonzero wind. Serialize only finite values or explicit unavailable values. | Pending user execution. |
+| TST-377 | VIS-006, SCP-014/022, ENV-001 | Aircraft-owned bindings expose shared piston rotor/fuel signals and optional missing fields. Show input/processed/clipped action semantics, clear stale action rows after reset, leave missing actual response N/A, and handle low-speed undefined angles. | Pending user execution. |
+| TST-378 | VIS-005/007, SCP-008/012/023 | Reuse actual mjlab ViserTermPlotter in a native service, prevent MuJoCo/mjviser imports, deduplicate samples and clear histories across reset/selection; escape labels, preserve playback and serialize common-panel session snapshots. | Pending user execution. |
+| TST-379 | VIS-005–007, VAL-009 | Manual browser review: inspect Flight/Controls/Systems/History/Playback, reference units and N/A, selected-row updates, plots/pause/single-step/reset, Top/Side/Orbit cameras, identity/policy and cleanup. Task target/reward/success panels must be absent. | Browser startup/display Passed (user-reported), CHG-074. Remaining manual checklist is Pending user execution; no automated pass is inferred. [Report scope](test-results/2026-12-13-flight-panel-browser.md). |
+| TST-380 | SCP-008/023, VAL-009 | Manual review of LICENSE.jsblab/NOTICE.jsblab identity, retained upstream license/headers, source/adaptation references and separate Isaac Lab/JSBSim asset notices. | Pending user manual review. Static preservation evidence is separate from this review. |
+
+Run `bash tests/integration/verify_flight_viewer.sh` from the repository root.
+CPU, approximately 1–5 minutes after downloads, up to 4 GiB RAM; logs and source
+records: `outputs/flight-viewer/cpu.<suffix>/`. The user executes the checks.
+[Contract and source mapping](27-flight-viewer.md#common-flight-panel-extension-chg-073).
+No assistant tests, server, viewer, training or inference are run.
+
+## Native flight browser viewer (CHG-072)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-372 | VIS-002/003, NUM-002/003/004, BKE-001 | Backend subset snapshots preserve row order, ownership, dtype/device and index validation; NED-to-ENU positions and composed attitude pass known and nontrivial scalar/batched float32/float64 cases; trails are bounded, deduplicated and broken across episodes/rows; scene reads only the selected row and never mutates state. | First user run Failed the batched-pose case; the 15-method backend regression and other geometry methods Passed. CHG-075 explicitly expands the frame quaternion; corrected runtime result Pending user execution. |
+| TST-373 | VIS-001/004, SCP-023, ENV-001 | Reuse the actual BaseViewer scheduler and shared mjlab Viser callbacks. Verify paused single-step, queued actions, speed/budget behavior, reset, faults including unselected rows, camera orbit/follow, external-server ownership and idempotent cleanup. | Passed, five user-run methods in cpu.lSE1Pg, CHG-075. The enclosing viewer suite Failed its separate batch-transform case; no overall pass is inferred. |
+| TST-374 | VIS-001–004, RL-006/009, SCP-013/016/022/023 | Typed CLI defaults to headless and routes Viser playback through the existing policy path; interactive report is distinct from acceptance metrics. Real Viser service renders native selected poses, handles reset and selection, and shuts down. Existing bounded headless play still writes evaluation metrics. | CLI/routing/native-service portion Passed, three user-run methods in cpu.lSE1Pg, CHG-075. Separate headless rollout and overall/source guard remain Pending user execution; the script stopped at the batch-transform error. |
+| TST-375 | VIS-001–004, SCP-008/012/023, VAL-009 | Manual review of source reuse/provenance and actual browser aircraft orientation, trail, camera, playback controls, episode/environment discontinuities, checkpoint/export loading and graceful stop. | Pending user execution. Browser interaction is not established by API tests. |
+
+[Contract, resources and boundaries](27-flight-viewer.md),
+[browser guide](../docs/flight-viewer.md). User command:
+`bash tests/integration/verify_flight_viewer.sh`; outputs:
+`outputs/flight-viewer/cpu.<suffix>/`. The assistant updates the dependency lock
+and performs static source inspection only; no tests, server, inference or
+training are run. Earlier policy results do not validate this new viewer.
+
+CHG-071: user-run checkpoint/export inference, both matched baseline gates and
+one-update continuation workflows Passed for the recorded CUDA configuration.
+TST-358/363 CUDA workflow portions and TST-371 packaging/inference retry are
+Passed within the [reviewed evidence scope](test-results/2026-12-13-policy-acceptance.md).
+This supersedes earlier Pending statements for these operations only; the
+historical Failed source guard, full regression and broader quality limits remain.
+
+## License-file packaging repair (CHG-070)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-371 | SCP-008/009/016/023, ARC-012 | Review the package license-file names and retained upstream attribution, then retry the existing checkpoint inference command with `uv run --locked --package jsblab play`. Metadata generation must succeed and the rollout must produce `evaluation.json`. | Passed for the user environment, CHG-071: checkpoint and export reports are present with full 299-step rollouts. The initial metadata failure remains recorded. No isolated wheel build was tested; no build or inference retry was run by the assistant. |
+
+This repair changes packaging/provenance references only; it adds no executable
+test script and does not establish policy quality or checkpoint/export parity.
+
+CHG-069: the user reports completed CUDA training; scalar logs reach iteration
+299 and final checkpoint/export files are present. The 300-update training
+phase is completed. TST-358/363 inference/export agreement, matched baseline
+tracking, fault checks and continuation remain Pending user execution.
+[Completion evidence and source boundary](test-results/2026-12-13-training-completed.md).
+
 CHG-067: the user reports the current training run has reached **38 epochs**.
 Preserve this as user-reported progress, not an exact checkpoint index or a new
 test pass. The 50-learning-iteration checkpoint interval explains why the earlier
@@ -374,7 +477,7 @@ targeted TST-308/323/327 modules Passed as part of the 245-method CPU run in CHG
 | TST-355 | FDM-004/006/009, NUM-001/002/010, BKE-012/019, VAL-001/002 | Verify source FCS clipping, asymmetric surface maps, and a declared fixed flap detent. TST-356 exercises the assembled aerodynamic graph. | Passed on CPU, 1/1, CHG-056. |
 | TST-356 | APP-010, ENV-003/005–007/013/014, VAL-003, TST-111 | Three methods exercise the 11 reference observation fields, angle branch cuts, STANDARD rewards, C172P transition, finite horizon and final observations, and selective reproducible random-turn initialization. | Passed on CPU, 3/3, CHG-056. |
 | TST-357 | SCP-002/017, FDM-002–010, BKE-012, VAL-002/009, TST-102/112 | Generate the short trace with the pinned native JSBSim C++ exporter, verify XML identities, compare trajectory metrics and fuel burn, and record native engine power and thrust. | Historical short open-loop C172P subset Passed, six criteria, recorded CHG-066. No new comparison was run; broader/current full-pipeline acceptance is separate. |
-| TST-358 | SCP-013/021, RL-001–009, APP-001/002/010, VAL-005/006, TST-105/106 | PPO updates finite actor parameters, the checkpoint can resume training, TorchScript agrees with the actor, and standalone evaluation records two matched rollouts. Full mode enforces tracking improvement over zero-action on a held-out seed with zero physics faults. | Historical legacy 300-update training/export evidence recovered in CHG-066; copied-framework CPU smoke Passed under CHG-061 with source guard Failed. Current CUDA completion, full tracking/baseline gate and continuation remain Pending user execution. |
+| TST-358 | SCP-013/021, RL-001–009, APP-001/002/010, VAL-005/006, TST-105/106 | PPO updates finite actor parameters, the checkpoint can resume training, TorchScript agrees with the actor, and standalone evaluation records two matched rollouts. Full mode enforces tracking improvement over zero-action on a held-out seed with zero physics faults. | CHG-071: CUDA training, checkpoint/export rollout, both held-out baseline gates and one-update continuation Passed for the reviewed configuration. Aggregate export agreement is observed; current per-action equality and parameter/counter assertions were not exercised by these reports. Historical CHG-061 CPU smoke and Failed source guard remain unchanged. |
 
 Run the [unified acceptance entry](23-generic-milestone.md#unified-milestone-2-acceptance)
 after completing development.
@@ -397,7 +500,7 @@ records remain evidence for their recorded source revision only.
 | TST-360 | SCP-008/013/014/023, ENV-001/002/005–008/011/013/014, SIM-004–006/011, RL-003/004/007, VAL-003 | Ten native/VecEnv methods in `packages/jsblab/tests/test_env.py`: analytic control-clock trajectory, final snapshots, manual/partial reset, fault quarantine, finite horizon/dtype boundary, keyed reset and timer behavior, explicit owned reset state, copied reward scaling/log keys, old-command reward versus next-command observation ordering, and VecEnv mapping. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
 | TST-361 | SCP-008/023, ENV-003/006/007/010, SIM-006, RL-004/006, VAL-003 | Four observation methods check copied circular-buffer ownership/backfill, copied delay/history configuration and selected-row reset, keyed uniform/Gaussian corruption replay, and current numerical faults before clip/delay. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
 | TST-362 | SCP-008/011/012/016/022/023, ARC-005/006/011/012, RL-001/006/007 | The three TST-359 typed CLI/registry/resolver methods also check the actual copied configuration and no imported mjlab/MuJoCo/Warp dependency in a fresh test process. Manual source/provenance review remains TST-233. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
-| TST-363 | SCP-013/021–023, RL-001–009, APP-010, VAL-003/005/006/009 | One `test_ported_training.py` workflow executes two real flight PPO updates, verifies parameter change, normal event logs, periodic checkpoints/config records, deterministic actor/export equality, checkpoint/export play, wrong-task rejection and one resumed update with common-counter/iteration checks. The full Milestone 2 report gate compares matched policy/zero rollouts and requires no faults and declared tracking improvement. | CPU smoke workflow Passed, 1/1, CHG-061. Full tracking gate Pending user execution; overall source guard Failed. |
+| TST-363 | SCP-013/021–023, RL-001–009, APP-010, VAL-003/005/006/009 | One `test_ported_training.py` workflow executes two real flight PPO updates, verifies parameter change, normal event logs, periodic checkpoints/config records, deterministic actor/export equality, checkpoint/export play, wrong-task rejection and one resumed update with common-counter/iteration checks. The full Milestone 2 report gate compares matched policy/zero rollouts and requires no faults and declared tracking improvement. | CPU smoke workflow Passed, 1/1, CHG-061; historical overall source guard Failed. CHG-071: both CUDA full-horizon tracking gates and short continuation workflow Passed. This is not a rerun of the CPU assertion suite or source guard. |
 
 The environment entry totals 18 methods: TST-360 (10), TST-361 (4), and
 the retained numerical TST-345 (3) / synthetic-update TST-346 (1).

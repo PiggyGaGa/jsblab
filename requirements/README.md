@@ -4,6 +4,9 @@ This directory defines the PyTorch flight-dynamics backend, batched UAV environm
 
 ## Reading order
 
+The [native flight viewer contract](27-flight-viewer.md) defines the optional
+Viser adaptation and user-run acceptance (VIS-001–004, TST-372–375, CHG-072).
+
 | Document | Purpose |
 | --- | --- |
 | [00-scope.md](00-scope.md) | Goals, product boundaries and collaboration constraints. |

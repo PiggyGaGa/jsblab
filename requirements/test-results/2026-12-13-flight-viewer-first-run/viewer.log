@@ -1,0 +1,51 @@
+test_level_north_east_and_nose_up_directions (test_flight_viewer.FlightGeometryTests) ... ok
+test_ned_to_enu_position_and_nontrivial_body_attitude (test_flight_viewer.FlightGeometryTests) ... ERROR
+test_scene_selects_before_readback_and_never_mutates_state (test_flight_viewer.FlightGeometryTests) ... ok
+test_trail_is_owned_bounded_deduplicated_and_breaks_at_resets (test_flight_viewer.FlightGeometryTests) ... ok
+test_cli_viewer_selection_keeps_headless_default (test_flight_viewer.FlightPlayTests) ... ok
+test_play_routes_to_viewer_and_writes_distinct_session_report (test_flight_viewer.FlightPlayTests) ... ok
+test_real_viser_scene_and_native_single_steps_without_browser (test_flight_viewer.FlightPlayTests) ... {
+  "format": "jsblab-viewer/v1",
+  "viewer": "viser",
+  "steps": 2,
+  "last_error": null,
+  "task_id": "Jsblab-Heading-C172P",
+  "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+  "seed": 100,
+  "num_envs": 2,
+  "agent": "zero",
+  "checkpoint_file": null,
+  "policy_file": null
+}
+╭──────────────── viser ─────────────────╮
+│             ╷                          │
+│   HTTP      │ http://127.0.0.1:35209   │
+│   Websocket │ ws://127.0.0.1:35209     │
+│             ╵                          │
+╰────────────────────────────────────────╯
+/home/liana/SSD/Ubuntu/robot/jsblab/.venv/lib/python3.10/site-packages/viser/_backwards_compat_shims.py:43: DeprecationWarning: The `line_width` parameter is deprecated. Use `thickness` with `thickness_units='screen'` for the same behavior.
+  return func(*args, **kwargs)
+(viser) Server stopped
+ok
+test_callbacks_enqueue_actions_without_stepping_in_server_threads (test_flight_viewer.PlaybackTests) ... ok
+test_environment_switch_and_camera_follow_preserve_user_orbit (test_flight_viewer.PlaybackTests) ... ok
+test_external_server_is_not_stopped_and_owned_close_is_idempotent (test_flight_viewer.PlaybackTests) ... ok
+test_fault_pauses_and_reset_clears_error (test_flight_viewer.PlaybackTests) ... ok
+test_uses_upstream_scheduler_pause_single_step_and_speed_queue (test_flight_viewer.PlaybackTests) ... ok
+
+======================================================================
+ERROR: test_ned_to_enu_position_and_nontrivial_body_attitude (test_flight_viewer.FlightGeometryTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/liana/SSD/Ubuntu/robot/jsblab/tests/integration/test_flight_viewer.py", line 32, in test_ned_to_enu_position_and_nontrivial_body_attitude
+    actual_position, actual_quaternion = ned_to_enu(position, quaternion)
+  File "/home/liana/SSD/Ubuntu/robot/jsblab/packages/jsblab/src/jsblab/viewer/flight_scene.py", line 25, in ned_to_enu
+    return enu, multiply(basis, normalize_quaternion(quaternion))
+  File "/home/liana/SSD/Ubuntu/robot/jsblab/packages/jsbsim_torch/src/jsbsim_torch/math/rotation.py", line 30, in multiply
+    aw * bv + bw * av + torch.linalg.cross(av, bv),
+RuntimeError: linalg.cross: inputs must have the same number of dimensions.
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.280s
+
+FAILED (errors=1)

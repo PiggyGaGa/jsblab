@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import torch
 
 from jsblab.utils.lab_api.string import resolve_matching_names
+from jsblab.viewer.viewer_config import FlightTelemetryChannelCfg
 
 
 @dataclass
@@ -13,6 +14,15 @@ class EntityCfg:
     velocity_body: tuple[float, float, float] = (0.0, 0.0, 0.0)
     euler_rad: tuple[float, float, float] = (0.0, 0.0, 0.0)
     controls: dict[str, float] = field(default_factory=dict)
+    telemetry_channels: tuple[FlightTelemetryChannelCfg, ...] = ()
+
+    def get_telemetry_channels(self, runtime):
+        """Presentation metadata; never evaluates physics or task terms."""
+        return self.telemetry_channels
+
+    def get_telemetry_bounds(self, runtime, env_idx):
+        """Optional row-dependent display ranges keyed by (group, reading label)."""
+        return {}
 
     def build(self, num_envs, device, dtype, sim_cfg, decimation, seed):
         raise NotImplementedError(

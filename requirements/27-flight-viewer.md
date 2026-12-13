@@ -1,0 +1,351 @@
+# Native flight Viser viewer
+
+## Independent spatial trajectory panels (CHG-077)
+
+This section supersedes CHG-076's placement of attribute histories in the left
+panel and its deferral of Plotly. The user explicitly authorizes Plotly as a
+viewer-only optional dependency on 2026-12-14. Central Attitude display and
+task-independent data semantics remain unchanged.
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-011 | Add two independent native Viser panels using add_plotly: 2D East–North and 3D East–North–local-up spatial paths. Preserve chronological path order, loops, equal physical scales and a distinct latest marker. Label the first retained point honestly after history truncation. Keep attribute time series on an auxiliary History page and central 3D Attitude fixed. | TST-385/387/388: figure coordinates/types/order, equal metric axes, known markers, real Viser Plotly handles, separate panel layout and browser review. |
+| VIS-012 | Share the existing bounded ENU FlightTrail across native scene/spatial charts. Retain every control-sampled point while throttling normal Plotly updates independently (default 2 Hz wall time). Immediately refresh context resets/selection/clear, clear cross-episode connections, preserve plot navigation within context and support per-plot Fit actions via a main-thread queue. Keep Plotly optional and lazy for headless/core use. | TST-386/387/388: generation/revision tracking, bounds, throttle/dedup, reset/clear/row boundaries, navigation revisions, queued per-plot fit, cleanup, optional dependency and service checks. |
+
+Status: **Pending user execution**, TST-385–388. Metadata/static checks are
+separate from runtime acceptance.
+
+### Source reuse and adaptation
+
+Consulted `../mjlab/src/mjlab/viewer/viser/{overlays,term_plotter,viewer}.py`.
+The checkout and hashes are recorded in
+`references/spatial-trajectory-mjlab-source-2026-12-14.*`. Keep mjlab's complete
+attribute-history plotter, tab lifecycle and cleanup. The adjacent viewer has
+no applicable spatial Plotly panel, so the necessary flight adaptation composes
+Viser's public `add_panel`/`add_plotly` with Plotly graph_objects Scatter and
+Scatter3d. No frontend, renderer, map, simulated aircraft or task path is added.
+
+Public references: [Viser GUI API](https://viser.studio/main/api/core/gui_api/),
+[Plotly metric axes](https://plotly.com/python/axes/),
+[3D axis aspect](https://plotly.com/python/3d-axes/) and
+[view persistence](https://plotly.com/python/reference/layout/).
+2D uses East as x and North as y, with equal metres-per-unit. 3D uses East,
+North and `-position_ned.z`, with data-proportional axes. Local up is relative
+to the navigation origin, not an inferred MSL or AGL quantity. Start/current
+markers use the oldest retained and newest points respectively; the former
+is not claimed to be the original episode start after truncation.
+
+`flight_trajectory.py` consumes the existing FlightTrail. Root playback passes
+that exact trail into FlightPanel; a standalone FlightPanel can use an owned
+fallback populated from its existing physical position readings. Plot refresh
+does not evaluate task terms or advance the simulator. Added trail revision
+and generation counters are presentation-only metadata, preserving existing
+sampling/deduplication/reset semantics. A clear-and-refill in the same episode
+also changes generation, so plots reset their navigation context correctly.
+
+Two dockable panels share a left column; the 3D panel is stacked below 2D.
+Native panel and Plotly controls provide expand, move, zoom and rotate. The
+History tab on the right keeps North/East/local-up/ground-speed attribute
+series. Fit buttons enqueue one chart's navigation reset without stepping
+physics or resetting the other chart. Explicit x/y-axis and scene uirevision
+values preserve user navigation despite Viser's root revision preservation.
+
+Normal rendering is limited by `ViewerConfig.trajectory_plot_hz` (2 Hz by
+default); row/episode/clear context changes and Fit actions bypass that limit.
+All control points are still retained up to `trail_max_points`. Paused redraws
+without new data send no new figures. Clearing the shared spatial trail clears
+both Plotly paths and the optional native world trail, leaving attribute
+histories intact until their existing reset/row lifecycle clears them.
+
+`plotly` is added only to jsblab's `viewer` extra without an exact install pin.
+uv.lock records Plotly 7.2.0 and its resolved dependencies as metadata, not
+runtime validation or an installation compatibility requirement. No dependency
+sync/install, plot generation, project import, server or test was run by the
+assistant. Headless imports do not require Plotly. Viser delivers Plotly's
+packaged JavaScript through its existing component; no custom CDN integration.
+Browser Plotly updates add serialization/rendering work, which is why spatial
+charts use a lower display rate than the physics/control clock. No performance
+or browser-rendering pass is claimed before user execution.
+
+### User-run verification
+
+```sh
+uv sync --locked --package jsblab --extra viewer
+bash tests/integration/verify_flight_viewer.sh
+```
+
+The script adds test_spatial_trajectory.py and extends the existing native
+Viser service test. CPU only, no training or trained-policy load, approximately
+1–5 minutes after downloads and up to 4 GiB host RAM. Output remains
+`outputs/flight-viewer/cpu.<suffix>/`; the spatial tests also write
+`trajectory-2d.plotly.json` and `trajectory-3d.plotly.json` there. These artifacts
+and Python/service passes do not replace the separate TST-388 browser review.
+
+Manual review: open normal viewer play with `--extra viewer`, confirm both
+spatial panels and central fixed attitude; inspect a turn/loop and altitude
+change, pan/zoom/rotate each plot, grow history, use independent Fit actions,
+pause/step, clear/reset/switch rows, and inspect auxiliary attribute History.
+Allow 5–10 minutes; existing device/RAM/VRAM play estimates apply, with extra
+browser memory/WebGL work for Plotly. All new runtime/manual checks are Pending
+user execution. Existing failed and passed historical records retain their
+original source/configuration scope.
+
+## Separate attitude, position and native readouts (CHG-076)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-008 | Default to an Attitude-only display: keep the glyph at the display origin, retain its physical orientation, hide world grid/trail and use an independent attitude camera distance. Preserve actual positions and bounded world trajectory for a selectable Trajectory mode. Save per-client orbit offsets and presets separately for the two modes. Mode selection is presentation only. | TST-381/383/384: very large flight displacement cannot move/resize the attitude glyph through camera-follow logic; mode changes retain actual data/orientation and restore independent camera offsets without stepping physics. |
+| VIS-009 | Use existing Viser read-only numeric/vector/boolean/text components for current readings. Use command sliders only with declared finite bounds, and energy progress bars only with valid declared ranges/capacities. Preserve actual out-of-range numbers, hiding the misleading bounded graphic. Missing/invalid readings remain N/A; never make up a percentage or actuator response. | TST-382/383/384: read-only component calls, valid/invalid/changed ranges, selected-row fuel capacities, unknown values, NaN, stale feedback and JSON-safe metadata. |
+| VIS-010 | Move position/ground-speed plots to a native dockable panel independent of the 3D viewport. Reuse the complete mjlab ViserTermPlotter and its filter/selection/history/cleanup; add only a public initial-selection helper. Keep native docking/minimize/resize controls and existing task separation. | TST-383/384: real Viser panel/plots/widgets, visible initial plot selection, reset/row history boundaries, native lifecycle and no unrelated backend imports. |
+
+Status: **Pending user execution**, TST-381–384. Earlier browser operation and
+the original Failed cpu.lSE1Pg script are unchanged historical evidence; no
+rerun result is inferred from this new implementation.
+
+### Reuse and capability boundary
+
+`../mjlab/src/mjlab/viewer/viser/{term_plotter,overlays,viewer}.py` and
+`viewer/viewer_config.py` remain the source references. Checkout/file hashes
+are recorded in `references/flight-display-mjlab-source-2026-12-13.*`.
+The copied plotter retains its applicable functionality; `set_enabled(names)`
+uses the existing checkbox/state/plot lifecycle to show flight plots initially.
+Default behavior for existing reward/metric callers is unchanged.
+
+The installed SDK metadata inspected during preparation is Viser 1.1.1.
+Use the public `GuiApi.add_panel`, main-panel placement and PanelHandle docking,
+width, minimize and removal APIs, plus `add_number`, `add_vector3`,
+`add_checkbox`, `add_text`, `add_slider`, `add_progress_bar` and `add_uplot`.
+Reference: [Viser GUI API](https://viser.studio/main/api/core/gui_api/) and
+[panel handles](https://viser.studio/main/api/handles/gui_handles/).
+No exact installation pin, compatibility branch, new dependency or custom
+frontend is added. Runtime acceptance of these APIs is the user's service test.
+
+`flight_widgets.py` is composition/update glue for those existing components,
+not a new gauge renderer. Numeric/component values are read-only. Missing
+inputs do not expose the hidden initialization value zero. Scalar limits are
+display metadata, not inferred flight-envelope or safety thresholds.
+`EntityCfg.get_telemetry_bounds(runtime, env_idx)` supplies optional row-dependent
+ranges; shared piston metadata uses the public fuel-bank capacity reader.
+`FlightTelemetryChannelCfg.bounds` supports declared static ranges for other
+profiles. Action sliders read public processed-command bounds. Invalid or
+degenerate/nonfinite bounds produce a numeric-only display, never fabricated
+limits. Range metadata in session snapshots is finite or None.
+
+The main 3D viewport defaults to Attitude at `ViewerConfig.attitude_distance`
+(20 display metres). Physical orientation is shown against ENU reference axes,
+but displayed translation is zero. Actual world position remains in native
+state, telemetry and the trajectory buffer. The trajectory mode uses the
+existing `distance`, follow/free camera and world geometry. User orbit offsets
+and view presets survive mode switches separately; manual reset/row switch clears
+camera caches. No camera-fit operation uses the trajectory's growing bounds.
+
+The right control panel and left Position and speed panel use native docking
+and minimize controls. Four existing position/speed series start enabled. The
+current position/speed readouts are folded in that panel; x remains a relative
+control-sample index. Curves and numeric readings do not change policy calls,
+physics/control clocks, contacts, wind sampling or training/headless behavior.
+Shared GUI mode/row selection remains server-wide; camera offsets are per client.
+
+Same-page dual independent 3D viewports, artificial horizon/compass/speed-tape
+widgets, XY navigation maps, Plotly dashboards and custom SVG/HTML gauges are
+outside this change. Task goals/rewards/errors/success panels remain deferred.
+
+### User-run checks
+
+Run `bash tests/integration/verify_flight_viewer.sh` from the repository root.
+It adds `test_flight_display.py` to existing viewer/panel/backend checks and
+extends the real loopback Viser service case for docking, read-only controls,
+capacity bars, active plots and scene switching. No PPO training or trained
+checkpoint load is required. Allow 1–5 minutes after downloads and up to 4 GiB
+RAM on CPU; logs/source evidence go to `outputs/flight-viewer/cpu.<suffix>/`.
+The assistant runs no tests, browser, viewer, simulation or policy rollout.
+
+TST-384 manual review: fly long enough to grow history, confirm the Attitude
+glyph stays readable, arrange/minimize the position panel, inspect actual
+positions/curves, switch Trajectory/Attitude and preserve orbit views, verify
+native input controls are read-only and N/A/ranges remain truthful, then check
+reset/selection and cleanup. Allow 5–10 minutes; use existing two-environment
+play commands in [the viewer guide](../docs/flight-viewer.md).
+
+## Common flight panel extension (CHG-073)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-005 | Provide task-independent Flight, Controls, Systems, History and Playback tabs. Display aircraft/model, selected row/episode/time/policy, attitude/body rates, position and referenced altitudes, ground/air velocity, control processing and numerical health. Keep task goals, rewards, errors, success metrics and task plots outside this panel; do not instantiate a task panel in this change. | TST-376/378/379: task-manager access is forbidden during pure telemetry reads; actual viewer setup uses only common flight panels and preserves playback/headless behavior. |
+| VIS-006 | Reuse native readback and aircraft-configured named state bindings. Distinguish heading/track, air/ground speed, local/MSL/AGL height and action-manager input/processed command/physical response. Nonfinite, absent or undefined quantities show N/A. Low-speed air angles and zero-horizontal-speed track are undefined; Euler heading/roll are undefined at the display's gimbal threshold. | TST-376/377: known nonzero wind, altitude datums, low speed, missing readers/bindings, affine scaling versus clipping, fuel/rotor metadata and reset action clearing. No default zero for missing physical feedback. |
+| VIS-007 | Reuse mjlab's actual ViserTermPlotter selector, bounded history, lazy plots and cleanup. Reuse the overlays tab lifecycle with a native reader, not reward/metric managers. Lazy-load retained MuJoCo exports so generic plotting adds no MuJoCo/mjviser requirement. Refresh readings once per selected control sample and clear history across row/episode changes. | TST-378/379: deduplication, lifecycle/real service, import boundary, snapshot serialization and manual browser review. |
+
+All new runtime checks are **Pending user execution** (TST-376–379).
+The user's report that the earlier viewer runs successfully is scoped to its
+basic operation; it does not establish this later common panel's acceptance.
+
+### Reuse sources and adaptations
+
+The adjacent mjlab checkout is recorded in
+`references/flight-panel-mjlab-source-2026-12-13.txt` with hashes in the matching
+SHA-256 manifest. Reuse `viewer/viser/term_plotter.py` unchanged for flight
+history. `viewer/viser/overlays.py` supplies tab construction, selected-row
+history reset and cleanup patterns. `viewer/viser/reward_bar_panel.py` supplies
+the HTML-panel precedent; standard-library HTML escaping protects model/channel
+names and units. The native `flight_panel.py` coordinates those components;
+`flight_telemetry.py` is necessary to adapt their manager-driven readings to
+native physical state without evaluating task terms. BaseViewer and playback
+widgets remain shared. Top/Side/Orbit presets use the existing camera settings.
+
+The backend's public `read_state`, `read_mass_sample`, `sample_environment`,
+quaternion helpers and state/control layouts supply the readings. Environment
+and mass readers perform pure batched device-side work; only selected-row
+results reach the host. Reads are cached between control samples, but this
+diagnostic feature adds readback work to interactive playback. No throughput
+claim is made, and training/headless play do not activate the panel.
+
+`EntityCfg.telemetry_channels` / `get_telemetry_channels(runtime)` declare
+physical presentation metadata. Each FlightTelemetryChannelCfg identifies a
+named subsystem field, optional indices, unit, label, group and affine unit
+conversion. The shared piston profile binds absolute rotor speed and tank
+contents/held tank fuel flow using the model's tank count and fuel layout.
+There is no viewer branch for a particular aircraft. Other models declare
+their own channels. Unexported thrust, power, battery, actual surfaces,
+acceleration, load factor, net wrench and contact feedback remain N/A; commands
+are never used as fabricated measurements. This change introduces no backend
+force/FCS recomputation or inferred stall/safety envelope.
+
+The action term exposes read-only-by-contract processed/clipped diagnostics.
+Clipping indicates an affine request changed by a bound; scaling alone is not
+clipping. Manager input is after any VecEnv wrapper clipping, so it is not
+claimed to be the original pre-wrapper actor output. At reset, previous-episode
+action rows are unavailable; current held/default model inputs are separate.
+MSL/AGL use the configured physical environment origin/terrain. The visual
+grid is never used as a terrain sensor. Session JSON adds the selected physical
+snapshot; task evaluation reports and physics/model identity remain unchanged.
+
+### Notices and license records
+
+TST-380 is **Pending user manual review**: LICENSE.jsblab adds jsblab identity,
+the 2026 contributor/modification notice and third-party boundaries while
+retaining the original Apache text and mjlab notice. NOTICE.jsblab records
+both source attributions, native backend/viewer/panel adaptations, source
+references and the separate Isaac Lab/JSBSim asset notices. Original file
+headers and LICENSE.isaaclab remain intact. Static source/text inspections
+are recorded separately; no legal-compliance or runtime pass is inferred.
+
+### User-run panel verification
+
+Use the existing `bash tests/integration/verify_flight_viewer.sh`. It now adds
+`test_flight_panel.py` for telemetry purity/semantics, metadata, controls and
+history lifecycle; the real viewer service check also exercises the reused
+plotter and common-panel snapshot. CPU only, no training, approximately 1–5
+minutes after dependencies download and up to 4 GiB RAM. Evidence stays under
+`outputs/flight-viewer/cpu.<suffix>/`. Manual browser checks and panel meanings
+are in [the viewer guide](../docs/flight-viewer.md). The assistant executes no
+tests, viewer, policy rollout or training.
+
+CHG-072; SCP-008/012/013/014/022/023, ENV-001, RL-006/009,
+VIS-001–004, TST-372–375. Status: **Pending user execution**.
+
+## Requirements
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-001 | Reuse mjlab's applicable viewer lifecycle and Viser playback controls. Add optional `play --viewer viser`; retain default `--viewer none` bounded headless evaluation. Support checkpoint, exported, zero and random policy selection through the existing task registry and loader. | TST-373/374/375: shared scheduler and callbacks, CLI routing, real server/native steps, manual policy playback. No MuJoCo physics or rendering import in the native viewer path. |
+| VIS-002 | Display a generic FRD aircraft glyph, transformed consistently from native NED state to ENU. Flight model selection must remain data/registry driven; graphics must not affect forces, contacts, sensing or model identity. | TST-372: known headings/pitch and nontrivial quaternion composition; TST-374/375: real scene and browser orientation. Aircraft scale is configurable through the task's ViewerConfig. |
+| VIS-003 | Read selected owned state rows before host transfer. Show one selected environment with a bounded trajectory, deduplicated between control steps. Never join trajectories across environment switches or automatic/manual episode resets. | TST-372: ordered owned backend snapshots, invalid selection, selected-row scene readback, bounded history, reset/row discontinuities. TST-374/375: real reset and environment switch. |
+| VIS-004 | Support pause/play, one control-step advance while paused, reset, upstream speed multipliers, follow/free camera, camera reset, trajectory clear, and graceful cleanup. GUI callbacks enqueue actions for the main loop. Report faults and pause; do not hide them as successful evaluation. Keep simulation/control/render clocks separate. | TST-373: scheduling, queueing, faults, camera follow and server ownership. TST-374/375: real service, browser controls, cleanup and preserved headless reports. |
+
+## Reuse and minimal adaptations
+
+Reference the adjacent `../mjlab/src/mjlab/` files below; the exact checkout and
+file hashes are recorded in `references/flight-viewer-mjlab-source-2026-12-13.txt`
+and its companion SHA-256 manifest. Copied Apache headers and package notices
+are retained.
+
+- `viewer/base.py`: reuse the existing copied BaseViewer without replacing its
+  sim-time budget accumulator, action queue, speed controls, single stepping,
+  policy reset hooks, SIGINT handling or render timing.
+- `viewer/viser/viewer.py`: extract its Simulation folder into shared
+  `viewer/viser_controls.py`, used by both the retained MuJoCo Viser viewer and
+  the native flight viewer. Keep the callback-to-action-queue behavior. Reuse
+  camera-control configuration and follow intent; native flight implements
+  translation of the user's camera offset around one selected aircraft target,
+  replacing the articulated-body scene lookup.
+- `viewer/viewer_config.py`: reuse camera distance/azimuth/elevation, origin
+  type and environment index. Add flight glyph scale and bounded trail size.
+  `ManagerBasedRlEnvCfg.viewer` exposes this configuration just as mjlab does.
+- `viewer/viser/scene.py`: MuJoCo geometry/readback cannot consume native
+  FlightState. The native scene replaces this binding with Viser frames,
+  boxes, a navigation grid and line segments, using the backend's public
+  quaternion math. No custom WebGL/frontend, mesh loader or physics engine.
+- `scripts/play.py`: retain task-first parsing and existing policy selection.
+  The native backend supports `none` and `viser`; upstream `native`/`auto`
+  selection would imply a MuJoCo display binding and is not offered here.
+
+The browser starts **paused**, allowing a connection before a short bounded
+flight advances. It uses the upstream server's printed URL and stops on Ctrl+C
+or the configured step limit since the latest manual reset. Closing a browser
+tab does not stop the process. Only the selected row's pose is transferred to
+the host. Trajectory storage is bounded (default 2000 points).
+
+Positions use metres: `(east, north, up) = (NED.y, NED.x, -NED.z)`. The display
+quaternion is `q_NED_to_ENU * q_body_to_NED` in Hamilton wxyz order; the glyph's
+local axes remain FRD. Positive pitch lifts the nose. The grid is the local
+navigation-origin plane, **not terrain or an MSL-height model**. Physics still
+owns the original state, contacts, dt and control decimation.
+
+CHG-075 explicitly expands the fixed reference quaternion to each input batch
+shape before calling backend multiplication. TST-372 covers scalar, singleton,
+multi-row and nested batches in float32/float64; the first user run's rank
+mismatch is preserved in [the failure/correction record](test-results/2026-12-13-flight-viewer-first-run.md).
+Corrected runtime acceptance is Pending user execution.
+
+The CHG-072 initial version shows native control-step poses directly. Display refresh
+does not introduce policy calls or physics substeps; pose interpolation is
+deferred. At the current C172 task's 5 Hz control rate, aircraft motion is
+therefore stepped. CHG-073 adds common panels and flight-state history above.
+Checkpoint hot switching, external meshes,
+video capture, terrain graphics and sensor simulation are subsequent scope.
+The reusable upstream implementations remain available as port references.
+
+## Dependencies and report contracts
+
+Viser is an optional `jsblab[viewer]` extra, without an exact installation pin.
+Its transitive packages are resolved by uv; the lock records the chosen
+versions, separately from compatibility requirements. No direct trimesh,
+mjviser, MuJoCo or Warp requirement is added. Headless entry points do not
+import Viser. The lock update resolves metadata only; it is not a viewer test.
+
+Headless `play` retains its existing evaluation metrics/report schema. An
+interactive session can reset and change the selected environment, so its
+optional `--output` is explicitly a `jsblab-viewer/v1` session report with
+actual total steps, steps since reset and last error, not a matched policy
+acceptance report. Use `--viewer none` for baseline comparisons. The scene is
+external to `render_mode`; this feature does not implement sensor rendering.
+
+## User-run verification
+
+Run from the repository root:
+
+```sh
+bash tests/integration/verify_flight_viewer.sh
+```
+
+This installs/synchronizes the optional extra through uv, runs backend
+simulation regression (including selected-state snapshots), viewer unit tests,
+a real loopback Viser server with two native control steps, and a two-step
+headless zero-policy rollout. It does not train or load a trained checkpoint.
+Allow approximately 1–5 minutes after downloads, up to 4 GiB RAM, no GPU.
+The service test uses an ephemeral loopback port and closes the service in
+cleanup. Results, logs, package versions, source manifests and the headless
+report go to `outputs/flight-viewer/cpu.<suffix>/`; failures propagate.
+Status: **Pending user execution**, TST-372–374.
+
+The backend now contains one additional simulation test (246 total methods
+in the generic suite). Existing Milestone 1/aircraft regression wrappers update
+their backend count guards accordingly; historical 245-method evidence is
+unchanged. These full-suite wrappers are not executed by this change.
+
+For manual browser acceptance, see [the viewer usage guide](../docs/flight-viewer.md).
+TST-375 is **Pending user execution**: verify aircraft orientation, trajectory,
+camera follow/orbit, pause/single-step/speed/reset, environment switching,
+and checkpoint/export playback. Record the printed service URL, device,
+policy/run identity, environment count, seed, observations and session report.
+Manual browser inspection is separate from the automated API smoke test.

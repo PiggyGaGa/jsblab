@@ -3,7 +3,7 @@ name = "jsblab"
 version = "0.0.0"
 description = "UAV task environments and rsl-rl integration"
 readme = "README.md"
-license-files = ["LICENSE.mjlab", "LICENSE.isaaclab", "NOTICE.mjlab"]
+license-files = ["LICENSE.jsblab", "LICENSE.isaaclab", "NOTICE.jsblab"]
 requires-python = ">=3.10"
 dependencies = [
     "jsbsim-torch",
@@ -21,6 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 export = ["onnx"]
 distributed = ["torchrunx>=0.3.4"]
+viewer = ["viser", "plotly"]
 
 [project.scripts]
 train = "jsblab.scripts.train:main"

@@ -4,9 +4,11 @@ This ledger separates implementation progress from README documentation. Code wr
 
 ## Current boundary
 
-Review date: **2026-12-13**, CHG-066/067/068. Branch `develop`; Milestone 1
-baseline `1411ce0`. Later aircraft/framework/cleanup work is collected for
-the user-requested commit; CHG-068 records static preparation. The current
+Review date: **2026-12-14**, through CHG-078. Branch `develop`; Milestone 1
+baseline `1411ce0`. Aircraft/framework/cleanup work was committed as `f760e65`;
+CHG-068 records its static preparation. CHG-078 assembles the subsequent
+viewer/spatial/packaging/evidence work for the user-requested English commit
+and publication to origin/develop, separately from that baseline. The current
 summary below supersedes earlier dated boundary descriptions. Evidence and
 revision limits are detailed in the [progress review](test-results/2026-12-13-progress-review.md).
 
@@ -16,9 +18,19 @@ revision limits are detailed in the [progress review](test-results/2026-12-13-pr
 | Aircraft dynamics / loading | XML catalog, piston/propeller/fuel composition and aircraft batch runtime present. | Historical aircraft integration 31/31 and backend 245/245 Passed; corrected TST-354 Passed. At CHG-066 review, 81/82 report inputs matched, with only `uv.lock` differing. CHG-068 later changes source bytes through static cleanup; no new runtime run is claimed. |
 | Short native aircraft comparison | Offline C172P reference/export/comparison tools present. | Historical six-criterion short open-loop trace Passed. Full policy quality and broader native equivalence are not established. |
 | Copied framework and source cleanup | Native flight binding, shared managers, task registry, typed train/play/resume/export, and post-terrain cleanup implemented. | Historical 26 CPU functional methods Passed, source guard Failed; current post-cleanup regression is Pending user execution. TST-368 manual review is Planned. |
-| Optional sensing / rendering | User-selected MuJoCo sensor/viewer references retained behind lazy exports. | Native flight bindings remain Planned; TST-369 import/export-boundary checks are Planned. No new optional-backend acceptance. |
-| Current Milestone 2 CUDA experiment | Run `2026-12-13_17-45-04_milestone2`: CUDA, 256 environments, 24 rollout steps, 300 requested updates, seed 42. | User reports training has reached 38 epochs, CHG-067. The earlier `model_0.pt` snapshot is consistent with the 50-learning-iteration save interval and does not represent live progress. Completion, export and evaluation remain Pending user execution; no policy-quality pass is inferred. |
-| Complete Milestone 2 acceptance | Training/inference/resume recipes and comparison gate available. | Pending user execution: current completed training/export, matched policy/baseline tracking evaluation and continuation. An older 300-update legacy run is recorded, but its full pipeline has no final inference/baseline/resume evidence. |
+| Optional sensing / rendering | User-selected MuJoCo sensor/viewer references retained behind lazy exports. | Sensor and MuJoCo rendering bindings remain Planned as native flight capabilities; TST-369 import/export-boundary checks are Planned. The new standalone native Viser display has its own Pending boundary below. |
+| Native flight browser playback | CHG-072 implements optional Viser aircraft/trajectory display and playback controls, reusing BaseViewer and extracted upstream widgets. CHG-075 corrects fixed-quaternion expansion for batched poses. | User-run cpu.lSE1Pg: 15 backend state tests Passed; viewer 11/12 successful with one batch-transform error, overall Failed. Playback and CLI/native-service subsets Passed. Corrected batch transform, unreached panel/headless checks and final source guard are Pending user execution. [Evidence and retry](test-results/2026-12-13-flight-viewer-first-run.md). |
+| Common flight panels | CHG-073 adds task-independent flight/control/environment/mass/capability panels and reused mjlab history plots. Aircraft-owned bindings provide piston rotor/fuel readings; task panels are deferred. Package notices are updated with retained upstream attribution. | CHG-074: user reports play/browser display works after the panel changes; startup/display portion of TST-379 Passed (user-reported). Remaining manual checks, TST-376–378 automated checks and TST-380 notice review remain Pending user execution/review. [Evidence scope](test-results/2026-12-13-flight-panel-browser.md). |
+| Separate attitude/position and native readouts | CHG-076 adds fixed-origin attitude mode, independent trajectory camera state, dockable position plots, reused plot selection and native read-only numbers/vectors/sliders/capacity bars. Task panels/custom instruments remain deferred. | VIS-008–010, TST-381–384 Pending user execution. No new runtime validation is claimed. Existing failed viewer-script evidence and batch-fix rerun boundary remain unchanged. [Contract](27-flight-viewer.md#separate-attitude-position-and-native-readouts-chg-076). |
+| Spatial trajectory panels | CHG-077 adds optional Plotly through native Viser add_plotly: independent 2D/3D actual ENU paths sharing the bounded scene trail, limited redraw rate and per-chart navigation; attribute histories return to an auxiliary tab. | VIS-011/012, TST-385–388 Pending user execution. Dependency lock metadata is updated; no project/plot/server/test execution by the assistant. [Contract and user commands](27-flight-viewer.md#independent-spatial-trajectory-panels-chg-077). |
+
+CHG-077 also recovers historical cpu.EqRnkf overall Passed evidence for the
+original viewer/panel/batch-fix rerun (15 backend, 12 viewer, 8 panel methods,
+headless and source guard). It contains no later flight-display/spatial stages;
+those remain Pending user execution. This supersedes the older rerun-Pending
+boundary only. [Recorded source scope](test-results/2026-12-14-spatial-trajectory-static.md).
+| Current Milestone 2 CUDA experiment | Run `2026-12-13_17-45-04_milestone2`: CUDA, 256 environments, 24 rollout steps, 300 updates, seed 42. | Completed through iteration 299. User-run checkpoint/export inference and both baseline-improvement gates Passed at seed 100, 16 environments, 299 steps, with zero recorded faults. Both policy reports agree on all summary values. Two short continuation runs reached iteration 300 with finite logged metrics and fresh exports. [User evidence](test-results/2026-12-13-policy-acceptance.md), CHG-071. |
+| Complete Milestone 2 acceptance | Training/inference/resume recipes and comparison gate available. | Requested training/inference/baseline/short-continuation workflow completed; corresponding TST-358/363 CUDA portions Passed. Precise tracking/generalization, fresh per-action export equality, parameter/counter assertions and a clean whole-suite/source guard are not established by this run. Existing historical numerical and smoke evidence retains its original limits. |
 
 This review updates documentation and archives existing reports only. It does
 not execute tests, training, inference or numerical verification. A training

@@ -1,5 +1,21 @@
 import enum
 from dataclasses import dataclass
+from typing import Literal
+
+
+@dataclass(frozen=True, kw_only=True)
+class FlightTelemetryChannelCfg:
+    """Aircraft-owned physical meaning for a named subsystem state (VIS-005/006)."""
+
+    name: str
+    field: str
+    unit: str
+    group: Literal["Actuators", "Propulsion", "Energy", "Dynamics"]
+    indices: tuple[int, ...] | None = None
+    scale: float = 1.0
+    offset: float = 0.0
+    bounds: tuple[float, float] | None = None
+    """Optional declared display range, in the converted unit; not a safety limit."""
 
 
 @dataclass(kw_only=True)
@@ -63,3 +79,16 @@ class ViewerConfig:
 
     body_name: str | None = None
     """Body tracked by the camera. Required for ASSET_BODY."""
+
+    # Flight-only rendering options (VIS-001–004). Distances are in metres.
+    aircraft_scale: float = 1.0
+    """Display scale for the generic aircraft glyph; has no physical effect."""
+    trail_max_points: int = 2000
+    """Bounded history for the selected environment's current episode."""
+    flight_history_length: int = 300
+    """Control-sample history for reused mjlab flight-state plots."""
+    flight_scene_mode: Literal["Attitude", "Trajectory"] = "Attitude"
+    attitude_distance: float = 20.0
+    """Attitude-only camera distance, independent of world trajectory extent."""
+    trajectory_plot_hz: float = 2.0
+    """Maximum Plotly spatial-plot updates per wall-clock second; physics unchanged."""

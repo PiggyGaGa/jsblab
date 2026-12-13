@@ -32,7 +32,7 @@ paths exist under `packages/jsblab/src/jsblab/`.
 | `rl/vecenv_wrapper.py` | `7a2a0251f90e29c81967f1f1c2702a3201189ba6` | Retain TensorDict conversion and the episode-buffer bridge. Send final observations and native timeout flags through the VecEnv extras. |
 
 The copied Apache 2.0 license (blob `7eb574f4190aee92dd0e792e879e11bb99c5e5a5`)
-is included as `packages/jsblab/LICENSE.mjlab`. Source headers identify the
+is included as `packages/jsblab/LICENSE.jsblab` (formerly `LICENSE.mjlab`). Source headers identify the
 modified files. The copied modules use standard-library dataclasses and Torch.
 The adapter uses the workspace's existing rsl-rl and TensorDict dependencies.
 The Torch backend owns flight dynamics, named control bindings, and reset and

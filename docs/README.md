@@ -3,6 +3,7 @@
 ## Usage guides
 
 - [Get started: installation, training and inference](get-started.md).
+- [Flight browser viewer: aircraft, trajectory and playback controls](flight-viewer.md) (VIS-001–004, TST-372–375, CHG-072).
 - [Copied mjlab source and flight binding contract](../requirements/25-copied-mjlab-flight-adaptation.md) (SCP-023, TST-233/359–363, CHG-060).
 - [Workspace and dependency conventions](environment.md).
 - [Architecture and requirements index](../requirements/README.md).

@@ -583,6 +583,76 @@
 - Clarify that CHG-066 source-byte comparisons describe the earlier review snapshot, before this static cleanup. Preserve original execution evidence and distinguish it from current runtime acceptance. No tests, project imports, simulation, training, inference or benchmarks were run; runtime regression remains Pending user execution. The running training process was not signaled, restarted or reconfigured.
 - Traceability: SCP-008/010/011/014/022/023, ENV-001–008, RL-001/006/007/009, VAL-009, TST-354/357–363/368–370. Static checks have the scoped outcomes above; user manual review and runtime acceptance remain separate.
 
+## CHG-078: Prepare the native flight viewer commit and develop publication
+
+- Prepare the user-authorized English commit and normal push to origin/develop, covering the accumulated native viewer, common telemetry, fixed attitude/native controls, Plotly spatial paths, optional dependency/metadata fixes, notices, requirements and user-run verification scripts/evidence. Exclude ignored raw logs/checkpoints/outputs, environments and third-party checkouts; retain only the explicitly archived small text/JSON evidence.
+- Format and statically lint all 23 changed/new Python files with Ruff, using scoped E4/E7/E9/F/I checks; parse those sources as Python 3.10, inspect shell syntax and tracked whitespace. These static operations Passed and import no project modules. No tests, figure generation, browser/server, simulation, policy or training are executed.
+- Traceability: SCP-008/010/011/014/016/023, VIS-001–012, VAL-009, TST-389. New viewer/Plotly runtime and browser acceptance remain Pending user execution; preserve historical user passes and failures at their recorded revisions. TST-389 is a manual/static commit-scope review, with no executable test added. Publication outcome and commit identifier are reported after Git completes.
+
+## CHG-077: Add optional Plotly spatial trajectory panels
+
+- Follow the user's explicit authorization to add Plotly to the viewer extra. Update uv.lock metadata without syncing/installing the project. Keep headless imports and core/backend dependencies independent; add no exact install pin or custom frontend.
+- Compose Viser add_plotly and public Plotly Scatter/Scatter3d into two independent left-column spatial panels with actual ENU paths, equal metric scales, oldest-retained/current markers and per-plot Fit controls. Keep the central fixed Attitude display and move attribute time-series plots to the auxiliary History tab, retaining mjlab's full plotter.
+- Share the existing bounded FlightTrail, add display-only revision/generation metadata and throttle normal chart redraws at 2 Hz while retaining every control-sampled point. Refresh context changes immediately and preserve chart navigation otherwise. Keep task data, model identity and physics/control clocks unchanged.
+- Add TST-385–387 script/service/geometry/lifecycle coverage and TST-388 browser acceptance, update the existing user runner and write Plotly JSON evidence during user execution. Traceability: VIS-011/012, SCP-008/013/014/016/022/023, ENV-001, RL-006, NUM-002/003, VAL-009. Runtime/manual acceptance Pending user execution; no assistant project import, tests, figure generation, viewer/service/browser, inference or training.
+- Record static formatting/scoped lint, Python 3.10 syntax, shell/whitespace checks and lock metadata separately in test-results/2026-12-14-spatial-trajectory-static.md. Recover/archive the earlier cpu.EqRnkf overall Passed rerun (15 backend, 12 viewer, 8 panel tests plus headless/source guard); it predates flight-display/spatial stages and does not accept later changes. Preserve the original failed attempt.
+
+## CHG-076: Separate attitude and position displays using native Viser components
+
+- Default the main 3D view to fixed-origin Attitude with a separate camera distance; keep true world positions and bounded trajectory data for selectable Trajectory mode. Hide world grid/trail in Attitude and preserve per-client camera offsets/presets per mode. View changes do not step or change physics.
+- Move position/ground-speed curves to a native dockable panel and retain complete mjlab ViserTermPlotter functionality. Add a public initial-selection helper to show existing flight curves by default, without altering legacy caller defaults. Reuse native main/panel docking and cleanup.
+- Compose existing read-only number/vector/checkbox/text widgets, processed-command sliders and declared energy capacity progress bars. Bind real per-row fuel capacities through aircraft metadata; expose public command bounds. Keep unknown, nonfinite or unbounded data truthful and do not fabricate actual feedback or clip displayed physical values.
+- Extend the existing user-run script, real Viser/native service check and metadata tests; add test_flight_display.py. Update usage/requirements, reuse provenance and notice mapping. No new dependency, version pin, custom instrument/front-end, Plotly, second 3D viewport or task panel.
+- Traceability: VIS-008–010, SCP-008/012/013/014/022/023, ENV-001, RL-006, NUM-002/003, VAL-009, TST-381–384. Runtime/manual acceptance is Pending user execution; no assistant tests, viewer/service/browser, inference, training or simulation are run. Earlier cpu.lSE1Pg failure and unverified batch fix remain explicitly recorded.
+- Static source/API inspection, scoped formatting/lint, Python 3.10 syntax, shell syntax and whitespace checks are recorded in test-results/2026-12-13-flight-display-static.md. These do not replace user runtime/manual acceptance.
+
+## CHG-075: Correct batched display quaternion composition
+
+- Review and archive cpu.lSE1Pg: 15 backend state/simulation tests Passed; viewer suite Failed with 11 successful methods and one rank-mismatch error in the batched NED-to-ENU test. Preserve the original overall failure and distinguish the unreached panel/headless/source-guard stages.
+- Expand the fixed frame quaternion to the body quaternion shape in the display adapter before calling existing backend multiplication. Extend the same test method across scalar/singleton/multi-row/nested batches and float32/float64. No backend quaternion or physics behavior change, dependency change or new test method count.
+- Traceability: VIS-002/003, NUM-002/003/004, TST-372–374/376–378. Scoped static formatting/lint Passed; corrected runtime acceptance Pending user execution. The assistant ran no tests, viewer, inference or simulation. See test-results/2026-12-13-flight-viewer-first-run.md for evidence, retry command and resource/output estimates.
+
+## CHG-074: Record user-reported common panel browser operation
+
+- Record the user's successful play/browser display report after CHG-073. Mark only the startup/display portion of TST-379 Passed (user-reported); preserve the remaining manual checklist, TST-376–378 automated checks and TST-380 notice review as Pending user execution/review.
+- Traceability: VIS-001/005/007, VAL-009, TST-379. Documentation/evidence only; no runtime code, dependency, executable test or README progress change. The assistant ran no viewer, inference, simulation, training or tests. See test-results/2026-12-13-flight-panel-browser.md.
+
+## CHG-073: Add common flight panels and update package notices
+
+- Build task-independent Flight/Controls/Systems/History/Playback tabs with native physical readback. Reuse mjlab's actual ViserTermPlotter and overlays lifecycle, keeping its plot selection/history/cleanup functionality. Preserve shared playback and introduce lazy Viser-package exports so plotting does not import retained MuJoCo bindings. Do not instantiate task-target, reward, tracking-error or success panels.
+- Separate heading/track, air/ground speed, referenced heights and requested/processed/actual control semantics. Add aircraft-owned named-state presentation bindings and public action-term clipping diagnostics. Bind shared piston rotor/fuel state metadata without aircraft-name branches; unsupported physical feedback stays N/A. Cache reads between control samples, clear histories across resets/selection, add camera presets and selected snapshot to session output.
+- Update LICENSE.jsblab with project identity and 2026 contribution/modification attribution while preserving the original Apache body and mjlab notice. Update NOTICE.jsblab with current source reuse, backend/panel adaptations and distinct Isaac Lab/JSBSim asset boundaries; preserve per-file attributions and LICENSE.isaaclab.
+- Extend the existing user-run viewer script and add TST-376–378 tests plus TST-379 browser review and TST-380 notice review. Traceability: VIS-005–007, SCP-008/012/013/014/022/023, ENV-001, RL-006/009, NUM-002/003, VAL-009. Runtime/manual acceptance is Pending user execution. No assistant tests, project imports, server, viewer, inference, training or simulation are executed; no new dependency is added.
+- Static formatting, scoped correctness/import lint, Python 3.10 syntax, shell syntax, whitespace and original license-text preservation checks Passed; evidence and limits are recorded in test-results/2026-12-13-flight-panel-static.md. These do not replace runtime or manual review.
+
+## CHG-072: Adapt mjlab Viser playback to the native flight backend
+
+- Add opt-in `play --viewer viser` while retaining default headless evaluation, existing task/policy loaders and model identity checks. Reuse BaseViewer scheduling, speed/action/reset lifecycle and extract actual upstream Simulation-folder widgets into one helper shared with the retained MuJoCo viewer. Record adjacent source paths, commit, file hashes and minimal differences in contract 27.
+- Render a generic configurable FRD aircraft, ENU pose, local navigation reference grid and bounded current-episode trajectory using Viser primitives. Add ordered owned subset reads to the backend's existing read_state API, selecting before host transfer. Follow the selected environment with camera orbit preserved; clear trajectory across reset/row discontinuities. Keep clocks, contacts, physics and model identity unchanged.
+- Add the optional Viser extra and update uv.lock metadata without syncing/installing the project. The offline metadata attempt failed because cached dependencies were incomplete; online resolution succeeded. No exact dependency pin, direct MuJoCo/Warp/mjviser dependency or custom frontend is added. Preserve license attribution and original optional binding references.
+- Add TST-372–374 unit/integration scripts and TST-375 manual browser acceptance with commands, resource estimates and evidence locations. Describe the interactive session report separately from fixed-rollout policy acceptance, paused startup, step budget, cleanup, direct control-step display and deferred plots/meshes/interpolation.
+- Extend the generic backend suite by one selected-snapshot method and update existing Milestone 1/aircraft backend-count guards from 245 to 246; preserve historical pass records. Static formatting, scoped Ruff correctness/import checks, Python 3.10 AST parsing, shell syntax and whitespace inspection are recorded separately from runtime acceptance in test-results/2026-12-13-flight-viewer-static.md.
+- Traceability: VIS-001–004, SCP-008/012/013/014/016/022/023, ENV-001, RL-006/009, NUM-002/003/004, BKE-001, VAL-009, TST-372–375. All runtime acceptance remains Pending user execution. No tests, browser/server, project imports, training, inference or numerical simulation were run by the assistant.
+
+## CHG-071: Reconcile user-run policy evaluation and short continuation
+
+- Archive the three matched 299-step seed-100 rollout reports and both Passed baseline gates. Checkpoint and exported-policy summary metrics agree: reward 0.537096 versus zero baseline 0.300131, joint tolerance fraction 0.294314 versus 0.070234, no recorded simulation/observation faults or altitude-limit terminations.
+- Record two user-run one-update continuations from model_299, each with finite iteration-300 scalar logs, model_300 and a fresh policy export. Read copied events using TensorBoard only; do not load policies/checkpoints or execute project code.
+- Mark the corresponding TST-358/363 CUDA workflow portions and TST-371 packaging/inference retry Passed. Keep exact per-action/parameter/counter assertions, full clean regression/source guard and wider tracking/generalization acceptance distinct. No earlier Failed guard is reclassified.
+- Traceability: SCP-013/016/021–023, RL-001/006/007/009, APP-010, VAL-003/005/006/009, ARC-012, TST-358/363/371. Documentation/evidence only; the assistant ran no tests, simulation, inference, continuation, benchmark or comparison script. See test-results/2026-12-13-policy-acceptance.md.
+
+## CHG-070: Repair package metadata after license-file renaming
+
+- Align `packages/jsblab/pyproject.toml` license-file entries with the current `LICENSE.jsblab` and `NOTICE.jsblab` filenames. Keep `LICENSE.isaaclab` included, preserve upstream attribution and license contents, and update active provenance references and the notice's internal filename.
+- The user-reported checkpoint inference command failed during package metadata generation before inference started because `LICENSE.mjlab` no longer existed. No policy or training failure is inferred.
+- Traceability: SCP-008/009/016/023, ARC-012, TST-371. Packaging and checkpoint inference retry are Pending user execution. No build, dependency sync, test, inference or continuation was run by the assistant; dependency requirements and lockfile are unchanged.
+
+## CHG-069: Record completed Milestone 2 CUDA training artifacts
+
+- Record the user's completed run and read-only evidence: scalar iterations 0–299, final `model_299.pt` and `exported/policy.pt`, last-ten reward 154.7390 and episode length 299. Archive configuration, metadata, scalar summary and file listing without copying checkpoint/event binaries. Preserve that this run began before the later source-formatting commit.
+- Mark the training phase completed while keeping TST-358/363 held-out checkpoint/export/baseline evaluation, fault checks, tracking criteria and continuation Pending user execution. File presence is not a checkpoint-load or policy-quality pass.
+- Traceability: SCP-006/010/011/013, RL-001/006/007/009, VAL-005/006/009, TST-358/363. The assistant parsed copied event data only; no tests, project imports, simulation, inference, benchmarks or continuation were run. No runtime source, dependency or training-process change.
+
 ## CHG-068: Add Ruff as a workspace development dependency
 
 - Add Ruff to the virtual root's `dev` dependency group so both workspace members can use the same formatter and linter. Follow the development-group placement in the adjacent `../mjlab/pyproject.toml`. The workspace declaration leaves the tool's version open because the existing formatter and lint commands require no additional version constraint.

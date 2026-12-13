@@ -1,5 +1,52 @@
 # Cross-package acceptance
 
+## Native flight Viser viewer
+
+```sh
+bash tests/integration/verify_flight_viewer.sh
+```
+
+VIS-001–004, TST-372–374: backend simulation/selected-snapshot regression,
+coordinate and trajectory checks, reused playback scheduling/widgets,
+faults/camera/lifecycle, CLI routing, a real Viser/native two-step service check
+and a two-step headless rollout. CPU only, no PPO training or trained-policy
+load; allow 1–5 minutes after downloads and up to 4 GiB RAM. The script installs
+the optional viewer extra using uv, records source hashes and package versions,
+and writes logs/status/report to `outputs/flight-viewer/cpu.<suffix>/`.
+The real service test binds an ephemeral loopback port and closes it on exit.
+Status: **Pending user execution**. For TST-375's separate browser/checkpoint/
+export review and resources, see [the viewer guide](../../docs/flight-viewer.md).
+
+CHG-073 adds the common panel checks (VIS-005–007, TST-376–378) to the same
+script: task-independent pure native readback, wind/height/reference semantics,
+low-speed/missing signals, aircraft-owned rotor/fuel bindings, action processing,
+history lifecycle, escaping and real-service plotter/snapshot integration.
+The existing CPU/resource/output allowance applies; no training occurs.
+TST-379 browser review and TST-380 package-license/notice review are separate
+manual items. All new acceptance remains Pending user execution.
+
+CHG-076 adds `test_flight_display.py` (VIS-008–010, TST-381–383) to this same
+script and extends the native service case: fixed-origin attitude under large
+displacements, separate camera states, retained world data, real docked panels,
+active reused plots, native read-only widgets, command bounds and fuel capacity
+bars/N/A. No custom renderer or additional dependency is required. The CPU
+1–5 minute/up-to-4-GiB planning allowance and output directory remain the same.
+TST-384 is a separate 5–10 minute manual browser review; all new runtime checks
+are Pending user execution. Earlier failed results are preserved.
+
+CHG-077 adds Plotly to the optional viewer extra and adds
+`test_spatial_trajectory.py` (VIS-011/012, TST-385–387). The real Viser service
+case now checks independent 2D/3D add_plotly panels wired to the actual scene
+trail. Additional tests cover chronological loops, metric scales/markers,
+bounded retention, refresh throttling, reset/clear/row boundaries, per-plot
+Fit/navigation and cleanup. Attribute histories remain a separate auxiliary
+page. The script exports the existing JSBLAB_VERIFY_DIR convention and writes
+synthetic `trajectory-2d.plotly.json` / `trajectory-3d.plotly.json` fixtures into
+its evidence directory. Run `uv sync --locked --package jsblab --extra viewer`
+before manual play. CPU/resource estimates remain 1–5 minutes after downloads,
+up to 4 GiB RAM, no training. TST-388 browser rendering/interaction review is
+separate; new runtime acceptance remains Pending user execution.
+
 The user runs all commands below. Current port checks are Pending user
 execution (CHG-060). Run from the repository root after:
 
@@ -55,7 +102,7 @@ now 18 methods and current-source acceptance must be rerun. Historical
 23-method evidence is not relabeled. Commands for CUDA/isolated runs and
 backend resources remain in the [milestone contract](../../requirements/23-generic-milestone.md#user-run-verification).
 
-Milestone 2 smoke runs the 27-method aircraft suite and 245-method CPU backend
+Milestone 2 smoke runs the 27-method aircraft suite and 246-method CPU backend
 regression, the port core checks, short task-first train/play/export and zero
 baseline rollouts, and agent-configured checkpoint continuation. Allow about
 1–5 minutes and up to 3 GiB RAM on CPU. Evidence goes under

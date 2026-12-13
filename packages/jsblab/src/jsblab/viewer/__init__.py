@@ -14,11 +14,13 @@ from jsblab.viewer.base import VerbosityLevel as VerbosityLevel
 from jsblab.viewer.viewer_config import ViewerConfig as ViewerConfig
 
 if TYPE_CHECKING:
+    from jsblab.viewer.flight import FlightViserViewer as FlightViserViewer
     from jsblab.viewer.native import NativeMujocoViewer as NativeMujocoViewer
     from jsblab.viewer.offscreen_renderer import OffscreenRenderer as OffscreenRenderer
     from jsblab.viewer.viser import ViserPlayViewer as ViserPlayViewer
 
 _OPTIONAL_EXPORTS = {
+    "FlightViserViewer": "jsblab.viewer.flight",
     "NativeMujocoViewer": "jsblab.viewer.native",
     "OffscreenRenderer": "jsblab.viewer.offscreen_renderer",
     "ViserPlayViewer": "jsblab.viewer.viser",
