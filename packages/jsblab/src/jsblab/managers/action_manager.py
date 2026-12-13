@@ -1,162 +1,209 @@
-# Copyright 2025, The mjlab Developers
-# SPDX-License-Identifier: Apache-2.0
-# Adapted by jsblab from mjlab/managers/action_manager.py.
-
-"""Route flat policy actions to the backend's named control layout."""
+"""Action manager for processing actions sent to the environment."""
 
 from __future__ import annotations
 
+import abc
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import torch
+from prettytable import PrettyTable
 
-from jsblab.managers.manager_base import ManagerBase
+from jsblab.managers.manager_base import ManagerBase, ManagerTermBase
 
 if TYPE_CHECKING:
     from jsblab.envs import ManagerBasedRlEnv
 
 
-ControlValue = float | tuple[float, ...]
+@dataclass(kw_only=True)
+class ActionTermCfg(abc.ABC):
+    """Configuration for an action term.
+
+    Action terms process raw actions from the policy and apply them to entities
+    in the scene (e.g., setting named aircraft control inputs).
+    """
+
+    entity_name: str
+    """Name of the entity in the scene that this action term controls."""
+
+    clip: dict[str, tuple] | None = None
+    """Optional clipping bounds applied to processed actions (after scale
+  and offset). Dict maps actuator name regex patterns to (min, max)
+  tuples, resolved the same way as ``scale`` and ``offset``."""
+
+    @abc.abstractmethod
+    def build(self, env: ManagerBasedRlEnv) -> ActionTerm:
+        """Build the action term from this config."""
+        raise NotImplementedError
 
 
-@dataclass(frozen=True, kw_only=True)
-class ActionTermCfg:
-    """Apply an affine mapping and optional physical-unit bounds to one control."""
+class ActionTerm(ManagerTermBase):
+    """Base class for action terms.
 
-    scale: ControlValue = 1.0
-    offset: ControlValue = 0.0
-    clip: tuple[float, float] | None = None
+    The action term is responsible for processing the raw actions sent to the environment
+    and applying them to the entity managed by the term.
+    """
 
+    def __init__(self, cfg: ActionTermCfg, env: ManagerBasedRlEnv):
+        self.cfg = cfg
+        super().__init__(env)
+        self._entity = self._env.scene[self.cfg.entity_name]
 
-@dataclass(frozen=True)
-class _ActionTerm:
-    policy_slice: slice
-    control_slice: slice
-    scale: torch.Tensor
-    offset: torch.Tensor
-    clip: tuple[float, float] | None
+    @property
+    @abc.abstractmethod
+    def action_dim(self) -> int:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def process_actions(self, actions: torch.Tensor) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def apply_actions(self) -> None:
+        raise NotImplementedError
+
+    @property
+    @abc.abstractmethod
+    def raw_action(self) -> torch.Tensor:
+        raise NotImplementedError
 
 
 class ActionManager(ManagerBase):
-    """Track raw inputs and assemble the held control vector for each step."""
+    """Manages action processing for the environment.
 
-    def __init__(
-        self,
-        cfg: dict[str, ActionTermCfg] | None,
-        fixed_controls: dict[str, ControlValue],
-        env: ManagerBasedRlEnv,
-    ):
-        self.cfg = None if cfg is None else cfg.copy()
-        self._fixed_controls = fixed_controls
+    The action manager aggregates multiple action terms, each controlling a different
+    entity or aspect of the simulation. It splits the policy's action tensor and
+    routes each slice to the appropriate action term.
+    """
+
+    def __init__(self, cfg: dict[str, ActionTermCfg], env: ManagerBasedRlEnv):
+        self.cfg = cfg
         super().__init__(env=env)
-        self.action = torch.zeros(
-            (self.num_envs, self.total_action_dim), device=self.device, dtype=env.dtype
+
+        # Create buffers to store actions.
+        self._action = torch.zeros(
+            (self.num_envs, self.total_action_dim), device=self.device
         )
-        self.prev_action = torch.zeros_like(self.action)
-        self.processed_action = self._fixed.new_zeros(
-            (self.num_envs, self._fixed.numel())
-        )
+        self._prev_action = torch.zeros_like(self._action)
+        self._prev_prev_action = torch.zeros_like(self._action)
+
+    def __str__(self) -> str:
+        msg = f"<ActionManager> contains {len(self._term_names)} active terms.\n"
+        table = PrettyTable()
+        table.title = f"Active Action Terms (shape: {self.total_action_dim})"
+        table.field_names = ["Index", "Name", "Dimension"]
+        table.align["Name"] = "l"
+        table.align["Dimension"] = "r"
+        for index, (name, term) in enumerate(self._terms.items()):
+            table.add_row([index, name, term.action_dim])
+        msg += table.get_string()
+        msg += "\n"
+        return msg
+
+    # Properties.
+
+    @property
+    def total_action_dim(self) -> int:
+        return sum(self.action_term_dim)
+
+    @property
+    def action_term_dim(self) -> list[int]:
+        return [term.action_dim for term in self._terms.values()]
+
+    @property
+    def action(self) -> torch.Tensor:
+        """Raw policy output from the current step, before per-term
+        scale/offset. Shape: ``(num_envs, total_action_dim)``."""
+        return self._action
+
+    @property
+    def prev_action(self) -> torch.Tensor:
+        """Raw policy output from the previous step, before per-term
+        scale/offset. Shape: ``(num_envs, total_action_dim)``."""
+        return self._prev_action
+
+    @property
+    def prev_prev_action(self) -> torch.Tensor:
+        """Raw policy output from two steps ago, before per-term
+        scale/offset. Shape: ``(num_envs, total_action_dim)``."""
+        return self._prev_prev_action
 
     @property
     def active_terms(self) -> list[str]:
-        if self.cfg is None:
-            return [name for name, width in self._env.runtime.controls.specification if width]
-        return list(self._terms)
+        return self._term_names
 
-    def reset(self, env_ids: torch.Tensor) -> None:
-        self.action = self.action.index_fill(0, env_ids, 0.0)
-        self.prev_action = self.prev_action.index_fill(0, env_ids, 0.0)
-        self.processed_action = self.processed_action.index_fill(0, env_ids, 0.0)
+    # Methods.
 
-    def process_action(self, action: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Compute raw and held vectors before committing a step to history."""
-        if (
-            not isinstance(action, torch.Tensor)
-            or action.shape != self.action.shape
-            or action.device != self.device
-            or action.dtype != self._env.dtype
-        ):
-            raise ValueError(
-                f"Expected actions {tuple(self.action.shape)} with dtype "
-                f"{self._env.dtype} on {self.device}."
-            )
+    def get_term(self, name: str) -> ActionTerm:
+        return self._terms[name]
 
-        raw = action.detach().clone()
-        policy = raw
-        clip = self._env.cfg.clip_actions
-        if clip is not None:
-            policy = torch.where(torch.isfinite(raw), raw.clamp(-clip, clip), raw)
-        if self.cfg is None:
-            return raw, policy
-
-        processed = self._fixed.expand(self.num_envs, -1).clone()
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> dict[str, float]:
+        if env_ids is None:
+            env_ids = slice(None)
+        # Reset action history.
+        self._prev_action[env_ids] = 0.0
+        self._prev_prev_action[env_ids] = 0.0
+        self._action[env_ids] = 0.0
+        # Reset action terms.
         for term in self._terms.values():
-            policy_term = policy[:, term.policy_slice]
-            control = policy_term * term.scale + term.offset
-            if term.clip is not None:
-                control = torch.where(
-                    torch.isfinite(control), control.clamp(*term.clip), control
-                )
-            # Preserve invalid policy inputs so the backend can quarantine the row.
-            processed[:, term.control_slice] = torch.where(
-                torch.isfinite(policy_term), control, policy_term
-            )
-        return raw, processed
+            term.reset(env_ids=env_ids)
+        return {}
 
-    def commit(self, raw: torch.Tensor, processed: torch.Tensor) -> None:
-        self.prev_action = self.action
-        self.action = raw
-        self.processed_action = processed
+    def process_action(self, action: torch.Tensor) -> None:
+        """Store the raw policy output and route slices to each action term.
 
-    def _control_value(self, name: str, value: ControlValue, width: int) -> torch.Tensor:
-        result = torch.as_tensor(value, device=self.device, dtype=self._env.dtype)
-        if result.shape not in ((), (width,)) or not bool(torch.isfinite(result).all()):
-            raise ValueError(f"Control {name!r} requires a finite scalar or {width} values.")
-        return result
-
-    def _prepare_terms(self) -> None:
-        layout = self._env.runtime.controls
-        widths = {name: width for name, width in layout.specification if width}
-        self._fixed = torch.zeros(
-            layout.size, device=self.device, dtype=self._env.dtype
-        )
-        self._terms: dict[str, _ActionTerm] = {}
-        if self.cfg is None:
-            if self._fixed_controls:
-                raise ValueError("Fixed controls require an explicit action mapping.")
-            self.total_action_dim = layout.size
-            return
-
-        policy_names = set(self.cfg)
-        fixed_names = set(self._fixed_controls)
-        unknown = (policy_names | fixed_names) - widths.keys()
-        missing = widths.keys() - (policy_names | fixed_names)
-        overlap = policy_names & fixed_names
-        if unknown or missing or overlap:
+        Called once per policy step. The raw action tensor is saved into the
+        history buffers (``action``, ``prev_action``, ``prev_prev_action``) *before*
+        any per-term scale/offset is applied. Each term then receives its slice and
+        independently applies its own affine transformation via
+        :meth:`ActionTerm.process_actions`.
+        """
+        if self.total_action_dim != action.shape[1]:
             raise ValueError(
-                f"Invalid action mapping. Unknown {sorted(unknown)}, "
-                f"missing {sorted(missing)}, overlapping {sorted(overlap)}."
+                f"Invalid action shape, expected: {self.total_action_dim},"
+                f" received: {action.shape[1]}."
             )
-        for name, value in self._fixed_controls.items():
-            self._fixed[layout.state_slice(name)] = self._control_value(
-                name, value, widths[name]
-            )
+        # Shift history: prev_prev ← prev ← current ← new.
+        self._prev_prev_action[:] = self._prev_action
+        self._prev_action[:] = self._action
+        self._action[:] = action.to(self.device)
+        # Split the flat action vector and route each slice to its term.
+        idx = 0
+        for term in self._terms.values():
+            term_actions = action[:, idx : idx + term.action_dim]
+            term.process_actions(term_actions)
+            idx += term.action_dim
 
-        offset = 0
-        limit = torch.finfo(self._env.dtype).max
-        for name, cfg in self.cfg.items():
-            width = widths[name]
-            if cfg.clip is not None:
-                low, high = cfg.clip
-                if not -limit <= low <= high <= limit:
-                    raise ValueError(f"Invalid clip for control {name!r}.")
-            self._terms[name] = _ActionTerm(
-                slice(offset, offset + width),
-                layout.state_slice(name),
-                self._control_value(name, cfg.scale, width),
-                self._control_value(name, cfg.offset, width),
-                cfg.clip,
-            )
-            offset += width
-        self.total_action_dim = offset
+    def apply_action(self) -> None:
+        """Write processed actions to entity actuator targets.
+
+        Called on every decimation substep (physics step), not just once per policy
+        step. Each term writes its most recently processed targets to the simulation.
+        """
+        for term in self._terms.values():
+            term.apply_actions()
+
+    def get_active_iterable_terms(
+        self, env_idx: int
+    ) -> Sequence[tuple[str, Sequence[float]]]:
+        terms = []
+        idx = 0
+        for name, term in self._terms.items():
+            term_actions = self._action[env_idx, idx : idx + term.action_dim].cpu()
+            terms.append((name, term_actions.tolist()))
+            idx += term.action_dim
+        return terms
+
+    def _prepare_terms(self):
+        self._term_names: list[str] = list()
+        self._terms: dict[str, ActionTerm] = dict()
+
+        for term_name, term_cfg in self.cfg.items():
+            term_cfg: ActionTermCfg | None
+            if term_cfg is None:
+                print(f"term: {term_name} set to None, skipping...")
+                continue
+            term = term_cfg.build(self._env)
+            self._term_names.append(term_name)
+            self._terms[term_name] = term

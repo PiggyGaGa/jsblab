@@ -1,0 +1,7 @@
+{
+  "source": "JSBSim v1.3.3",
+  "aircraft": {
+    "c172p": {"xml": "aircraft/c172p/c172p.xml", "dependencies": ["engine/eng_io320.xml", "engine/prop_75in2f.xml"]},
+    "c172r": {"xml": "aircraft/c172r/c172r.xml", "dependencies": ["engine/engIO360C.xml", "engine/prop_Clark_Y7570.xml"]}
+  }
+}

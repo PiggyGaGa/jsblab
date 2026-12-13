@@ -1,0 +1,36 @@
+test_registered_aircraft_share_loader_and_select_their_own_xml (test_aircraft_xml.AircraftCatalogTests) ... ok
+test_unknown_aircraft_reports_registered_ids (test_aircraft_xml.AircraftCatalogTests) ... ok
+test_c172p_xml_mass_geometry_and_initial_fuel (test_aircraft_xml.AircraftParameterTests) ... ok
+test_fuel_bank_uses_loaded_mass_locations_and_specific_inertia (test_aircraft_xml.AircraftParameterTests) ... ok
+test_geometry_units_and_dry_parallel_axis_for_each_row (test_aircraft_xml.AircraftParameterTests) ... ok
+test_inertia_cross_product_conventions (test_aircraft_xml.AircraftParameterTests) ... ok
+test_rejects_unmodeled_mass_and_tank_options (test_aircraft_xml.AircraftParameterTests) ... ok
+test_external_documents_reject_nested_file_references (test_aircraft_xml.AircraftXmlTests) ... ok
+test_missing_and_outside_root_references_raise (test_aircraft_xml.AircraftXmlTests) ... ok
+test_unsupported_includes_and_invalid_airframe_raise (test_aircraft_xml.AircraftXmlTests) ... ok
+test_uses_aircraft_engine_directory_and_reuses_shared_documents (test_aircraft_xml.AircraftXmlTests) ... ok
+test_baseline_selection_rejects_changed_asset_bytes (test_aircraft_xml.C172pAssetTests) ... ok
+test_catalog_rejects_an_unregistered_reference_even_with_matching_bytes (test_aircraft_xml.C172pAssetTests) ... ok
+test_reads_the_baseline_airframe_engine_and_thruster (test_aircraft_xml.C172pAssetTests) ... ok
+test_c172p_loads_signed_thrust_and_independent_mach_corrections (test_aircraft_xml.PropellerXmlTests) ... ok
+test_rejects_unsupported_propeller_pitch_gear_and_table_dimensions (test_aircraft_xml.PropellerXmlTests) ... ok
+test_shaft_forwards_sound_speed_and_masks_only_the_bad_row (test_aircraft_xml.PropellerXmlTests) ... ok
+test_signed_disk_solution_with_negative_radicand (test_aircraft_xml.PropellerXmlTests) ... ok
+test_yawed_mount_and_p_factor_use_disk_inflow_and_frd_lever_arm (test_aircraft_xml.PropellerXmlTests) ... ok
+test_c172p_depletion_checkpoint_and_indexed_reset (test_piston_aircraft.C172pPowertrainTests) ... ok
+test_c172p_float32_batch_advances (test_piston_aircraft.C172pPowertrainTests) ... ok
+test_c172p_power_fuel_and_thrust_couple_in_one_batch (test_piston_aircraft.C172pPowertrainTests) ... ok
+test_c172p_engine_at_rated_speed_matches_independent_si_calculation (test_piston_aircraft.PistonTests) ... ok
+test_engine_import_reports_invalid_feed_indices (test_piston_aircraft.PistonTests) ... ok
+test_engine_response_to_throttle_mixture_delivery_and_invalid_air (test_piston_aircraft.PistonTests) ... ok
+test_missing_bsfc_uses_the_rated_calibration_for_c172r (test_piston_aircraft.PistonTests) ... ok
+test_shared_tanks_redistribute_deficits_and_reserve_rows_independently (test_piston_aircraft.RoutedFuelTests) ... ok
+test_c172p_xml_clips_the_trim_sum_and_maps_signed_surface_deflections (test_track_task.FlightControlsTests) ... ok
+test_c172p_uses_finite_horizon_and_final_observations (test_track_task.TrackTaskTests) ... ok
+test_observation_reward_and_angle_boundaries (test_track_task.TrackTaskTests) ... ok
+test_turn_targets_share_seed_and_reset_only_selected_rows (test_track_task.TrackTaskTests) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 2.800s
+
+OK

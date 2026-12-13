@@ -1,57 +1,140 @@
-# Copyright 2025, The mjlab Developers
-# SPDX-License-Identifier: Apache-2.0
-# Adapted by jsblab from mjlab/managers/termination_manager.py.
-
-"""Aggregate task termination and time-limit signals."""
+"""Termination manager for computing done signals."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import torch
+from prettytable import PrettyTable
 
 from jsblab.managers.manager_base import ManagerBase, ManagerTermBaseCfg
 
 if TYPE_CHECKING:
-    from jsblab.envs import ManagerBasedRlEnv
+    from jsblab.envs.manager_based_rl_env import ManagerBasedRlEnv
 
 
 @dataclass
 class TerminationTermCfg(ManagerTermBaseCfg):
+    """Configuration for a termination term."""
+
     time_out: bool = False
-    """Whether the term contributes to truncation."""
+    """Whether the term contributes towards episodic timeouts."""
 
 
 class TerminationManager(ManagerBase):
+    """Manages termination conditions for the environment.
+
+    The termination manager aggregates multiple termination terms to compute
+    episode done signals. Terms can be either truncations (time-based) or
+    terminations (failure conditions).
+    """
+
+    _env: ManagerBasedRlEnv
+
     def __init__(self, cfg: dict[str, TerminationTermCfg], env: ManagerBasedRlEnv):
+        self._term_names: list[str] = list()
+        self._term_cfgs: list[TerminationTermCfg] = list()
+        self._class_term_cfgs: list[TerminationTermCfg] = list()
+
         self.cfg = deepcopy(cfg)
         super().__init__(env)
 
+        self._term_dones = dict()
+        for term_name in self._term_names:
+            self._term_dones[term_name] = torch.zeros(
+                self.num_envs, device=self.device, dtype=torch.bool
+            )
+        self._truncated_buf = torch.zeros(
+            self.num_envs, device=self.device, dtype=torch.bool
+        )
+        self._terminated_buf = torch.zeros_like(self._truncated_buf)
+
+    def __str__(self) -> str:
+        msg = f"<TerminationManager> contains {len(self._term_names)} active terms.\n"
+        table = PrettyTable()
+        table.title = "Active Termination Terms"
+        table.field_names = ["Index", "Name", "Time Out"]
+        table.align["Name"] = "l"
+        for index, (name, term_cfg) in enumerate(
+            zip(self._term_names, self._term_cfgs, strict=False)
+        ):
+            table.add_row([index, name, term_cfg.time_out])
+        msg += table.get_string()
+        msg += "\n"
+        return msg
+
+    # Properties.
+
     @property
     def active_terms(self) -> list[str]:
-        return list(self.cfg)
+        return self._term_names
 
-    def reset(self, env_ids: torch.Tensor) -> None:
-        self._reset_terms(self.cfg.values(), env_ids)
+    @property
+    def dones(self) -> torch.Tensor:
+        return self._truncated_buf | self._terminated_buf
 
-    def compute(
-        self,
-    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
-        truncated = torch.zeros(self.num_envs, device=self.device, dtype=torch.bool)
-        terminated = torch.zeros_like(truncated)
-        term_dones = {}
-        for name, term_cfg in self.cfg.items():
+    @property
+    def time_outs(self) -> torch.Tensor:
+        return self._truncated_buf
+
+    @property
+    def terminated(self) -> torch.Tensor:
+        return self._terminated_buf
+
+    # Methods.
+
+    def reset(self, env_ids: torch.Tensor | slice | None = None) -> dict[str, float]:
+        if env_ids is None:
+            env_ids = slice(None)
+        extras = {}
+        for key in self._term_dones.keys():
+            extras["Episode_Termination/" + key] = torch.count_nonzero(
+                self._term_dones[key][env_ids]
+            ).item()
+        for term_cfg in self._class_term_cfgs:
+            term_cfg.func.reset(env_ids=env_ids)
+        return extras
+
+    def compute(self) -> torch.Tensor:
+        self._truncated_buf[:] = False
+        self._terminated_buf[:] = False
+        for name, term_cfg in zip(self._term_names, self._term_cfgs, strict=False):
             value = term_cfg.func(self._env, **term_cfg.params)
-            self._check_term_tensor(name, value, (self.num_envs,), torch.bool)
+            self._check_term_shape(name, value)
             if term_cfg.time_out:
-                truncated |= value
+                self._truncated_buf |= value
             else:
-                terminated |= value
-            term_dones[name] = value.clone()
-        return terminated, truncated, term_dones
+                self._terminated_buf |= value
+            self._term_dones[name][:] = value
+        return self._truncated_buf | self._terminated_buf
 
-    def _prepare_terms(self) -> None:
-        for term_cfg in self.cfg.values():
-            self._resolve_common_term_cfg(term_cfg)
+    def get_term(self, name: str) -> torch.Tensor:
+        return self._term_dones[name]
+
+    def get_term_cfg(self, term_name: str) -> TerminationTermCfg:
+        if term_name not in self._term_names:
+            raise ValueError(f"Term '{term_name}' not found in active terms.")
+        return self._term_cfgs[self._term_names.index(term_name)]
+
+    def get_active_iterable_terms(
+        self, env_idx: int
+    ) -> Sequence[tuple[str, Sequence[float]]]:
+        terms = []
+        for key in self._term_dones.keys():
+            terms.append((key, [self._term_dones[key][env_idx].float().cpu().item()]))
+        return terms
+
+    def _prepare_terms(self):
+        for term_name, term_cfg in self.cfg.items():
+            term_cfg: TerminationTermCfg | None
+            if term_cfg is None:
+                print(f"term: {term_name} set to None, skipping...")
+                continue
+            self._resolve_common_term_cfg(term_name, term_cfg)
+            self._term_names.append(term_name)
+            self._term_cfgs.append(term_cfg)
+            if hasattr(term_cfg.func, "reset") and callable(term_cfg.func.reset):
+                self._class_term_cfgs.append(term_cfg)

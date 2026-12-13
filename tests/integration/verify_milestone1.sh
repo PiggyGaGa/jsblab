@@ -88,7 +88,7 @@ case "$mode" in
     cpu)
         run_check environment-ppo uv run --locked --no-sync --package jsblab \
             packages/jsblab/tests/test_env.py -v
-        if grep -Eq '^Ran 23 tests in ' "$output_dir/environment-ppo.log" \
+        if grep -Eq '^Ran 18 tests in ' "$output_dir/environment-ppo.log" \
             && grep -Fxq 'OK' "$output_dir/environment-ppo.log"; then
             record environment-test-count Passed
         else

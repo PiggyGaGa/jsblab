@@ -1,0 +1,8 @@
+test_checkpoint_resolver_selects_latest_matching_run_and_iteration (test_train_cli.TrainCliTests) ... ok
+test_launch_uses_mjlab_experiment_timestamp_and_run_suffix (test_train_cli.TrainCliTests) ... ok
+test_typed_cli_overrides_configuration_and_resume_flags (test_train_cli.TrainCliTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.176s
+
+OK

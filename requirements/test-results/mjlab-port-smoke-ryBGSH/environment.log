@@ -1,0 +1,114 @@
+test_ballistic_control_clock_final_observations_and_snapshot_ownership (__main__.BatchedEnvTests) ... ok
+test_copied_global_reward_scaling_queries_and_log_keys (__main__.BatchedEnvTests) ... ok
+test_explicit_reset_state_uses_options_and_is_owned (__main__.BatchedEnvTests) ... ok
+test_finite_horizon_and_float64_adapter_boundary (__main__.BatchedEnvTests) ... ok
+test_manual_reset_and_auto_reset_false (__main__.BatchedEnvTests) ... ok
+test_nonfinite_control_is_reported_before_row_reset (__main__.BatchedEnvTests) ... ok
+test_reset_events_are_keyed_and_invalid_candidate_preserves_backend (__main__.BatchedEnvTests) ... ok
+test_rewards_use_previous_command_and_next_observations_use_updated_command (__main__.BatchedEnvTests) ... ok
+test_stochastic_event_and_command_timers_are_independent_of_other_resets (__main__.BatchedEnvTests) ... ok
+test_copied_buffer_backfill_and_history_are_owned (__main__.ObservationTests) ... ok
+test_corruption_operations_and_keyed_replay (__main__.ObservationTests) ... ok
+test_current_observation_fault_cannot_be_hidden_by_clip_or_delay (__main__.ObservationTests) ... ok
+test_delay_history_and_partial_reset_do_not_advance_other_rows (__main__.ObservationTests) ... ok
+test_ppo_targets_distinguish_terminal_timeout_and_continuing_rows (__main__.PpoAcceptanceTests) ... ok
+test_runner_executes_one_synthetic_ppo_update (__main__.PpoAcceptanceTests) ... ok
+test_timeout_does_not_advance_the_continuing_critic_hidden_state (__main__.PpoAcceptanceTests) ... ok
+test_timeout_requires_final_observations (__main__.PpoAcceptanceTests) ... ok
+test_wrapper_maps_done_timeout_final_observations_and_retained_batches (__main__.RslRlVecEnvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.977s
+
+OK
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=13, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=13, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: RNNModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=4, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+  (rnn): RNN(
+    (rnn): GRU(13, 4)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=13, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)

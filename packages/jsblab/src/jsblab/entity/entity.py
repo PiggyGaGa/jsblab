@@ -1,0 +1,63 @@
+"""Generic flight entity bindings (SCP-014/022/023, ENV-001/002, TST-360)."""
+
+from dataclasses import dataclass, field
+
+import torch
+
+from jsblab.utils.lab_api.string import resolve_matching_names
+
+
+@dataclass
+class EntityCfg:
+    position_ned: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    velocity_body: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    euler_rad: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    controls: dict[str, float] = field(default_factory=dict)
+
+    def build(self, num_envs, device, dtype, sim_cfg, decimation, seed):
+        raise NotImplementedError(
+            "Supply a flight model factory configuration or an explicit native runtime."
+        )
+
+
+class Entity:
+    def __init__(self, cfg, runtime):
+        self.cfg = cfg
+        self.runtime = runtime
+        self.actuator_names = tuple(
+            name for name, width in runtime.controls.specification if width
+        )
+        self.num_actuators = len(self.actuator_names)
+        self.body_names = ("aircraft",)
+        self.num_bodies = 1
+        self.num_geoms = self.num_sites = 0
+        self.num_cameras = self.num_lights = self.num_materials = self.num_textures = (
+            self.num_pairs
+        ) = 0
+        self.geom_names = self.site_names = ()
+        self.camera_names = self.light_names = self.material_names = (
+            self.texture_names
+        ) = self.pair_names = ()
+        prototype = runtime.simulation.read_state().data
+        self.controls = prototype.new_zeros((prototype.shape[0], runtime.controls.size))
+        self.default_controls = torch.zeros_like(self.controls)
+        for name, value in cfg.controls.items():
+            self.default_controls[:, runtime.controls.state_slice(name)] = value
+        self.controls.copy_(self.default_controls)
+
+    @property
+    def data(self):
+        return self.runtime.simulation.read_state()
+
+    def find_actuators(self, names, preserve_order=False):
+        return resolve_matching_names(
+            names, self.actuator_names, preserve_order=preserve_order
+        )
+
+    def find_bodies(self, names, preserve_order=False):
+        return resolve_matching_names(
+            names, self.body_names, preserve_order=preserve_order
+        )
+
+    def reset(self, env_ids):
+        self.controls[env_ids] = self.default_controls[env_ids]

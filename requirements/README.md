@@ -30,6 +30,9 @@ This directory defines the PyTorch flight-dynamics backend, batched UAV environm
 | [21-fuel-and-variable-mass.md](21-fuel-and-variable-mass.md) | Reservoir bounds, co-moving fuel loss, stage mass/CG/inertia, kinematics, assembly and user-run verification. |
 | [22-jsblab-environment.md](22-jsblab-environment.md) | mjlab port provenance, native batch environment, VecEnv adapter, and CPU acceptance. |
 | [23-generic-milestone.md](23-generic-milestone.md) | Two milestone exit criteria, generic action and reset contracts, and CPU acceptance. |
+| [24-mjlab-reuse-audit.md](24-mjlab-reuse-audit.md) | Static functionality reuse audit, justified flight adaptations and planned remediation; SCP-008/012/023, TST-233, CHG-059. |
+| [25-copied-mjlab-flight-adaptation.md](25-copied-mjlab-flight-adaptation.md) | Adapt the user-copied mjlab source to jsbsim_torch; source inventory, retained functionality, backend differences and user-run acceptance; TST-233/359–363, CHG-060. |
+| [26-upstream-content-cleanup.md](26-upstream-content-cleanup.md) | Remove unrelated robot/MuJoCo simulation content; preserve native flight physics and the user's selected sensor/viewer port references; source inventory and validation boundaries; TST-330–332/364–369, CHG-062–066. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

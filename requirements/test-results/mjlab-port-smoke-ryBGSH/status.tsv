@@ -1,0 +1,10 @@
+check	status
+environment	Passed
+environment-count	Passed
+cli-registry	Passed
+cli-count	Passed
+flight-task	Passed
+task-count	Passed
+training	Passed
+training-count	Passed
+sources-unchanged	Failed

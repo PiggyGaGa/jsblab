@@ -7,9 +7,8 @@ import sys
 import unittest
 from pathlib import Path
 
-import torch
-
 import jsbsim_torch
+import torch
 from jsbsim_torch.models import simulation_from_file
 
 
@@ -20,7 +19,9 @@ class BackendIsolationTests(unittest.TestCase):
         repo = Path(__file__).resolve().parents[2]
         distribution = importlib.metadata.distribution("jsbsim-torch")
         package_entry = "jsbsim_torch/__init__.py"
-        self.assertIn(package_entry, {path.as_posix() for path in distribution.files or ()})
+        self.assertIn(
+            package_entry, {path.as_posix() for path in distribution.files or ()}
+        )
         package_file = Path(jsbsim_torch.__file__).resolve()
         installed_file = Path(distribution.locate_file(package_entry)).resolve()
         self.assertEqual(package_file, installed_file)
@@ -34,7 +35,9 @@ class BackendIsolationTests(unittest.TestCase):
         sim = runtime.simulation
         initial = sim.read_initial_state()
         applied = runtime.step(torch.tensor([[1.0], [0.5]], dtype=torch.float64))
-        torch.testing.assert_close(applied.fault_codes, torch.zeros(2, dtype=torch.long))
+        torch.testing.assert_close(
+            applied.fault_codes, torch.zeros(2, dtype=torch.long)
+        )
         before_reset = sim.read_state()
         self.assertTrue((before_reset.velocity_body[:, 0] > 0).all())
 
@@ -52,5 +55,8 @@ if __name__ == "__main__":
         f"jsbsim-torch {importlib.metadata.version('jsbsim-torch')} | device cpu",
         flush=True,
     )
-    print(f"Interpreter prefix {sys.prefix} | backend import {jsbsim_torch.__file__}", flush=True)
+    print(
+        f"Interpreter prefix {sys.prefix} | backend import {jsbsim_torch.__file__}",
+        flush=True,
+    )
     unittest.main()

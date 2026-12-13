@@ -1,16 +1,14 @@
-# Copyright 2025, The mjlab Developers
-# SPDX-License-Identifier: Apache-2.0
-# Adapted by jsblab from mjlab/managers/manager_base.py.
-
 from __future__ import annotations
 
 import abc
 import inspect
-from collections.abc import Iterable
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import torch
+
+from jsblab.managers.scene_entity_config import SceneEntityCfg
 
 if TYPE_CHECKING:
     from jsblab.envs import ManagerBasedRlEnv
@@ -18,60 +16,131 @@ if TYPE_CHECKING:
 
 @dataclass
 class ManagerTermBaseCfg:
-    """Configure a function or a callable class constructed with (cfg, env)."""
+    """Base configuration for manager terms.
+
+    This is the base config for terms in observation, reward, termination, curriculum,
+    and event managers. It provides a common interface for specifying a callable
+    and its parameters.
+
+    The ``func`` field accepts either a function or a class:
+
+    **Function-based terms** are simpler and suitable for stateless computations:
+
+    .. code-block:: python
+
+        RewardTermCfg(func=mdp.action_rate_l2, weight=-0.01)
+
+    **Class-based terms** are instantiated with ``(cfg, env)`` and useful when you need
+    to:
+
+    - Cache computed values at initialization (e.g., resolve regex patterns to indices)
+    - Maintain state across calls
+    - Perform expensive setup once rather than every call
+
+    .. code-block:: python
+
+        class posture:
+          def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRlEnv):
+            # Resolve std dict to tensor once at init
+            self.std = resolve_std_to_tensor(cfg.params["std"], env)
+
+          def __call__(self, env, **kwargs) -> torch.Tensor:
+            # Use cached self.std
+            return compute_posture_reward(env, self.std)
+
+        RewardTermCfg(func=posture, params={"std": {".*knee.*": 0.3}}, weight=1.0)
+
+    Class-based terms can optionally implement ``reset(env_ids)`` for per-episode state.
+    """
 
     func: Any
+    """The callable that computes this term's value. Can be a function or a class.
+  Classes are auto-instantiated with ``(cfg=term_cfg, env=env)``."""
+
     params: dict[str, Any] = field(default_factory=dict)
+    """Additional keyword arguments passed to func when called."""
 
 
-class ManagerBase(abc.ABC):
-    """Common preparation and tensor checks for task managers."""
-
+class ManagerTermBase:
     def __init__(self, env: ManagerBasedRlEnv):
         self._env = env
-        self._prepare_terms()
+
+    # Properties.
 
     @property
     def num_envs(self) -> int:
         return self._env.num_envs
 
     @property
-    def device(self) -> torch.device:
+    def device(self) -> str:
+        return self._env.device
+
+    @property
+    def name(self) -> str:
+        return self.__class__.__name__
+
+    # Methods.
+
+    def reset(self, env_ids: torch.Tensor | slice | None) -> Any:
+        """Resets the manager term."""
+        del env_ids  # Unused.
+
+    def __call__(self, *args, **kwargs) -> Any:
+        """Returns the value of the term required by the manager."""
+        raise NotImplementedError
+
+
+class ManagerBase(abc.ABC):
+    """Base class for all managers."""
+
+    def __init__(self, env: ManagerBasedRlEnv):
+        self._env = env
+
+        self._prepare_terms()
+
+    # Properties.
+
+    @property
+    def num_envs(self) -> int:
+        return self._env.num_envs
+
+    @property
+    def device(self) -> str:
         return self._env.device
 
     @property
     @abc.abstractmethod
-    def active_terms(self) -> list[str] | dict[str, list[str]]:
+    def active_terms(self) -> list[str] | dict[Any, list[str]]:
+        raise NotImplementedError
+
+    # Methods.
+
+    def reset(self, env_ids: torch.Tensor) -> dict[str, Any]:
+        """Resets the manager and returns logging info for the current step."""
+        del env_ids  # Unused.
+        return {}
+
+    def _check_term_shape(self, term_name: str, value: torch.Tensor) -> None:
+        if value.shape != (self.num_envs,):
+            manager_name = type(self).__name__
+            raise ValueError(
+                f"{manager_name} term '{term_name}' returned shape {tuple(value.shape)}, "
+                f"expected ({self.num_envs},)."
+            )
+
+    def get_active_iterable_terms(
+        self, env_idx: int
+    ) -> Sequence[tuple[str, Sequence[float]]]:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def _prepare_terms(self) -> None:
+    def _prepare_terms(self):
         raise NotImplementedError
 
-    def _resolve_common_term_cfg(self, term_cfg: ManagerTermBaseCfg) -> None:
+    def _resolve_common_term_cfg(self, term_name: str, term_cfg: ManagerTermBaseCfg):
+        del term_name  # Unused.
+        for value in term_cfg.params.values():
+            if isinstance(value, SceneEntityCfg):
+                value.resolve(self._env.scene)
         if inspect.isclass(term_cfg.func):
             term_cfg.func = term_cfg.func(cfg=term_cfg, env=self._env)
-
-    def _check_term_tensor(
-        self,
-        term_name: str,
-        value: torch.Tensor,
-        shape: tuple[int, ...],
-        dtype: torch.dtype,
-    ) -> None:
-        if not isinstance(value, torch.Tensor) or (
-            value.shape != shape or value.device != self.device or value.dtype != dtype
-        ):
-            raise ValueError(
-                f"{type(self).__name__} term {term_name!r} must return a "
-                f"{dtype} tensor of shape {shape} on {self.device}."
-            )
-
-    @staticmethod
-    def _reset_terms(
-        terms: Iterable[ManagerTermBaseCfg], env_ids: torch.Tensor,
-    ) -> None:
-        for term_cfg in terms:
-            reset = getattr(term_cfg.func, "reset", None)
-            if callable(reset):
-                reset(env_ids=env_ids)

@@ -1,0 +1,121 @@
+jsblab v0.0.0
+├── jsbsim-torch v1.3.3
+│   └── torch v2.14.1
+│       ├── cuda-bindings v13.4.4
+│       │   └── cuda-pathfinder v1.8.3
+│       ├── cuda-toolkit[cublas, cudart, cufft, cufile, cupti, curand, cusolver, cusparse, nvjitlink, nvrtc, nvtx] v13.0.3.0
+│       │   ├── nvidia-cublas v13.1.1.3 (extra: cublas)
+│       │   │   └── nvidia-cuda-nvrtc v13.0.88
+│       │   ├── nvidia-cuda-nvrtc v13.0.88 (extra: cublas)
+│       │   ├── nvidia-cuda-runtime v13.0.96 (extra: cudart)
+│       │   ├── nvidia-cufft v12.0.0.61 (extra: cufft)
+│       │   │   └── nvidia-nvjitlink v13.5.79
+│       │   ├── nvidia-nvjitlink v13.5.79 (extra: cufft)
+│       │   ├── nvidia-cufile v1.15.1.6 (extra: cufile)
+│       │   ├── nvidia-cuda-cupti v13.0.85 (extra: cupti)
+│       │   ├── nvidia-curand v10.4.0.35 (extra: curand)
+│       │   ├── nvidia-cublas v13.1.1.3 (extra: cusolver) (*)
+│       │   ├── nvidia-cusolver v12.0.4.66 (extra: cusolver)
+│       │   │   ├── nvidia-cublas v13.1.1.3 (*)
+│       │   │   ├── nvidia-cusparse v12.6.3.3
+│       │   │   │   └── nvidia-nvjitlink v13.5.79
+│       │   │   └── nvidia-nvjitlink v13.5.79
+│       │   ├── nvidia-cusparse v12.6.3.3 (extra: cusolver) (*)
+│       │   ├── nvidia-nvjitlink v13.5.79 (extra: cusolver)
+│       │   ├── nvidia-cusparse v12.6.3.3 (extra: cusparse) (*)
+│       │   ├── nvidia-nvjitlink v13.5.79 (extra: cusparse)
+│       │   ├── nvidia-nvjitlink v13.5.79 (extra: nvjitlink)
+│       │   ├── nvidia-cuda-nvrtc v13.0.88 (extra: nvrtc)
+│       │   └── nvidia-nvtx v13.0.85 (extra: nvtx)
+│       ├── filelock v4.1.0
+│       ├── fsspec v2026.9.0
+│       ├── jinja2 v3.1.6
+│       │   └── markupsafe v3.0.4
+│       ├── networkx v3.4.2
+│       ├── nvidia-cudnn-cu13 v9.24.0.43
+│       │   └── nvidia-cublas v13.1.1.3 (*)
+│       ├── nvidia-cusparselt-cu13 v0.8.1
+│       ├── nvidia-nccl-cu13 v2.30.7
+│       ├── nvidia-nvshmem-cu13 v3.4.5
+│       ├── setuptools v84.2.1
+│       ├── sympy v1.14.0
+│       │   └── mpmath v1.3.0
+│       ├── triton v3.8.0
+│       └── typing-extensions v4.16.0
+├── numpy v2.2.6
+├── packaging v26.4
+├── prettytable v3.18.0
+│   └── wcwidth v0.9.6
+├── pyyaml v6.0.4
+├── rsl-rl-lib v6.1.0
+│   ├── gitpython v3.2.1
+│   │   └── gitdb v4.0.12
+│   │       └── smmap v5.0.3
+│   ├── numpy v2.2.6
+│   ├── onnx v1.23.2
+│   │   ├── ml-dtypes v0.7.0
+│   │   │   └── numpy v2.2.6
+│   │   ├── numpy v2.2.6
+│   │   ├── protobuf v7.37.0
+│   │   └── typing-extensions v4.16.0
+│   ├── onnxscript v0.7.2
+│   │   ├── ml-dtypes v0.7.0 (*)
+│   │   ├── numpy v2.2.6
+│   │   ├── onnx v1.23.2 (*)
+│   │   ├── onnx-ir v1.2.0
+│   │   │   ├── ml-dtypes v0.7.0 (*)
+│   │   │   ├── numpy v2.2.6
+│   │   │   ├── onnx v1.23.2 (*)
+│   │   │   ├── packaging v26.4
+│   │   │   ├── sympy v1.14.0 (*)
+│   │   │   └── typing-extensions v4.16.0
+│   │   ├── packaging v26.4
+│   │   └── typing-extensions v4.16.0
+│   ├── tensorboard v2.22.0
+│   │   ├── absl-py v2.5.1
+│   │   ├── grpcio v1.86.0
+│   │   │   └── typing-extensions v4.16.0
+│   │   ├── markdown v3.10.3
+│   │   ├── numpy v2.2.6
+│   │   ├── packaging v26.4
+│   │   ├── pillow v12.3.0
+│   │   ├── protobuf v7.37.0
+│   │   ├── setuptools v84.2.1
+│   │   ├── tensorboard-data-server v0.7.2
+│   │   └── werkzeug v3.1.9
+│   │       └── markupsafe v3.0.4
+│   ├── tensordict v0.15.7
+│   │   ├── cloudpickle v3.1.3
+│   │   ├── numpy v2.2.6
+│   │   ├── pyvers v0.2.3
+│   │   ├── torch v2.14.1 (*)
+│   │   └── typing-extensions v4.16.0
+│   └── torch v2.14.1 (*)
+├── tensordict v0.15.7 (*)
+├── torch v2.14.1 (*)
+├── typing-extensions v4.16.0
+├── tyro v1.0.17
+│   ├── docstring-parser v0.18.0
+│   ├── typeguard v4.7.0
+│   │   └── typing-extensions v4.16.0
+│   └── typing-extensions v4.16.0
+├── torchrunx v0.4.0 (extra: distributed)
+│   ├── cloudpickle v3.1.3
+│   ├── fabric v3.2.3
+│   │   ├── decorator v5.3.2
+│   │   ├── deprecated v1.3.1
+│   │   │   └── wrapt v2.5.2
+│   │   ├── invoke v2.2.1
+│   │   └── paramiko v5.1.0
+│   │       ├── bcrypt v5.1.0
+│   │       ├── cryptography v51.0.1
+│   │       │   ├── cffi v2.1.1
+│   │       │   │   └── pycparser v3.11
+│   │       │   └── typing-extensions v4.16.0
+│   │       ├── invoke v2.2.1
+│   │       └── pynacl v1.6.2
+│   │           └── cffi v2.1.1 (*)
+│   ├── numpy v2.2.6
+│   └── torch v2.14.1 (*)
+└── onnx v1.23.2 (extra: export) (*)
+(*) Package tree already displayed

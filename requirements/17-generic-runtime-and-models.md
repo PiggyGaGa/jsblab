@@ -115,8 +115,9 @@ An abstract configuration is provided in [generic-model.json](../docs/examples/g
 from jsbsim_torch import SimulationConfig
 from jsbsim_torch.models import simulation_from_file
 
-runtime = simulation_from_file("docs/examples/generic-model.json", 32,
-                               config=SimulationConfig(.005, 4))
+runtime = simulation_from_file(
+    "docs/examples/generic-model.json", 32, config=SimulationConfig(0.005, 4)
+)
 ```
 
 ## Initialization and offline trim results

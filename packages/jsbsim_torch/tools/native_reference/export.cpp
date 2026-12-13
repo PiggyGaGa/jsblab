@@ -1,4 +1,4 @@
-// TST-312: call the unmodified JSBSim baseline modules, without an aircraft.
+// TST-312/357: call the unmodified JSBSim baseline modules and C172P model.
 // This executable ONLY generates reference data; it never calls the Torch code.
 #include <FGFDMExec.h>
 #include <FGJSBBase.h>
@@ -10,7 +10,10 @@
 #include <math/FGQuaternion.h>
 #include <math/FGTable.h>
 #include <models/FGAccelerations.h>
+#include <models/FGPropulsion.h>
 #include <models/atmosphere/FGStandardAtmosphere.h>
+#include <models/propulsion/FGEngine.h>
+#include <models/propulsion/FGPropeller.h>
 
 #include <array>
 #include <cmath>
@@ -216,11 +219,66 @@ void accelerations(std::ostream& out, FGFDMExec& exec) {
   model->in.MultipliersList = nullptr;
   out << ']';
 }
+void c172_trace(std::ostream& out, FGFDMExec& exec, const std::string& root) {
+  constexpr double dt = 1.0 / 60.0;
+  constexpr int steps = 12;
+  constexpr double rpm = 2400.0;
+  constexpr double throttle = 0.8;
+  constexpr double mixture = 0.8;
+  exec.SetRootDir(SGPath(root));
+  exec.SetAircraftPath(SGPath("aircraft"));
+  exec.SetEnginePath(SGPath("engine"));
+  exec.SetSystemsPath(SGPath("systems"));
+  if (!exec.LoadModel("c172p")) throw std::runtime_error("Cannot load baseline C172P");
+  exec.DisableOutput();
+  exec.Setdt(dt);
+  exec.SetPropertyValue("ic/h-sl-ft", 5000.0);
+  exec.SetPropertyValue("ic/psi-true-deg", 270.0);
+  exec.SetPropertyValue("ic/u-fps", 202.536);
+  if (!exec.RunIC()) throw std::runtime_error("C172P initialization failed");
+  exec.SetPropertyValue("fcs/throttle-cmd-norm", throttle);
+  exec.SetPropertyValue("fcs/mixture-cmd-norm", mixture);
+  auto propulsion = exec.GetPropulsion();
+  propulsion->InitRunning(0);
+  exec.SetPropertyValue("fcs/throttle-cmd-norm", throttle);
+  exec.SetPropertyValue("fcs/mixture-cmd-norm", mixture);
+  auto engine = propulsion->GetEngine(0);
+  auto propeller = dynamic_cast<FGPropeller*>(engine->GetThruster());
+  if (!propeller) throw std::runtime_error("C172P fixed-pitch propeller is missing");
+  propeller->SetRPM(rpm);
+  out << ",\"c172p\":{\"physics_dt\":"; number(out, dt);
+  out << ",\"throttle\":"; number(out, throttle);
+  out << ",\"mixture\":"; number(out, mixture);
+  out << ",\"samples\":[";
+  for (int step = 0; step <= steps; ++step) {
+    if (step != 0) {
+      out << ',';
+      if (!exec.Run()) throw std::runtime_error("C172P simulation stopped before the trace ended");
+    }
+    out << "{\"altitude_ft\":"; number(out, exec.GetPropertyValue("position/h-sl-ft"));
+    out << ",\"velocity_fps\":";
+    array(out, std::array<double, 3>{exec.GetPropertyValue("velocities/u-fps"),
+      exec.GetPropertyValue("velocities/v-fps"), exec.GetPropertyValue("velocities/w-fps")});
+    out << ",\"rates_rad_s\":";
+    array(out, std::array<double, 3>{exec.GetPropertyValue("velocities/p-rad_sec"),
+      exec.GetPropertyValue("velocities/q-rad_sec"), exec.GetPropertyValue("velocities/r-rad_sec")});
+    out << ",\"shaft_rpm\":"; number(out, propeller->GetRPM());
+    out << ",\"engine_power_ft_lb_s\":"; number(out, engine->GetPowerAvailable());
+    out << ",\"propeller_thrust_lbf\":"; number(out, propeller->GetThrust());
+    out << ",\"fuel_lb\":";
+    array(out, std::array<double, 2>{exec.GetPropertyValue("propulsion/tank[0]/contents-lbs"),
+      exec.GetPropertyValue("propulsion/tank[1]/contents-lbs")});
+    out << '}';
+  }
+  out << "]}";
+}
 } // namespace
 
 int main(int argc, char** argv) {
   try {
-    if (argc != 2) throw std::runtime_error("Usage: jsbsim_native_reference OUTPUT.json");
+    if (argc != 2 && argc != 3) {
+      throw std::runtime_error("Usage: jsbsim_native_reference OUTPUT.json [BASELINE_ASSET_ROOT]");
+    }
     FGJSBBase::debug_lvl = 0;
     FGFDMExec exec;
     std::ofstream out(argv[1]);
@@ -233,11 +291,17 @@ int main(int argc, char** argv) {
            "\"native_version\":";
     quoted(out, FGJSBBase::GetVersion());
     out << ",\"compiler\":"; quoted(out, __VERSION__);
-    out << "},\"scope\":{\"aircraft_loaded\":false,\"planet_rotation\":false,"
+    out << "},\"scope\":{\"aircraft_loaded\":" << (argc == 3 ? "true" : "false")
+        << ",\"planet_rotation\":" << (argc == 3 ? "true" : "false") << ","
            "\"contacts\":false,\"dry_standard_atmosphere\":true},";
     rotations(out); out << ','; tables(out); out << ',';
     functions(out, exec); out << ','; atmosphere(out, exec); out << ',';
-    accelerations(out, exec); out << "}\n";
+    accelerations(out, exec);
+    if (argc == 3) {
+      FGFDMExec aircraft_exec;
+      c172_trace(out, aircraft_exec, argv[2]);
+    }
+    out << "}\n";
     out.flush();
     if (!out) throw std::runtime_error("Reference output write failed");
     return 0;

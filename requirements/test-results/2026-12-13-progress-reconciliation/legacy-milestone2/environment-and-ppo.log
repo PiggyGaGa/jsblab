@@ -1,0 +1,120 @@
+Python 3.10.12 | Torch 2.14.1+cu130 | rsl-rl 6.1.0 | TensorDict 0.15.7 | jsbsim-torch 1.3.3
+test_invalid_named_mappings_are_rejected (__main__.ActionManagerTests) ... ok
+test_named_vector_mapping_holds_fixed_controls_and_resets_history (__main__.ActionManagerTests) ... ok
+test_nonfinite_action_survives_mapping_and_clipping (__main__.ActionManagerTests) ... ok
+test_faults_are_isolated_and_final_observations_are_finite (__main__.BatchedEnvTests) ... ok
+test_finite_horizon_marks_budget_as_terminal (__main__.BatchedEnvTests) ... ok
+test_invalid_action_metadata_leaves_the_batch_untouched (__main__.BatchedEnvTests) ... ok
+test_mixed_endings_keep_the_final_transition (__main__.BatchedEnvTests) ... ok
+test_subset_reset_replaces_only_selected_state_and_episode_sums (__main__.BatchedEnvTests) ... ok
+test_delay_history_order_wraparound_and_cached_reads (__main__.ObservationHistoryTests) ... ok
+test_invalid_current_measurement_terminates_even_with_delay (__main__.ObservationHistoryTests) ... ok
+test_partial_and_automatic_reset_backfill_only_the_reset_rows (__main__.ObservationHistoryTests) ... ok
+test_group_controls_noise_and_noise_precedes_clip_and_scale (__main__.ObservationNoiseTests) ... ok
+test_invalid_delay_history_and_noise_config_are_rejected (__main__.ObservationNoiseTests) ... ok
+test_noise_uses_physics_tick_and_episode_independent_of_reset_order (__main__.ObservationNoiseTests) ... ok
+test_ppo_targets_distinguish_terminal_timeout_and_continuing_rows (__main__.PpoAcceptanceTests) ... ok
+test_runner_executes_one_synthetic_ppo_update (__main__.PpoAcceptanceTests) ... ok
+test_timeout_does_not_advance_the_continuing_critic_hidden_state (__main__.PpoAcceptanceTests) ... ok
+test_timeout_requires_final_observations (__main__.PpoAcceptanceTests) ... ok
+test_explicit_state_overrides_events_and_defaults_are_owned (__main__.ResetEventTests) ... ok
+test_invalid_candidate_leaves_episode_and_simulation_unchanged (__main__.ResetEventTests) ... ok
+test_random_reset_replays_across_row_order_and_automatic_reset (__main__.ResetEventTests) ... ok
+test_rollout_storage_copies_held_observations_after_step (__main__.RslRlVecEnvTests) ... ok
+test_vecenv_maps_masks_groups_and_runner_episode_buffer (__main__.RslRlVecEnvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.585s
+
+OK
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=14, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=14, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: RNNModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=4, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+  (rnn): RNN(
+    (rnn): GRU(14, 4)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['actor']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=2, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=14, out_features=8, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=8, out_features=1, bias=True)
+  )
+)

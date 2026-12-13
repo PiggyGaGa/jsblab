@@ -1,0 +1,101 @@
+{
+  "task": {
+    "aircraft": "c172p",
+    "action_names": [
+      "fcs/aileron-cmd-norm",
+      "fcs/elevator-cmd-norm",
+      "fcs/rudder-cmd-norm"
+    ],
+    "zero_controls": [
+      "fcs/roll-trim-cmd-norm",
+      "fcs/pitch-trim-cmd-norm",
+      "fcs/yaw-trim-cmd-norm"
+    ],
+    "locked_surfaces": [
+      [
+        "fcs/flap-pos-deg",
+        0.0
+      ]
+    ],
+    "altitude_ft": 5000.0,
+    "forward_fps": 202.536,
+    "initial_rpm": 2400.0,
+    "target_track_deg": 270.0,
+    "throttle": 0.8,
+    "mixture": 0.8,
+    "physics_dt": 0.016666666666666666,
+    "decimation": 12,
+    "episode_steps": 299
+  },
+  "random_turn": false,
+  "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+  "observation_fields": [
+    "altitude_ft",
+    "pitch_rad",
+    "roll_rad",
+    "u_fps",
+    "v_fps",
+    "w_fps",
+    "p_rad_s",
+    "q_rad_s",
+    "r_rad_s",
+    "altitude_error_ft",
+    "track_error_deg"
+  ],
+  "action_bounds": [
+    -1.0,
+    1.0
+  ],
+  "training": {
+    "num_steps_per_env": 24,
+    "obs_groups": {
+      "actor": [
+        "actor"
+      ],
+      "critic": [
+        "actor"
+      ]
+    },
+    "actor": {
+      "class_name": "MLPModel",
+      "hidden_dims": [
+        64,
+        64
+      ],
+      "obs_normalization": true,
+      "distribution_cfg": {
+        "class_name": "GaussianDistribution",
+        "init_std": 0.35
+      }
+    },
+    "critic": {
+      "class_name": "MLPModel",
+      "hidden_dims": [
+        64,
+        64
+      ],
+      "obs_normalization": true
+    },
+    "algorithm": {
+      "class_name": "jsblab.rl:FinalObservationPPO",
+      "num_learning_epochs": 4,
+      "num_mini_batches": 4,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "clip_param": 0.2,
+      "learning_rate": 0.0003,
+      "entropy_coef": 0.002,
+      "schedule": "adaptive"
+    }
+  },
+  "num_envs": 256,
+  "iterations_requested": 300,
+  "seed": 0,
+  "device": "cuda:0",
+  "torch": "2.14.1+cu130",
+  "jsblab": "0.0.0",
+  "jsbsim-torch": "1.3.3",
+  "rsl-rl-lib": "6.1.0",
+  "format": "jsblab-track-run/v1",
+  "recovery": "training-state"
+}

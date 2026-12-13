@@ -19,7 +19,9 @@ class FinalObservationPPO(PPO):
 
         # Leave episode accounting to the parent and apply one value correction.
         rollout_extras = dict(extras)
-        timeouts = rollout_extras.pop("time_outs").to(device=rewards.device, dtype=torch.bool)
+        timeouts = rollout_extras.pop("time_outs").to(
+            device=rewards.device, dtype=torch.bool
+        )
         timeouts = timeouts & dones.bool()
         terminated = extras.get("terminated")
         if terminated is not None:
@@ -28,7 +30,10 @@ class FinalObservationPPO(PPO):
             return super().process_env_step(obs, rewards, dones, rollout_extras)
 
         final_obs = extras.get("final_obs")
-        if not isinstance(final_obs, TensorDict) or final_obs.batch_size != obs.batch_size:
+        if (
+            not isinstance(final_obs, TensorDict)
+            or final_obs.batch_size != obs.batch_size
+        ):
             raise ValueError("PPO timeouts require a full-batch final_obs TensorDict.")
 
         # Preserve the rollout state of recurrent critics across the extra forward pass.
@@ -38,11 +43,15 @@ class FinalObservationPPO(PPO):
         finally:
             self.critic.reset(hidden_state=hidden_state)
         correction = self.gamma * torch.where(timeouts, final_values, 0.0)
-        metrics = super().process_env_step(obs, rewards + correction, dones, rollout_extras)
+        metrics = super().process_env_step(
+            obs, rewards + correction, dones, rollout_extras
+        )
 
         # Keep value corrections out of the reported environment reward.
         intrinsic = metrics.get("Rnd/mean_intrinsic_reward")
-        metrics["Training/mean_reward"] = rewards if intrinsic is None else rewards + intrinsic
+        metrics["Training/mean_reward"] = (
+            rewards if intrinsic is None else rewards + intrinsic
+        )
         if intrinsic is not None:
             metrics["Rnd/mean_extrinsic_reward"] = rewards
         return metrics

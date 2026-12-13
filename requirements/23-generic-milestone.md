@@ -31,10 +31,20 @@ tracking results. TST-102/105/106/111/112 and VAL-002/005/006 govern this
 milestone. The C172 configuration and policy stay in the aircraft/task
 integration layer.
 
+### Aircraft examples validate shared capabilities
+
+SCP-022 applies throughout development of every aircraft example. Use the
+example to find and verify missing reusable behavior. For example, a new
+propulsion requirement can justify a configurable engine component.
+Aircraft parameters, chosen control channels, reset conditions, and task
+targets belong in assets, catalog records, or task configuration. Record
+the general capability and its verification when extending the framework.
+Use the common registry and XML loader to select the example model.
+
 ### Aircraft asset ownership
 
-`jsblab.asset_zoo` owns the built-in aircraft catalog, its physical XML files,
-their references, and the model configuration selected by each task. The
+`jsblab.asset_zoo` owns aircraft selection and the model configuration used
+by tasks, alongside its copy of the physical XML and referenced files. The
 C172P catalog uses `asset_zoo/aircraft/c172p/c172p.xml` and the shared
 `asset_zoo/engine/` directory for the engine and propeller files. Preserve
 the JSBSim v1.3.3 source paths and licensing in the asset records.
@@ -42,8 +52,8 @@ the JSBSim v1.3.3 source paths and licensing in the asset records.
 The task selects the aircraft in jsblab and passes the XML entry point and
 asset root to the `jsbsim_torch.models` import interface.
 `jsbsim_torch` owns parsing, physical validation, model assembly, and
-batched execution. Standalone backend users can supply their own asset
-roots. Backend assets are for generic examples and reference fixtures.
+batched execution. Standalone backend users can use the matching XML snapshot
+under `jsbsim_torch/assets` or supply their own asset roots.
 
 This follows the local mjlab checkout at
 `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Its
@@ -54,7 +64,311 @@ importer in jsbsim_torch performs the corresponding model construction.
 TST-230 reviews the asset boundary. TST-112 covers the real C172P files and
 their baseline dependencies.
 
+### Bundled JSBSim XML snapshot
+
+Both packaged asset roots contain matching copies of the same upstream XML
+snapshot from JSBSim `v1.3.3` at
+`66f7fafc07fe13e7ede9db20873030fed2881713`. The files were extracted from
+the tagged Git tree.
+
+| Upstream directory | XML files per copy |
+| --- | ---: |
+| `aircraft/` | 223 |
+| `engine/` | 92 |
+| `systems/` | 30 |
+
+The aircraft tree includes 59 model and fixture subdirectories and the
+upstream aircraft template. The `aircraft/mk82/` standalone ordnance
+directory is outside the aircraft snapshot. The `aircraft/LM/` directory
+contains only an installation note at this tag. Directory layout,
+filename case, and XML contents retain their upstream form.
+
+Each root includes the upstream authors, copying notice, and accompanying
+model notes. `JSBSim-SHA256SUMS` records the 360 copied files, including
+these notices. Both manifests have SHA-256
+`0e0e2c2116dd3bd692b58bf5ce8995690e65d9134c41405675451970f00908c2`.
+`sha256sum --check --quiet JSBSim-SHA256SUMS` verifies the snapshot from
+within either asset root. TST-349 covers this file inventory and byte check.
+Model import and flight behavior are verified per supported model.
+[JSBSim v1.3.3 source](https://github.com/JSBSim-Team/jsbsim/tree/v1.3.3).
+
+### XML source loading
+
+`jsbsim_torch.models.load_aircraft_xml(path, asset_root=...)` reads an
+`fdm_config` document with the standard-library XML reader. The result
+preserves the parsed airframe, including mounting and fuel-feed declarations,
+and maps each propulsion reference element to its parsed source document.
+Each file records its SHA-256 digest. Multiple references to one file share
+the same parsed source. The loader resolves `<engine file="...">` and its
+`<thruster file="...">` using the aircraft-specific engine directories
+before the asset root's `engine/` directory. Other external XML includes
+raise an unsupported-model error. Lookup mirrors the engine-loading branch
+of `FGPropulsion::FindFullPathName` and `FGModelLoader::Open` at the fixed
+JSBSim baseline, within the caller's supplied asset root.
+
+`jsblab.asset_zoo.load_aircraft(model_id, asset_root=...)` loads a record
+from `aircraft_catalog.json`. Each record specifies the airframe XML and
+expected external XML dependencies. The loader checks both the resolved
+file set and the hashes recorded in the bundled `JSBSim-SHA256SUMS`.
+The default root is the jsblab snapshot. An explicit root can supply
+another copy of those baseline files. C172P and C172R use this shared
+entry. Their registration covers XML source loading. The existing
+`load_c172p_xml(asset_root)` package entry forwards to the catalog.
+The
+aircraft-specific header describes the asset as educational and specifies
+that the model is not for sale. Retain the asset's own provenance and
+distribution terms when preparing packaged resources.
+[JSBSim v1.3.3 C172P source](https://github.com/JSBSim-Team/jsbsim/blob/v1.3.3/aircraft/c172p/c172p.xml).
+
+TST-347 covers six tests for reference search order, repeated use, missing or
+invalid files, unsupported includes, and the C172P digests. TST-350 adds
+three tests for shared catalog loading, unknown model IDs, and verification
+of the resolved file set. From the repo root, with the locked uv environment
+and the matching local JSBSim files used by the external-root tests, run the
+following. It runs 19 methods covering XML loading, SI conversion, and
+fixed-pitch propeller loads. Allow about 5–20 seconds on CPU and up to 1 GiB
+RAM. The command writes `outputs/aircraft-catalog-cpu.log`.
+
+```sh
+(
+  set -eo pipefail
+  mkdir -p outputs
+  uv run --locked --no-sync --package jsblab tests/integration/test_aircraft_xml.py -v \
+    2>&1 | tee outputs/aircraft-catalog-cpu.log
+)
+```
+
+The source-loading check prepares the input for SI conversion and physical
+assembly. The existing JSON assembly entry serves generic JSON models.
+
+### SI geometry, mass, and fuel
+
+`jsbsim_torch.models.read_aircraft_parameters()` converts the parsed
+aircraft's `metrics`, `mass_balance`, and fixed liquid tanks into SI
+parameters. It uses the existing unit converter. A location in JSBSim
+structural coordinates is rotated about the fixed datum by 180 degrees
+around Y, giving `(-x, y, -z)` in body FRD. Dry CG, named reference
+points, mass offsets, and tank locations share this datum. Force and inertia
+calculations can shift from this datum to the instantaneous center of gravity.
+
+The dry configuration combines empty-aircraft mass and inertia with XML point
+loads using `MassProperties.from_components`. It applies the actual JSBSim
+XML `negated_crossproduct_inertia` convention when placing the off-diagonal
+matrix entries. The fuel helper returns the existing `FuelTankBank` and an
+owned initial contents tensor. The supported tank subset is fixed liquid
+fuel with zero unusable mass. Optional radius and inertia factor give an
+isotropic specific inertia of `0.4 * inertia_factor * radius²`. The C172P
+XML omits tank radius and uses point reservoirs. Point-mass shapes, different
+drain locations, and other unsupported mass and tank options raise explicitly.
+The engine's fuel demand and routing are separate powered assembly work.
+
+At the pinned baseline the wing area is 174 ft², the empty aircraft and pilot
+weigh 1500 lb and 180 lb, and both 185 lb tanks start with 100 lb of fuel.
+The corresponding dry and gross masses are 762.0351816 kg and 852.7536556 kg.
+The source semantics come from `src/models/FGAircraft.cpp`,
+`src/models/FGMassBalance.cpp`, `src/models/propulsion/FGTank.cpp`, and
+`src/input_output/FGXMLElement.cpp` at JSBSim v1.3.3.
+
+TST-348 adds five methods to the same user-run command above. These cover SI
+and FRD conversion, both inertia-product conventions, analytic dry and gross
+masses and inertia, unsupported options, and the actual C172P XML geometry
+and fuel.
+
+### Fixed-pitch propeller loads
+
+`jsbsim_torch.models.read_fixed_pitch_propellers(model)` reads the mount from
+each airframe thruster and the coefficient data from the referenced propeller
+XML. The same reader works with the catalog and caller-supplied XML. Each
+definition builds the existing batched `Propeller`, which can also be wrapped
+by `DynamicPropeller` for an explicit shaft state. Air velocity is supplied
+at the hub in body axes. The caller supplies the instantaneous CG and, when a
+Mach table is present, the atmospheric speed of sound in m/s.
+
+The reader supports direct-drive fixed pitch, the two internal one-dimensional
+advance-ratio tables, their coefficient multipliers, and independent optional
+helical-tip Mach tables. It converts the mount, orientation, and axial inertia
+to SI. The propeller clamps table lookups at their endpoints. For shaft speed
+`n` in turns/s, diameter `D`, and axial hub airspeed `V`, the tables use
+`J = V/(nD)`. Thrust is `rho*n²*D⁴*CT` and aerodynamic power is
+`rho*n³*D⁵*CP`. The XML-built propeller permits signed thrust and uses the
+signed momentum-theory solution for induced velocity. The power coefficient
+remains nonnegative. The optional JSBSim P-factor shifts the thrust application
+point using disk-local crossflow, induced velocity, and spin.
+
+The source semantics are in JSBSim v1.3.3
+`src/models/propulsion/FGPropeller.cpp` and `FGThruster.cpp` and the C172P
+`engine/prop_75in2f.xml`. The backend uses its existing body/shaft angular
+momentum convention. P-factor is evaluated from the current stage with zero
+displacement in zero crossflow. This subset covers nonnegative shaft rotation
+and forward axial inflow, with zero RPM valid at zero axial inflow. Variable
+pitch, gear reduction, RPM-dependent corrections, engine power and fuel
+routing, and the native low-RPM start behavior are separate from the
+fixed-speed propeller load evaluator.
+
+TST-351 adds five methods to the [19-method XML suite](#xml-source-loading).
+They check the actual C172P thrust and power curves and Mach corrections, an
+independently specified yawed mount and P-factor, row-local sound-speed
+rejection through the shaft, signed induced velocity, and unsupported XML.
+This test uses analytical expectations. Complete aircraft assembly and native
+flight comparison have their own acceptance criteria in TST-112 and VAL-002.
+
+The targeted backend regression runs 26 existing checks for
+aerodynamics, propeller, shaft, and JSON assembly behavior. Allow about
+5–30 seconds on CPU and up to 1 GiB RAM. The command writes
+`outputs/propeller-regression-cpu.log`.
+
+```sh
+(
+  set -eo pipefail
+  mkdir -p outputs
+  PYTHONPATH=packages/jsbsim_torch/tests uv run --locked --no-sync --package jsbsim-torch \
+    -m unittest -v test_aerodynamics_propeller test_shaft test_model_assembly \
+    2>&1 | tee outputs/propeller-regression-cpu.log
+)
+```
+
+### Powered airborne model
+
+`build_piston_aircraft_simulation(aircraft, initial_body, initial_shaft_speed=...)`
+uses the shared XML reader for engine, propeller, mass, and tank definitions.
+Its state combines body state, absolute shaft speeds, delivered engine fuel
+rates, and per-tank contents and withdrawal rates. Initial shaft speed inputs
+are relative rad/s in engine order. Initial fuel is in kg and defaults to XML
+tank contents. The same builder accepts direct relative XML paths through
+`load_aircraft_xml(path, asset_root=...)` and catalog-selected sources.
+
+The normally aspirated engine uses the JSBSim v1.3.3 `FGPiston.cpp` intake
+impedance, swept-volume flow, mixture-efficiency correlation, pumping, and
+friction model in SI. The XML `bsfc` supplies indicated specific consumption.
+The native rated-condition calibration supplies it when the field is omitted.
+Delivered fuel in kg/s determines the fuel/air ratio and indicated power.
+The existing dynamic shaft integrates drive torque minus propeller load torque.
+Each physics substep allocates requested fuel among the available XML
+`<feed>` tanks in declared engine order. Same-priority tanks drain equally
+until a tank's available supply is exhausted. Its shortfall is redistributed
+among the remaining eligible tanks. The held per-engine deliveries govern
+power during RK, and per-tank contents govern the stage mass and CG. The
+`fuel_delivery` state records the delivery used in the last accepted substep.
+
+Scope is a warm-running, direct-drive piston and fixed-pitch propeller with
+fixed liquid tanks and subsonic air. The manifold uses the steady intake
+equation, below-idle torque is bounded, and the model uses both magnetos.
+Other engine subsets include manifold lag, starter and ignition transitions,
+thermal state, boost, unequal tank priorities, and gear reduction. The
+airframe XML reader rejects unimplemented declarations in active sections.
+The existing airframe tank importer covers tanks with zero unusable fuel.
+
+Supplying `locked_surfaces` on the same builder enables airborne
+aerodynamics. The shared FCS importer reads summer, clipping, and
+aerosurface scale declarations. Explicitly locked kinematic outputs use a
+declared XML detent. Aerodynamic functions and tables use their XML source
+units and native axis sums, then the builder converts forces and moments to
+SI, rotates the wind-axis forces, and transports the wrench from AERORP to
+the current CG. The function inputs include propeller induced velocity,
+ground-effect height, and sampled angle-of-attack rate and stall hysteresis.
+The alpha rate is a backward difference at the physical substep boundary.
+This profile covers still-air flight and retracted flaps for the C172P task.
+Ground contact, flap movement, and geodetic navigation are outside this
+profile.
+
+The architecture follows `../mjlab/src/mjlab/entity/entity.py` at
+`48d6549`: configuration selects model data and initial conditions while
+the runtime owns physical state. MuJoCo resolves its own actuators and
+articulation from the model. The JSBSim importer binds the active XML FCS,
+function signals, and fuel and shaft state to the PyTorch runtime.
+Native source references are `src/models/propulsion/FGPiston.cpp`,
+`src/models/FGPropulsion.cpp`, `src/models/FGAerodynamics.cpp`,
+`src/models/FGAuxiliary.cpp`, and `src/models/flight_control/FGGain.cpp`
+at the pinned JSBSim v1.3.3 commit.
+
+### Tracking, training, and inference
+
+`jsblab.tasks.build_track_env` uses the shared model builder and a task data
+record. The C172P record sets fixed throttle, mixture, trim commands, and
+flap detent. Heading and random-turn variants share observations and reward.
+They use the local JSBGym reference order and units for 11 observations,
+three directly commanded surfaces, STANDARD per-transition reward, a
+299-transition finite horizon, 60 Hz physics, and 5 Hz policy updates.
+Tracking uses NED ground velocity. The random-turn variant draws initial
+heading and target independently by environment identity and episode.
+The initial shaft is set to 2400 RPM in this warm-running airborne profile.
+The local NED start and sampled aerodynamic history are explicit backend
+choices. Exact JSBGym trajectory replay requires a matching physical model
+and initialization. The task preserves the reference reward and terminal
+budget separately from those changes.
+
+CHG-060 uses the user-copied mjlab registry and typed CLI. Run
+`uv run --locked --package jsblab train Jsblab-Heading-C172P`
+for heading training. Following mjlab, `--log-root` defaults to `logs/rsl_rl`,
+`--agent.experiment-name` to `c172p_track`, and optional `--agent.run-name`
+adds a suffix to the local timestamp. Outputs go to
+`<log-root>/<experiment-name>/<YYYY-MM-DD_HH-MM-SS>[_run-name]/`.
+The printed path identifies the run; training has no `--output` flag.
+Use `--env.scene.num-envs`, `--agent.max-iterations`, `--agent.num-steps-per-env`
+and `--agent.seed` for the common mjlab training settings. Defaults are 64,
+300, 24 and 42 respectively. Select `Jsblab-Turn-C172P` for the random-turn
+variant. `--gpu-ids None` chooses CPU; `--gpu-ids '[0]'` selects one GPU.
+The runner writes `params/env.yaml`, `params/agent.yaml`, normal event logs,
+periodic `model_<iteration>.pt` and `exported/policy.pt`. `run.json` records
+the flight task, model fingerprint and versions. Copied agent fields
+`--agent.resume True`, `--agent.load-run` and `--agent.load-checkpoint`
+select training-state continuation. Model, optimizer, normalization, iteration
+and common step counter are restored; simulation/RNG trajectories start fresh.
+
+Use `uv run --locked --package jsblab play Jsblab-Heading-C172P
+--checkpoint-file CHECKPOINT` for checkpoint play and `--policy-file
+RUN_DIRECTORY/exported/policy.pt` for exported-policy evaluation. The latter
+does not construct a training runner. `--agent zero` selects the copied play
+workflow's zero-action agent. The same action terms enforce bounds in all
+paths. TST-363 checks actor updates, checkpoint/export equality and resume.
+Complete commands are in [Get started](../docs/get-started.md); source reuse,
+binding exceptions and acceptance are in [contract 25](25-copied-mjlab-flight-adaptation.md).
+
+### Unified Milestone 2 acceptance
+
+Run from the repository root after code changes are complete.
+
+```sh
+bash tests/integration/verify_milestone2.sh smoke
+bash tests/integration/verify_milestone2.sh full
+```
+
+The smoke run verifies 27 aircraft methods, the full 245-method CPU backend
+suite, and the 25-method port core (18 environment/PPO, three CLI, four task
+methods), two tracking PPO updates, checkpoint/export and baseline rollouts,
+and one resumed update. Allow about 1–5 minutes on CPU and up to 3 GiB RAM. It checks the
+pipeline with a small rollout budget. The nested regression entry
+`tests/integration/verify_piston_aircraft.sh` writes its source hashes, logs,
+and backend summary under `outputs/piston-aircraft/cpu.*/`.
+
+Full mode adds a JSBSim v1.3.3 C++ build and a short C172P trace comparison.
+It needs the pinned local Git tag, CMake, and a C++17 toolchain. The current
+trace records 12 physics steps with neutral surfaces, the fixed throttle
+and mixture, and mirrored initial shaft speed and fuel. The engineering
+limits are 3 ft altitude, 8 ft/s body velocity, 0.8 rad/s body rates,
+250 RPM shaft speed, and 0.003 lb per-tank cumulative fuel burn over the trace.
+These are initial bounded-drift thresholds for the modeled airborne profile.
+The evidence records the complete native and backend traces and source
+hashes. Native engine power and thrust are included as diagnostics.
+
+Full training defaults to CUDA, 256 environments, 300 iterations, and 24
+control steps per rollout. Set `JSBLAB_M2_DEVICE`, `JSBLAB_M2_ENVS`, or
+`JSBLAB_M2_ITERATIONS` to select a machine or budget. On a desktop with a
+compatible GPU, allow tens of minutes to several hours, up to 4 GiB RAM,
+1–3 GiB VRAM, and a few GiB for the native build. CPU-only training can take
+longer. Evaluation uses a held-out seed, 16 environments, and 299 steps.
+The trained policy must have zero physics faults, higher mean STANDARD
+reward, a higher fraction of samples within 150 ft and 8 degrees, and no
+more altitude-limit terminations than zero action. Both modes write
+`status.tsv`, logs, checkpoint/export files, and evaluation JSON under
+`outputs/milestone2/<mode>.*/`. Actor progress, resume, export equivalence,
+trajectory tolerances, and tracking quality remain Pending user execution.
+
 ## Generic action and reset interfaces
+
+CHG-060: the concrete APIs in the historical CHG-041/042 port notes below
+are superseded by the copied mjlab APIs and [flight binding contract](25-copied-mjlab-flight-adaptation.md).
+Use current scripts and TST-360/361 rather than the older reduced API examples.
 
 CHG-041 copied the following files from `thirdparty/mjlab` at commit
 `447b0edb93844cc6ea25ff1a0aab8dd8ee173730`. Each copy was compared with the

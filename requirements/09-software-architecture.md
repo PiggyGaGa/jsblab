@@ -1,5 +1,11 @@
 # 软件框架与整体架构草案
 
+CHG-060: The current implementation uses the user's copied mjlab source,
+retaining typed configuration, task registration, managers and runner workflows.
+Only flight/backend connections are adapted. [Contract 25](25-copied-mjlab-flight-adaptation.md)
+is the current binding and acceptance reference (SCP-008/012/023,
+TST-233/359–363). Older design and port notes below remain historical context.
+
 The initial environment port uses `thirdparty/mjlab`. Its effective contract
 and exact copy provenance are recorded in [contract 22](22-jsblab-environment.md).
 The source paths below describe the earlier architecture review.
@@ -78,7 +84,7 @@ jsblab/
 │   │   │   ├── models/             规范化模型描述、校验与 JSBSim 导入
 │   │   │   ├── dynamics/           环境、质量、气动、推进、执行机构及刚体方程
 │   │   │   ├── sim/                批量状态/参数、积分、推进与局部重置
-│   │   │   └── assets/             Generic backend examples and reference fixtures
+│   │   │   └── assets/             Standalone JSBSim XML snapshot
 │   │   ├── tests/                  未来后端测试；用户执行
 │   │   └── tools/                  未来离线对照、数据准备及性能脚本
 │   └── jsblab/
@@ -101,8 +107,9 @@ jsblab/
 
 Both members declare their direct dependencies and use the shared uv
 workspace. jsblab references the local backend through `workspace = true`.
-The application distributes the aircraft catalog and supplies its asset root
-to the backend. [Aircraft asset ownership](23-generic-milestone.md#aircraft-asset-ownership).
+The application supplies its aircraft catalog and asset root to the backend.
+The backend also contains the matching XML snapshot for standalone loading.
+[Aircraft asset ownership](23-generic-milestone.md#aircraft-asset-ownership).
 
 | 模块 | 负责 | 边界 | 对应需求 |
 | --- | --- | --- | --- |

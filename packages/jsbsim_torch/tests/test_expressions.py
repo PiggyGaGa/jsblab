@@ -1,11 +1,10 @@
 """TST-306: generic XML functions, strict rejection and dependency ordering."""
 
 import hashlib
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import torch
-
 from jsbsim_torch.models import FunctionGraph, UnsupportedModelError
 from support import TensorTest
 
@@ -15,19 +14,19 @@ class ExpressionTests(TensorTest):
         return FunctionGraph.from_xml(text, device=self.device, dtype=torch.float64)
 
     def test_forward_reference_and_signed_property(self):
-        graph = self.graph('''<functions>
+        graph = self.graph("""<functions>
           <function name="out"><sum><property>gain</property><property>-bias</property></sum></function>
           <function name="gain"><product><value>2</value><property>x</property></product></function>
-        </functions>''')
-        prototype = self.tensor([0., 0.])
-        inputs = {"x": self.tensor([3., 4.]), "bias": self.tensor([1., 2.])}
+        </functions>""")
+        prototype = self.tensor([0.0, 0.0])
+        inputs = {"x": self.tensor([3.0, 4.0]), "bias": self.tensor([1.0, 2.0])}
         result = graph.evaluate(inputs, prototype)
-        self.close(result["out"], [5., 6.])
+        self.close(result["out"], [5.0, 6.0])
         self.assertEqual(graph.required_properties, frozenset({"x", "bias"}))
         self.assertNotIn("out", inputs)
 
     def test_one_and_two_dimensional_tables(self):
-        graph = self.graph('''<functions>
+        graph = self.graph("""<functions>
           <function name="a"><table><independentVar>x</independentVar>
             <tableData>0 1
                        2 5</tableData></table></function>
@@ -37,17 +36,22 @@ class ExpressionTests(TensorTest):
             <tableData>0 3
                        0 1 10
                        2 5 20</tableData></table></function>
-        </functions>''')
-        values = graph.evaluate({"x": self.tensor([1., 4.]), "y": self.tensor([1.5, -1.])}, self.tensor([0., 0.]))
-        self.close(values["a"], [3., 5.])
-        self.close(values["b"], [9., 5.])
+        </functions>""")
+        values = graph.evaluate(
+            {"x": self.tensor([1.0, 4.0]), "y": self.tensor([1.5, -1.0])},
+            self.tensor([0.0, 0.0]),
+        )
+        self.close(values["a"], [3.0, 5.0])
+        self.close(values["b"], [9.0, 5.0])
 
     def test_domain_failures_preserve_nonfinite_diagnostics(self):
-        graph = self.graph('''<functions>
+        graph = self.graph("""<functions>
           <function name="ratio"><quotient><value>0</value><property>x</property></quotient></function>
           <function name="root"><sqrt><property>x</property></sqrt></function>
-        </functions>''')
-        result = graph.evaluate({"x": self.tensor([0., -1.])}, self.tensor([0., 0.]))
+        </functions>""")
+        result = graph.evaluate(
+            {"x": self.tensor([0.0, -1.0])}, self.tensor([0.0, 0.0])
+        )
         self.assertTrue(bool(torch.isposinf(result["ratio"][0])))
         self.assertTrue(bool(torch.isneginf(result["root"][1])))
 
@@ -63,25 +67,34 @@ class ExpressionTests(TensorTest):
                 self.graph(text)
 
     def test_missing_or_misshaped_properties_are_not_zero(self):
-        graph = self.graph('<functions><function name="a"><property>x</property></function></functions>')
+        graph = self.graph(
+            '<functions><function name="a"><property>x</property></function></functions>'
+        )
         with self.assertRaises(KeyError):
-            graph.evaluate({}, self.tensor([0.]))
+            graph.evaluate({}, self.tensor([0.0]))
         with self.assertRaises(ValueError):
-            graph.evaluate({"x": self.tensor(3.)}, self.tensor([0.]))
+            graph.evaluate({"x": self.tensor(3.0)}, self.tensor([0.0]))
         with self.assertRaises(UnsupportedModelError):
-            self.graph('<functions><function name="a"><table type="internal"/></function></functions>')
+            self.graph(
+                '<functions><function name="a"><table type="internal"/></function></functions>'
+            )
         with self.assertRaises(UnsupportedModelError):
-            self.graph('''<functions><function name="a"><table><independentVar>x</independentVar>
-                <tableData>0 1<unrecognized/></tableData></table></function></functions>''')
+            self.graph("""<functions><function name="a"><table><independentVar>x</independentVar>
+                <tableData>0 1<unrecognized/></tableData></table></function></functions>""")
 
     def test_file_source_report_preserves_raw_byte_digest_and_attribution(self):
         source = b'<functions>\r\n<function name="a"><value>2</value></function>\r\n</functions>'
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)/"functions.xml"
+            path = Path(directory) / "functions.xml"
             path.write_bytes(source)
-            graph = FunctionGraph.from_file(path, device=self.device, dtype=torch.float64, source_license="Synthetic test data")
+            graph = FunctionGraph.from_file(
+                path,
+                device=self.device,
+                dtype=torch.float64,
+                source_license="Synthetic test data",
+            )
             report = graph.report()
             self.assertEqual(report["sha256"], hashlib.sha256(source).hexdigest())
             self.assertEqual(report["source_path"], str(path.resolve()))
             self.assertEqual(report["source_license"], "Synthetic test data")
-            self.close(graph.evaluate({}, self.tensor([0.]))["a"], [2.])
+            self.close(graph.evaluate({}, self.tensor([0.0]))["a"], [2.0])

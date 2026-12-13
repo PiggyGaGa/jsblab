@@ -1,0 +1,9 @@
+test_c172p_xml_clips_the_trim_sum_and_maps_signed_surface_deflections (test_track_task.FlightControlsTests) ... ok
+test_c172p_uses_finite_horizon_and_final_observations (test_track_task.TrackTaskTests) ... ok
+test_observation_reward_and_angle_boundaries (test_track_task.TrackTaskTests) ... ok
+test_turn_targets_share_seed_and_reset_only_selected_rows (test_track_task.TrackTaskTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.548s
+
+OK

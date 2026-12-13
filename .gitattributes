@@ -1,0 +1,12 @@
+# Preserve the upstream bytes covered by the bundled JSBSim checksums.
+packages/jsblab/src/jsblab/asset_zoo/aircraft/** -text -whitespace
+packages/jsblab/src/jsblab/asset_zoo/engine/** -text -whitespace
+packages/jsblab/src/jsblab/asset_zoo/systems/** -text -whitespace
+packages/jsblab/src/jsblab/asset_zoo/JSBSim-* -text -whitespace
+packages/jsbsim_torch/src/jsbsim_torch/assets/aircraft/** -text -whitespace
+packages/jsbsim_torch/src/jsbsim_torch/assets/engine/** -text -whitespace
+packages/jsbsim_torch/src/jsbsim_torch/assets/systems/** -text -whitespace
+packages/jsbsim_torch/src/jsbsim_torch/assets/JSBSim-* -text -whitespace
+
+# Preserve archived execution output, including original line endings and spacing.
+requirements/test-results/**/*.log -text -whitespace

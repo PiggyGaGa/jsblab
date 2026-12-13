@@ -1,86 +1,150 @@
-# Copyright 2025, The mjlab Developers
-# SPDX-License-Identifier: Apache-2.0
-# Adapted by jsblab from mjlab/utils/noise/noise_cfg.py.
-
-"""Additive, identity-keyed observation noise."""
-
 from __future__ import annotations
 
-from dataclasses import dataclass
+import abc
+from dataclasses import dataclass, field
+from typing import ClassVar, Literal
 
 import torch
-from jsbsim_torch.sim import CounterRandom
+from typing_extensions import override
 
+from jsblab.utils.noise import noise_model
+from jsblab.utils.noise.sampling import normal_like, uniform_like
 
+# Type alias for noise parameters: scalar or per-dimension values.
 NoiseParam = float | tuple[float, ...]
 
 
-@dataclass(frozen=True)
-class ObservationNoise:
-    stream: int
-    uniform: bool
-    offset: torch.Tensor
-    scale: torch.Tensor
+@dataclass(kw_only=True)
+class NoiseCfg(abc.ABC):
+    """Base configuration for a noise term."""
 
-    def apply(
-        self,
-        data: torch.Tensor,
-        random: CounterRandom,
-        tick: torch.Tensor,
-        episode: torch.Tensor,
+    stream: int = 0
+    operation: Literal["add", "scale", "abs"] = "add"
+
+    # Cache for converted tensors, keyed by device string.
+    _tensor_cache: dict[str, dict[str, torch.Tensor]] = field(
+        default_factory=dict, init=False, repr=False
+    )
+
+    def _get_cached_tensor(
+        self, name: str, value: NoiseParam, device: torch.device
     ) -> torch.Tensor:
-        width = data.shape[1]
-        for parameter in (self.offset, self.scale):
-            if parameter.ndim == 1 and parameter.shape[0] != width:
-                raise ValueError(f"Noise vector width must match the observation width {width}.")
-        sample = random.uniform if self.uniform else random.normal
-        draw = sample(tick, width, stream=self.stream, dtype=data.dtype, episode=episode)
-        return data + (self.offset + self.scale * draw)
+        """Get a cached tensor for the given parameter on the specified device."""
+        device_key = str(device)
+        if device_key not in self._tensor_cache:
+            self._tensor_cache[device_key] = {}
+        if name not in self._tensor_cache[device_key]:
+            self._tensor_cache[device_key][name] = torch.tensor(value, device=device)
+        return self._tensor_cache[device_key][name]
+
+    @abc.abstractmethod
+    def apply(self, data: torch.Tensor) -> torch.Tensor:
+        """Apply noise to the input data."""
 
 
-@dataclass(frozen=True, kw_only=True)
-class _NoiseCfg:
-    stream: int
+@dataclass
+class ConstantNoiseCfg(NoiseCfg):
+    bias: NoiseParam = 0.0
 
-    def _parameters(
-        self, first: NoiseParam, second: NoiseParam, dtype: torch.dtype, device: torch.device
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        if type(self.stream) is not int or not 0 <= self.stream < (1 << 32):
-            raise ValueError("Observation noise requires a uint32 stream ID.")
-        left = torch.tensor(first, device=device, dtype=dtype)
-        right = torch.tensor(second, device=device, dtype=dtype)
-        for value in (left, right):
-            if value.ndim > 1 or value.numel() == 0 or not bool(torch.isfinite(value).all()):
-                raise ValueError("Noise parameters must be finite scalars or nonempty vectors.")
-        if left.ndim == right.ndim == 1 and left.shape != right.shape:
-            raise ValueError("Vector noise parameters must have matching widths.")
-        return left, right
+    @override
+    def apply(self, data: torch.Tensor) -> torch.Tensor:
+        bias = self._get_cached_tensor("bias", self.bias, data.device)
 
-
-@dataclass(frozen=True, kw_only=True)
-class UniformNoiseCfg(_NoiseCfg):
-    """Add uniform noise between the supplied low and high bounds."""
-
-    low: NoiseParam = -1.0
-    high: NoiseParam = 1.0
-
-    def build(self, dtype: torch.dtype, device: torch.device) -> ObservationNoise:
-        low, high = self._parameters(self.low, self.high, dtype, device)
-        width = high - low
-        if not bool(((width >= 0.0) & torch.isfinite(width)).all()):
-            raise ValueError("Uniform noise requires an ordered, finite range.")
-        return ObservationNoise(self.stream, True, low, width)
+        if self.operation == "add":
+            return data + bias
+        elif self.operation == "scale":
+            return data * bias
+        elif self.operation == "abs":
+            return torch.zeros_like(data) + bias
+        else:
+            raise ValueError(f"Unsupported noise operation: {self.operation}")
 
 
-@dataclass(frozen=True, kw_only=True)
-class GaussianNoiseCfg(_NoiseCfg):
-    """Add Gaussian noise with the supplied mean and standard deviation."""
+@dataclass
+class UniformNoiseCfg(NoiseCfg):
+    n_min: NoiseParam = -1.0
+    n_max: NoiseParam = 1.0
 
+    def __post_init__(self):
+        if isinstance(self.n_min, float) and isinstance(self.n_max, float):
+            if self.n_min >= self.n_max:
+                raise ValueError(
+                    f"n_min ({self.n_min}) must be less than n_max ({self.n_max})"
+                )
+
+    @override
+    def apply(self, data: torch.Tensor) -> torch.Tensor:
+        n_min = self._get_cached_tensor("n_min", self.n_min, data.device)
+        n_max = self._get_cached_tensor("n_max", self.n_max, data.device)
+
+        # Generate uniform noise in [0, 1) and scale to [n_min, n_max).
+        noise = uniform_like(data, self.stream) * (n_max - n_min) + n_min
+
+        if self.operation == "add":
+            return data + noise
+        elif self.operation == "scale":
+            return data * noise
+        elif self.operation == "abs":
+            return noise
+        else:
+            raise ValueError(f"Unsupported noise operation: {self.operation}")
+
+
+@dataclass
+class GaussianNoiseCfg(NoiseCfg):
     mean: NoiseParam = 0.0
     std: NoiseParam = 1.0
 
-    def build(self, dtype: torch.dtype, device: torch.device) -> ObservationNoise:
-        mean, std = self._parameters(self.mean, self.std, dtype, device)
-        if not bool((std >= 0.0).all()):
-            raise ValueError("Gaussian noise standard deviation must be nonnegative.")
-        return ObservationNoise(self.stream, False, mean, std)
+    def __post_init__(self):
+        if isinstance(self.std, float) and self.std <= 0:
+            raise ValueError(f"std ({self.std}) must be positive")
+
+    @override
+    def apply(self, data: torch.Tensor) -> torch.Tensor:
+        mean = self._get_cached_tensor("mean", self.mean, data.device)
+        std = self._get_cached_tensor("std", self.std, data.device)
+
+        # Generate standard normal noise and scale.
+        noise = mean + std * normal_like(data, self.stream)
+
+        if self.operation == "add":
+            return data + noise
+        elif self.operation == "scale":
+            return data * noise
+        elif self.operation == "abs":
+            return noise
+        else:
+            raise ValueError(f"Unsupported noise operation: {self.operation}")
+
+
+##
+# Noise models.
+##
+
+
+@dataclass(kw_only=True)
+class NoiseModelCfg:
+    """Configuration for a noise model."""
+
+    noise_cfg: NoiseCfg
+
+    class_type: ClassVar[type[noise_model.NoiseModel]] = noise_model.NoiseModel
+
+    def __init_subclass__(cls, class_type: type[noise_model.NoiseModel]):
+        cls.class_type = class_type
+
+
+@dataclass(kw_only=True)
+class NoiseModelWithAdditiveBiasCfg(
+    NoiseModelCfg, class_type=noise_model.NoiseModelWithAdditiveBias
+):
+    """Configuration for an additive Gaussian noise with bias model."""
+
+    bias_noise_cfg: NoiseCfg | None = None
+    sample_bias_per_component: bool = True
+
+    def __post_init__(self):
+        if self.bias_noise_cfg is None:
+            raise ValueError(
+                "bias_noise_cfg must be specified for NoiseModelWithAdditiveBiasCfg"
+            )

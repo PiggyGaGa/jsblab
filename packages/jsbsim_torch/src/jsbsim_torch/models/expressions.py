@@ -5,11 +5,11 @@ quantities retain their declared source units; conversion belongs at boundaries.
 There is no eval(), dynamic code loading or property default-to-zero behavior.
 """
 
-from dataclasses import dataclass
 import hashlib
 import math
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 from torch import Tensor
@@ -26,16 +26,18 @@ def _children(element):
 
 
 def _attributes(element, allowed=()):
-    unknown = set(element.attrib)-set(allowed)
+    unknown = set(element.attrib) - set(allowed)
     if unknown:
-        raise UnsupportedModelError(f"<{element.tag}> unsupported attributes: {sorted(unknown)}")
+        raise UnsupportedModelError(
+            f"<{element.tag}> unsupported attributes: {sorted(unknown)}"
+        )
 
 
 @dataclass(frozen=True)
 class _Node:
     kind: str
     args: tuple = ()
-    value: float = 0.
+    value: float = 0.0
     name: str = ""
     table: object = None
 
@@ -52,9 +54,15 @@ class _Node:
                 value = properties[self.name]
             except KeyError as exc:
                 raise KeyError(f"Missing model property: {self.name}") from exc
-            if (not isinstance(value, Tensor) or value.shape != prototype.shape
-                    or value.device != prototype.device or value.dtype != prototype.dtype):
-                raise ValueError(f"Property {self.name!r} must share prototype [N], device and dtype")
+            if (
+                not isinstance(value, Tensor)
+                or value.shape != prototype.shape
+                or value.device != prototype.device
+                or value.dtype != prototype.dtype
+            ):
+                raise ValueError(
+                    f"Property {self.name!r} must share prototype [N], device and dtype"
+                )
             return value * self.value
         args = [arg.evaluate(properties, prototype) for arg in self.args]
         if self.kind == "table":
@@ -63,11 +71,11 @@ class _Node:
             result = args[0]
             for value in args[1:]:
                 if self.kind == "sum":
-                    result = result+value
+                    result = result + value
                 elif self.kind == "product":
-                    result = result*value
+                    result = result * value
                 elif self.kind == "difference":
-                    result = result-value
+                    result = result - value
                 elif self.kind == "min":
                     result = torch.minimum(result, value)
                 else:
@@ -75,23 +83,35 @@ class _Node:
             return result
         if self.kind == "quotient":
             # FGFunction returns +HUGE_VAL for a zero denominator.
-            return torch.where(args[1] != 0, args[0]/args[1], torch.inf)
+            return torch.where(args[1] != 0, args[0] / args[1], torch.inf)
         if self.kind == "pow":
             return torch.pow(args[0], args[1])
         if self.kind == "atan2":
             return torch.atan2(args[0], args[1])
         if self.kind == "sqrt":
-            return torch.where(args[0] >= 0, torch.sqrt(args[0].clamp_min(0)), -torch.inf)
-        return {"abs": torch.abs, "sin": torch.sin, "cos": torch.cos,
-                "tan": torch.tan, "toradians": torch.deg2rad,
-                "todegrees": torch.rad2deg}[self.kind](args[0])
+            return torch.where(
+                args[0] >= 0, torch.sqrt(args[0].clamp_min(0)), -torch.inf
+            )
+        return {
+            "abs": torch.abs,
+            "sin": torch.sin,
+            "cos": torch.cos,
+            "tan": torch.tan,
+            "toradians": torch.deg2rad,
+            "todegrees": torch.rad2deg,
+        }[self.kind](args[0])
 
 
 def _numeric_rows(element):
     if list(element):
-        raise UnsupportedModelError("tableData must contain only numeric text; nested 4D+ tables are not supported")
-    rows = [[float(word) for word in line.split()]
-            for line in (element.text or "").splitlines() if line.strip()]
+        raise UnsupportedModelError(
+            "tableData must contain only numeric text; nested 4D+ tables are not supported"
+        )
+    rows = [
+        [float(word) for word in line.split()]
+        for line in (element.text or "").splitlines()
+        if line.strip()
+    ]
     if not rows:
         raise ValueError("Table data is empty")
     return rows
@@ -100,19 +120,25 @@ def _numeric_rows(element):
 def _table_2d(element, device, dtype):
     rows = _numeric_rows(element)
     columns = rows[0]
-    if len(rows) < 2 or any(len(row) != len(columns)+1 for row in rows[1:]):
+    if len(rows) < 2 or any(len(row) != len(columns) + 1 for row in rows[1:]):
         raise ValueError("Malformed 2D table header/rows")
     make = lambda value: torch.tensor(value, device=device, dtype=dtype)
-    return Table2D(make([r[0] for r in rows[1:]]), make(columns), make([r[1:] for r in rows[1:]]))
+    return Table2D(
+        make([r[0] for r in rows[1:]]), make(columns), make([r[1:] for r in rows[1:]])
+    )
 
 
 def _compile_table(element, device, dtype):
     variables, data = element.findall("independentVar"), element.findall("tableData")
     dimension = len(variables)
-    if dimension not in (1, 2, 3) or len(_children(element)) != dimension+len(data):
-        raise UnsupportedModelError("Tables require only 1D/2D/3D independentVar and tableData entries")
+    if dimension not in (1, 2, 3) or len(_children(element)) != dimension + len(data):
+        raise UnsupportedModelError(
+            "Tables require only 1D/2D/3D independentVar and tableData entries"
+        )
     if (dimension < 3 and len(data) != 1) or (dimension == 3 and len(data) < 2):
-        raise UnsupportedModelError("1D/2D tables require one tableData; 3D requires at least two slices")
+        raise UnsupportedModelError(
+            "1D/2D tables require one tableData; 3D requires at least two slices"
+        )
     for variable in variables:
         _attributes(variable, ("lookup",))
         if list(variable):
@@ -124,7 +150,9 @@ def _compile_table(element, device, dtype):
         order = ("row", "column", "table")[:dimension]
         lookups = {v.get("lookup"): v for v in variables}
         if set(lookups) != set(order):
-            raise UnsupportedModelError(f"{dimension}D table requires unique {', '.join(order)} lookups")
+            raise UnsupportedModelError(
+                f"{dimension}D table requires unique {', '.join(order)} lookups"
+            )
         variables = [lookups[name] for name in order]
     args = []
     for variable in variables:
@@ -176,7 +204,7 @@ def _compile(element, device, dtype):
             if not math.isfinite(value):
                 raise ValueError("Expression constants must be finite")
             return _Node(kind, value=value)
-        sign = -1. if text.startswith("-") else 1.
+        sign = -1.0 if text.startswith("-") else 1.0
         name = text[1:] if sign < 0 else text
         if not name:
             raise ValueError("Property name cannot be empty")
@@ -189,7 +217,9 @@ def _compile(element, device, dtype):
     if kind not in variadic | unary | binary:
         raise UnsupportedModelError(f"Unsupported expression <{kind}>")
     expected = 1 if kind in unary else 2
-    if (kind in variadic and not children) or (kind not in variadic and len(children) != expected):
+    if (kind in variadic and not children) or (
+        kind not in variadic and len(children) != expected
+    ):
         raise ValueError(f"Incorrect argument count for <{kind}>")
     return _Node(kind, tuple(_compile(child, device, dtype) for child in children))
 
@@ -197,13 +227,24 @@ def _compile(element, device, dtype):
 class FunctionGraph:
     """Pure named functions; dependencies are sorted once, independent of XML order."""
 
-    def __init__(self, functions, *, device="cpu", dtype=torch.float32, source_license: str | None = None):
+    def __init__(
+        self,
+        functions,
+        *,
+        device="cpu",
+        dtype=torch.float32,
+        source_license: str | None = None,
+    ):
         if dtype not in (torch.float32, torch.float64):
             raise TypeError("Functions require float32/float64")
         self.device = torch.empty(0, device=device).device
         self.dtype = dtype
-        if source_license is not None and (not isinstance(source_license, str) or not source_license.strip()):
-            raise ValueError("source_license must be a nonempty attribution string when supplied")
+        if source_license is not None and (
+            not isinstance(source_license, str) or not source_license.strip()
+        ):
+            raise ValueError(
+                "source_license must be a nonempty attribution string when supplied"
+            )
         self._source_license = source_license
         self._source_path = None
         self._digest_kind = "serialized-function-elements"
@@ -212,14 +253,18 @@ class FunctionGraph:
         for function in functions:
             digest.update(ET.tostring(function, encoding="utf-8"))
             if function.tag != "function":
-                raise UnsupportedModelError(f"Expected <function>, got <{function.tag}>")
+                raise UnsupportedModelError(
+                    f"Expected <function>, got <{function.tag}>"
+                )
             _attributes(function, ("name",))
             name = function.get("name", "").strip()
             if not name or name in nodes:
                 raise ValueError(f"Empty or duplicate function name: {name!r}")
             children = _children(function)
             if len(children) != 1:
-                raise UnsupportedModelError(f"Function {name!r} requires exactly one expression")
+                raise UnsupportedModelError(
+                    f"Function {name!r} requires exactly one expression"
+                )
             nodes[name] = _compile(children[0], self.device, dtype)
         self._source_digest = digest.hexdigest()
         self._ordered = []
@@ -239,13 +284,17 @@ class FunctionGraph:
 
         for name in nodes:
             visit(name)
-        self.required_properties = frozenset(set().union(*(n.references() for n in nodes.values()))-nodes.keys())
+        self.required_properties = frozenset(
+            set().union(*(n.references() for n in nodes.values())) - nodes.keys()
+        )
 
     @classmethod
     def from_xml(cls, xml: str, **kwargs):
         root = ET.fromstring(xml)
         if root.tag != "functions":
-            raise UnsupportedModelError("Expected <functions>; full aircraft import is not implemented")
+            raise UnsupportedModelError(
+                "Expected <functions>; full aircraft import is not implemented"
+            )
         _attributes(root)
         graph = cls(_children(root), **kwargs)
         graph._source_digest = hashlib.sha256(xml.encode("utf-8")).hexdigest()
@@ -264,18 +313,29 @@ class FunctionGraph:
 
     def report(self):
         """Source attribution and boundary defaults; no full-aircraft compatibility claim."""
-        return {"format": "jsbsim-function-subset/v1", "source_path": self._source_path,
-                "sha256": self._source_digest, "digest_kind": self._digest_kind,
-                "source_license": self._source_license,
-                "functions": [name for name, _ in self._ordered],
-                "required_properties": sorted(self.required_properties),
-                "property_units": "caller-declared source units; no implicit conversion",
-                "table_boundary": "endpoint clamp", "supported_table_dimensions": [1, 2, 3],
-                "table_3d_grid": "independent row/column grids per slice; no resampling",
-                "unsupported_fields": "reject"}
+        return {
+            "format": "jsbsim-function-subset/v1",
+            "source_path": self._source_path,
+            "sha256": self._source_digest,
+            "digest_kind": self._digest_kind,
+            "source_license": self._source_license,
+            "functions": [name for name, _ in self._ordered],
+            "required_properties": sorted(self.required_properties),
+            "property_units": "caller-declared source units; no implicit conversion",
+            "table_boundary": "endpoint clamp",
+            "supported_table_dimensions": [1, 2, 3],
+            "table_3d_grid": "independent row/column grids per slice; no resampling",
+            "unsupported_fields": "reject",
+        }
 
-    def evaluate(self, properties: dict[str, Tensor], prototype: Tensor) -> dict[str, Tensor]:
-        if prototype.ndim != 1 or prototype.device != self.device or prototype.dtype != self.dtype:
+    def evaluate(
+        self, properties: dict[str, Tensor], prototype: Tensor
+    ) -> dict[str, Tensor]:
+        if (
+            prototype.ndim != 1
+            or prototype.device != self.device
+            or prototype.dtype != self.dtype
+        ):
             raise ValueError("Prototype must be [N] on graph device/dtype")
         context = dict(properties)
         result = {}

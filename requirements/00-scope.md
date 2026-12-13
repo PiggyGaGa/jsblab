@@ -31,6 +31,8 @@
 | SCP-019 | P0 | 创建并使用 develop 开发分支，后续在 develop 或其派生功能分支开发，不直接在 main 开发；分支名称不使用 codex/ 前缀，编辑/提交前确认当前分支。 | TST-217 通过 Git 状态、分支指向及协作规则人工审阅；不运行测试脚本。 |
 | SCP-020 | P0 | 先实现 jsbsim_torch 通用功能，暂不实现特定机型；面向最终覆盖各类飞机强化学习任务，不以单机型约束物理模块、接口或开发顺序。 | TST-219 人工审阅、TST-301～309 模块验证；后续跨构型验收单独补充。 |
 | SCP-021 | P0 | Deliver the necessary generic `jsbsim_torch` and `jsblab` modules as Milestone 1. Use C172P to demonstrate training and inference as Milestone 2. | DEC-028 and TST-229 define and review the two milestone boundaries. [Milestone contract](23-generic-milestone.md). |
+| SCP-022 | P0 | Use every aircraft example to drive and validate reusable software. Represent aircraft and task differences as model data, registration, and configuration over shared components. Add framework behavior for identifiable reusable capabilities. | TST-231 reviews module boundaries, data-driven selection, and the reusable requirement served by new behavior. |
+| SCP-023 | P0 | Reuse mjlab's applicable functionality, configuration structure, interfaces and lifecycle. Matching names or writing reduced replacements is insufficient. Start from the user's copied source, retain licensed common behavior and adapt only requirement-backed JSBSim/backend connections. | TST-233 reviews the source-pair audit, copy provenance and minimal adaptation map in contracts 24/25. TST-359–363 verify the copied CLI, managers, backend bridge and workflows under CHG-060; all changed-source execution is pending. |
 
 SCP-008～020 为用户已声明或认可的约束。用户已授权通用实现并回传 51 项模块通过输出（CHG-016），契约/边界见 [13-generic-backend.md](13-generic-backend.md)。状态见 [test.md](test.md)，约束审阅对应 VAL-009，隔离独立性对应 VAL-010，均不因模块通过而自动完成。
 

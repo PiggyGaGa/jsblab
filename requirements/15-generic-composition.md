@@ -67,26 +67,48 @@ from jsbsim_torch.sim import ComponentOutput, CompositeDynamics, ContinuousCompo
 
 n, k = 4, 2
 tau = torch.full((n, k), 0.2)
-bank = FirstOrderActuatorBank(tau, torch.zeros_like(tau),
-                              torch.full_like(tau, 10.), torch.full_like(tau, 50.))
-axes = torch.tensor([[[1., 0., 0.], [0., 0., -1.]]]).expand(n, k, 3)
-points = torch.tensor([[[0., 0.1, 0.], [0., -0.1, 0.]]]).expand(n, k, 3)
+bank = FirstOrderActuatorBank(
+    tau, torch.zeros_like(tau), torch.full_like(tau, 10.0), torch.full_like(tau, 50.0)
+)
+axes = torch.tensor([[[1.0, 0.0, 0.0], [0.0, 0.0, -1.0]]]).expand(n, k, 3)
+points = torch.tensor([[[0.0, 0.1, 0.0], [0.0, -0.1, 0.0]]]).expand(n, k, 3)
 loads = ThrustArray(axes, points)
 
-model = CompositeDynamics([
-    ContinuousComponent("force_state", k, lambda c: ComponentOutput(
-        derivative=bank.derivative(c.local_state, c.controls))),
-    ContinuousComponent("loads", 0, lambda c: ComponentOutput(
-        wrench=loads.evaluate(c.system("force_state"), c.mass_properties.cg_body))),
-], model_id="abstract-force-example-v1")
+model = CompositeDynamics(
+    [
+        ContinuousComponent(
+            "force_state",
+            k,
+            lambda c: ComponentOutput(
+                derivative=bank.derivative(c.local_state, c.controls)
+            ),
+        ),
+        ContinuousComponent(
+            "loads",
+            0,
+            lambda c: ComponentOutput(
+                wrench=loads.evaluate(
+                    c.system("force_state"), c.mass_properties.cg_body
+                )
+            ),
+        ),
+    ],
+    model_id="abstract-force-example-v1",
+)
 initial = model.layout.new_state(n)
-properties = MassProperties(torch.ones(n), torch.zeros(n, 3),
-                            torch.eye(3).expand(n, 3, 3))
-sim = Simulation(initial, properties, model=model, model_id=model.model_id,
-                 config=SimulationConfig(dt=0.005, decimation=4),
-                 gravity_ned=torch.zeros(n, 3))
+properties = MassProperties(
+    torch.ones(n), torch.zeros(n, 3), torch.eye(3).expand(n, 3, 3)
+)
+sim = Simulation(
+    initial,
+    properties,
+    model=model,
+    model_id=model.model_id,
+    config=SimulationConfig(dt=0.005, decimation=4),
+    gravity_ned=torch.zeros(n, 3),
+)
 sim.step(torch.ones(n, k))  # N；与状态及参数使用同一 device/dtype
-state = sim.read_state()   # 调用者拥有的副本
+state = sim.read_state()  # 调用者拥有的副本
 ```
 
 ## 6. 参考来源与差异

@@ -1,5 +1,15 @@
 # 目录结构与文件放置规则
 
+## Usage guides
+
+- [Get started: installation, training and inference](get-started.md).
+- [Copied mjlab source and flight binding contract](../requirements/25-copied-mjlab-flight-adaptation.md) (SCP-023, TST-233/359–363, CHG-060).
+- [Workspace and dependency conventions](environment.md).
+- [Architecture and requirements index](../requirements/README.md).
+- [Integration verification](../tests/integration/README.md).
+
+Navigation traceability: SCP-006/011/013/016/021/022, RL-001/006/007/009, TST-232 and CHG-057. The existing repository-layout notes are retained below.
+
 同仓双包、uv workspace 和可编辑构建已建立。CHG-015 交付通用后端，CHG-016 已记录用户运行 51 项模块测试全部通过；训练包仍为骨架。范围及验收边界见 [通用契约](../requirements/13-generic-backend.md)。
 
 ```text
@@ -24,7 +34,7 @@ jsblab/
 │   │   │   ├── dynamics/             物理子模型与刚体方程
 │   │   │   ├── sim/                  批量状态、积分、步进、局部重置
 │   │   │   ├── validation/           显式调用的离线原生数据检查/比较，不进热路径
-│   │   │   └── assets/               Generic backend examples and reference fixtures
+│   │   │   └── assets/               Standalone JSBSim aircraft, engine, and system XML
 │   │   ├── tests/                    后端行为验证；用户运行
 │   │   └── tools/                    离线参考数据、配平连接和性能工具
 │   └── jsblab/                       任务环境与训练集成
@@ -55,7 +65,7 @@ jsblab/
 | 需求与设计决策 | requirements 是唯一需求入口；docs 解释使用和目录，不复制需求正文。 |
 | 第三方源码参考 | thirdparty/jsbsim 与 thirdparty/jsbgym；来源和 checkout 与正式基线的区别见 thirdparty/README.md。只作参考，不通过私有路径导入，不改动用户 checkout。 |
 | 物理计算与数据 | jsbsim_torch 的 math/models/dynamics/sim；不得依赖上层环境、奖励或训练器。 |
-| Aircraft model assets | `jsblab.asset_zoo` stores aircraft XML, referenced files, and model configuration. Tasks select the aircraft and pass its asset root to `jsbsim_torch.models` for loading and validation. |
+| Aircraft model assets | Tasks select aircraft in `jsblab.asset_zoo`. Standalone backend users can use the matching XML snapshot under `jsbsim_torch/assets`. Both supply an explicit asset root to `jsbsim_torch.models` for loading and validation. |
 | 任务与算法配置 | 任务工厂在 tasks；训练预设跟随任务组织，由 rl/scripts 消费，不放入后端模型。 |
 | 通用与专属 MDP | 跨任务复用项在 envs，特定任务项在 tasks；managers 只管理计算与生命周期。 |
 | 实验入口与开发工具 | 面向使用者的 train/evaluate/play/export 放 jsblab.scripts；离线物理参考/性能工具放后端 tools。不建立重复入口。 |
@@ -65,8 +75,8 @@ jsblab/
 ## uv 管理与后续打包
 
 Both packages use their own uv_build metadata and a shared uv workspace.
-Aircraft resources resolve relative to the jsblab asset root in an installed
-package. Backend examples use their own packaged or caller-supplied paths.
+Aircraft resources resolve relative to the selected asset root. Each package
+contains a copy of the pinned XML snapshot for its own entry point.
 See [environment.md](environment.md).
 
 环境同步见 environment.md；分模块测试与可选基准命令见 [后端测试](../packages/jsbsim_torch/tests/README.md)。当前无训练入口，测试由用户运行。

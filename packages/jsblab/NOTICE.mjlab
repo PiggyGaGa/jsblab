@@ -1,0 +1,27 @@
+JSBLab contains source copied from mjlab, developed by The mjlab Developers.
+The original Apache License 2.0 text is retained in LICENSE.mjlab.
+Files under utils/lab_api retain their original Isaac Lab copyright and
+BSD-3-Clause SPDX notices. These notices are not replaced by this notice.
+
+Modified for the jsbsim_torch flight backend: module namespace, package
+initialization and discovery; MuJoCo-specific simulation, scene and entity
+bindings; train/play backend and headless execution; checkpoint model/task
+identity; flight-owned snapshots and faults; identity-keyed random sampling.
+Configuration, task registry, manager and buffer behavior is retained where
+backend-independent. Unrelated robot task presets and demonstrations were
+removed; retained components for possible future flight use remain outside
+the supported flight entry path. Tool robot aliases and spawn presets were
+removed without replacing the generic tool functionality.
+Further removal covers locomotion/imitation tasks and evaluation, arm IK,
+tendon action/randomization, muscle physiology, tactile arrays and legged
+stair/footstep terrain specializations. The copied MuJoCo terrain subsystem,
+terrain visualizer and terrain reset callbacks were subsequently removed;
+native jsbsim_torch ground/contact functionality and tests are preserved.
+Motor/control and sensing components retained for flight adaptation keep
+their original attribution.
+
+The pre-edit source inventory and adaptation/test mapping are recorded in
+requirements/references/mjlab-copied-source-2026-12-13.sha256 and
+requirements/25-copied-mjlab-flight-adaptation.md in the source repository.
+Cleanup and retention are mapped in requirements/26-upstream-content-cleanup.md
+(SCP-008/011/012/014/022/023, TST-330–332/364–366, CHG-062–064).

@@ -8,6 +8,120 @@ Generic components come before aircraft-specific assets. Generality means reusab
 
 Implementation progress and verification evidence are maintained separately in [requirements/implementation-status.md](requirements/implementation-status.md), [the test index](requirements/test.md) and [the change log](requirements/changes.md).
 
+## Get started
+
+Start with the [setup, training and inference guide](docs/get-started.md). The [documentation index](docs/README.md) links to usage and repository-layout guides; [requirements](requirements/README.md) define the architecture and acceptance criteria.
+
+Run these commands from the repository root with uv installed:
+
+```sh
+uv sync --locked --all-packages
+```
+
+### Quick workflow validation (CPU)
+
+Use this small budget to check training, checkpoint inference and continuation. It is a workflow example, not a policy-convergence experiment. No GPU is needed; allow a few minutes and up to roughly 3 GiB RAM as planning estimates, excluding dependency downloads.
+
+Train an rsl-rl PPO policy on the C172P altitude and ground-track example:
+
+```sh
+uv run --locked --package jsblab train Jsblab-Heading-C172P \
+  --agent.run-name quickstart --gpu-ids None --env.scene.num-envs 8 \
+  --agent.max-iterations 2 --agent.num-steps-per-env 4 --agent.seed 0
+```
+
+This small budget illustrates the headless workflow; it does not establish policy convergence. Following mjlab, training prints and creates `logs/rsl_rl/c172p_track/<timestamp>_quickstart/`, saving configuration snapshots, `model_<iteration>.pt` checkpoints, normal runner logs and `exported/policy.pt`. Use `--log-root`, `--agent.experiment-name` and `--agent.run-name` to configure the directory.
+
+Play the checkpoint. Replace `<timestamp>` below with the timestamp in the printed training directory:
+
+```sh
+JSBLAB_QUICK_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_quickstart"
+uv run --locked --package jsblab play Jsblab-Heading-C172P \
+  --checkpoint-file "$JSBLAB_QUICK_RUN_DIR/model_1.pt" \
+  --device cpu --num-envs 4 --steps 8 --seed 100 \
+  --output "$JSBLAB_QUICK_RUN_DIR/evaluation.json"
+```
+
+Play prints metrics and writes `evaluation.json`; flight execution is headless. Use `--policy-file "$JSBLAB_QUICK_RUN_DIR/exported/policy.pt"` instead of `--checkpoint-file` for exported-policy inference. Eight steps check execution, not full-episode tracking quality.
+
+Resume the quick run for **two additional updates**, using the same task, batch size, rollout length and seed. Replace `<timestamp>` in `--agent.load-run` with the source run's timestamp:
+
+```sh
+uv run --locked --package jsblab train Jsblab-Heading-C172P \
+  --gpu-ids None --env.scene.num-envs 8 \
+  --agent.resume True --agent.load-run '<timestamp>_quickstart' \
+  --agent.load-checkpoint 'model_1.pt' \
+  --agent.max-iterations 2 --agent.num-steps-per-env 4 \
+  --agent.seed 0 --agent.run-name quickstart_resumed
+```
+
+This creates a new timestamped run ending in `_quickstart_resumed`, leaving the source run intact. Its final checkpoint is `model_3.pt`.
+
+### Milestone 2 training (single CUDA GPU)
+
+Use a larger budget for learning altitude and ground-track control. This example requires one available CUDA GPU and collects 1,843,200 transitions: 256 environments × 24 rollout steps × 300 PPO updates. The budget is a starting point for a training experiment, not a guarantee of convergence or completion of all milestone acceptance criteria.
+
+```sh
+uv run --locked --package jsblab train Jsblab-Heading-C172P \
+  --gpu-ids '[0]' --env.scene.num-envs 256 \
+  --agent.max-iterations 300 --agent.num-steps-per-env 24 \
+  --agent.seed 42 --agent.run-name milestone2
+```
+
+Training prints `logs/rsl_rl/c172p_track/<timestamp>_milestone2/`. Check `run.json` for the actual device; GPU selection respects the shell's `CUDA_VISIBLE_DEVICES`. Initial planning allowances are tens of minutes to several hours, roughly 1–3 GiB VRAM and up to 4 GiB host RAM; these are estimates, not measured performance guarantees.
+
+After a fresh 300-update run completes, evaluate its final checkpoint over the task's full 299-step horizon. Replace `<timestamp>` with the printed training timestamp:
+
+```sh
+JSBLAB_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_milestone2"
+uv run --locked --package jsblab play Jsblab-Heading-C172P \
+  --checkpoint-file "$JSBLAB_RUN_DIR/model_299.pt" \
+  --device cuda:0 --num-envs 16 --steps 299 --seed 100 \
+  --output "$JSBLAB_RUN_DIR/evaluation.json"
+```
+
+The evaluation seed is held out from training. The report includes reward, numerical faults, altitude/track errors, tolerance fraction and altitude-limit terminations. Evaluate tracking quality against the milestone criteria and a matched baseline; a successful training process alone does not establish policy quality. Allow a few minutes for each evaluation as a planning estimate; it uses the selected CUDA device and a smaller batch than training.
+
+To infer with the exported TorchScript policy instead of a training checkpoint:
+
+```sh
+uv run --locked --package jsblab play Jsblab-Heading-C172P \
+  --policy-file "$JSBLAB_RUN_DIR/exported/policy.pt" \
+  --device cuda:0 --num-envs 16 --steps 299 --seed 100 \
+  --output "$JSBLAB_RUN_DIR/export-evaluation.json"
+```
+
+Keep `exported/policy.pt` under its original run directory with `run.json`; inference validates the task and backend model identity. Use one of `--checkpoint-file` or `--policy-file` per command.
+
+Resume the completed 300-update run for **300 additional updates**. Replace `<timestamp>` in `--agent.load-run` with the source run's timestamp:
+
+```sh
+uv run --locked --package jsblab train Jsblab-Heading-C172P \
+  --gpu-ids '[0]' --env.scene.num-envs 256 \
+  --agent.resume True --agent.load-run '<timestamp>_milestone2' \
+  --agent.load-checkpoint 'model_299.pt' \
+  --agent.max-iterations 300 --agent.num-steps-per-env 24 \
+  --agent.seed 42 --agent.run-name milestone2_resumed
+```
+
+`--agent.max-iterations` is the number of additional updates when resuming. This example starts at iteration 300 and finishes at 599, saving `model_599.pt` and a fresh `exported/policy.pt` in the new `_milestone2_resumed` run. For an interrupted run, select an actual saved checkpoint and adjust the expected final iteration accordingly. A resumed run with this budget has approximately the same resource allowance as the initial run.
+
+Resume restores policy/value networks, optimizer, observation normalization, learning iteration and the environment common step counter. It starts fresh simulation episodes; it does not restore an exact simulator/RNG trajectory. Keep the task, aircraft/model configuration and agent architecture compatible. Run matching uses the same log root and experiment group as the source run; repeat custom `--log-root` and `--agent.experiment-name` values if used.
+
+### Run outputs and task selection
+
+| Output inside each timestamped run | Purpose |
+| --- | --- |
+| `model_<iteration>.pt` | Periodic and final training checkpoints; the default save interval is 50 updates. |
+| `exported/policy.pt` | Deterministic TorchScript policy exported after training finishes. |
+| `params/env.yaml`, `params/agent.yaml`, `run.json` | Configuration, task/model identity, versions, seed, device and recovery metadata. |
+| TensorBoard event files | Training and episode metrics from the task's local logger. |
+| Evaluation JSON files | Reports written by the inference commands above. |
+
+To use the registered random-turn task, replace the task ID in all commands with `Jsblab-Turn-C172P` and use the `c172p_turn` experiment directory. Keep the same task ID for training, inference and resume. Aircraft differences remain example data over shared components and the task registry. See the [full guide](docs/get-started.md) and [Milestone 2 acceptance workflow](requirements/23-generic-milestone.md#unified-milestone-2-acceptance) for baseline comparisons and complete validation.
+
+Documentation traceability for these examples: SCP-006/011/013/016/021–023, RL-001/006/007/009, TST-232/233/359–363/367 and CHG-057–060/065. Runtime acceptance remains separate from usage examples.
+
 ## Package boundaries
 
 | Package | Responsibility |

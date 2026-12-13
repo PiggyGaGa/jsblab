@@ -1,0 +1,40 @@
+{
+  "actor_max_change": 0.0012832283973693848,
+  "max_export_error": 0.0,
+  "source_iteration": 1,
+  "resumed_iteration": 2,
+  "checkpoint_evaluation": {
+    "task_id": "Jsblab-Heading-C172P",
+    "agent": "trained",
+    "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+    "num_envs": 4,
+    "steps": 8,
+    "seed": 100,
+    "mean_reward": 0.8712380453944206,
+    "faulted_transitions": 0,
+    "observation_faults": 0,
+    "task_metrics": {
+      "mean_absolute_altitude_error_ft": 11.62640380859375,
+      "mean_absolute_track_error_deg": 2.2682151794433594,
+      "fraction_within_150_ft_and_8_deg": 1.0,
+      "altitude_terminations": 0
+    }
+  },
+  "export_evaluation": {
+    "task_id": "Jsblab-Heading-C172P",
+    "agent": "trained",
+    "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+    "num_envs": 4,
+    "steps": 8,
+    "seed": 100,
+    "mean_reward": 0.8712380453944206,
+    "faulted_transitions": 0,
+    "observation_faults": 0,
+    "task_metrics": {
+      "mean_absolute_altitude_error_ft": 11.62640380859375,
+      "mean_absolute_track_error_deg": 2.2682151794433594,
+      "fraction_within_150_ft_and_8_deg": 1.0,
+      "altitude_terminations": 0
+    }
+  }
+}

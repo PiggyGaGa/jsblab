@@ -35,13 +35,16 @@ table(row_query, column_query, table_query)
 import torch
 from jsbsim_torch.math import Table2D, Table3D
 
-rows = torch.tensor([0., 1.])
-columns = torch.tensor([0., 1.])
-lower = Table2D(rows, columns, torch.tensor([[0., 1.], [1., 2.]]))
-upper = Table2D(torch.tensor([0., .5, 1.]), torch.tensor([0., 2.]),
-                torch.tensor([[10., 14.], [10.5, 14.5], [11., 15.]]))
-table = Table3D(torch.tensor([0., 1.]), [lower, upper])
-result = table(torch.tensor([.5]), torch.tensor([.5]), torch.tensor([.5]))
+rows = torch.tensor([0.0, 1.0])
+columns = torch.tensor([0.0, 1.0])
+lower = Table2D(rows, columns, torch.tensor([[0.0, 1.0], [1.0, 2.0]]))
+upper = Table2D(
+    torch.tensor([0.0, 0.5, 1.0]),
+    torch.tensor([0.0, 2.0]),
+    torch.tensor([[10.0, 14.0], [10.5, 14.5], [11.0, 15.0]]),
+)
+table = Table3D(torch.tensor([0.0, 1.0]), [lower, upper])
+result = table(torch.tensor([0.5]), torch.tensor([0.5]), torch.tensor([0.5]))
 # 预期 6.25：下片 1.0、上片 11.5，再取外轴中点。
 ```
 

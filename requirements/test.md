@@ -1,5 +1,51 @@
 # 需求与测试计划
 
+CHG-067: the user reports the current training run has reached **38 epochs**.
+Preserve this as user-reported progress, not an exact checkpoint index or a new
+test pass. The 50-learning-iteration checkpoint interval explains why the earlier
+artifact snapshot could contain only `model_0.pt`. TST-358/363 completion,
+evaluation and full acceptance remain Pending user execution.
+[Progress update](test-results/2026-12-13-progress-review.md#user-progress-update-chg-067).
+
+CHG-066 reconciles current source cleanup and existing artifacts without running
+project logic. Historical corrected aircraft integration **31/31** and backend
+**245/245** Passed; the short C172P native trace Passed six criteria. A legacy
+300-update CUDA run has training/export evidence but no completed inference/
+baseline/resume pipeline record. The current CUDA run has start/checkpoint
+artifacts only in the review snapshot. Current framework regression and complete
+Milestone 2 acceptance remain **Pending user execution**. TST-368 manual review
+and TST-369 optional-import checks are **Planned**.
+[Evidence, scope and archives](test-results/2026-12-13-progress-review.md).
+
+CHG-064 deletes the copied jsblab terrain generator and visualizer, obsolete
+terrain event callbacks and associated references. Native jsbsim_torch ground/
+contact implementation and tests are unchanged. TST-366 manual review is
+Planned; existing flight core (25 methods) and native terrain/contact
+TST-330–332 (24 methods) are Pending user execution for this revision.
+[Commands, resources and output paths](26-upstream-content-cleanup.md#user-run-terrain-removal-verification-chg-064).
+
+CHG-063 further removes locomotion/imitation task packages and their evaluator,
+arm IK, tendon randomization/actions, muscle physiology, tactile arrays and
+stair/footstep terrain specializations. TST-365 source/test-scope manual review
+is Planned. The retained 26-method flight CPU smoke is Pending user execution
+for this revision. [Second-pass cleanup and test audit](26-upstream-content-cleanup.md).
+
+CHG-062 removes unrelated robot tasks/configurations/demos and robot presets
+from retained tools. [Cleanup scope and retained purposes](26-upstream-content-cleanup.md).
+TST-364 manual review is Planned. The existing TST-359/362 discovery checks and
+26-method smoke regression including TST-363 are Pending user execution for
+this cleanup revision. Earlier CHG-061 results below remain scoped to their
+recorded source snapshot.
+
+CHG-061: **26/26 CPU functional methods Passed** in the user-run port smoke
+suite: 18 environment/PPO, three CLI/registry, four task and one real training
+workflow method. **The overall shell run Failed its source-consistency guard**:
+nine inactive robot Python files were removed during execution. Retained source
+bytes were unchanged. Export error was zero and continuation restored iteration
+1 to 2. [Archived results and precise scope](test-results/2026-12-13-mjlab-port-smoke.md).
+Earlier 23-method environment and other pass records below retain their original
+revision scope. Full-horizon tracking, CUDA and native acceptance remain separate.
+
 CHG-044/045: **Milestone 1 Passed**. CPU and CUDA checks passed. The corrected TST-109 isolated probe Passed after two initial failures at the package-location assertion. TST-228/229 Passed static review. [Milestone 1 evidence](test-results/2026-12-12-milestone1.md).
 
 CHG-037: **245/245 CUDA methods Passed** on NVIDIA GeForce RTX 3060 in 38.018 s with zero failures, errors, or skips. [Archived CUDA report/log](test-results/2026-12-12-fuel-cuda-verification.md) records matching unchanged sources with the [31/245 CPU runs](test-results/2026-12-12-fuel-cpu-verification.md). CHG-044 subsequently passed the post-fuel constant-mass native regression.
@@ -50,14 +96,14 @@ CHG-023 delivered 74 methods for TST-320–328 and runner TST-329. CHG-024 recor
 | TST-102 | FDM-003～009、SCP-002、VAL-002 | 通用模块及后续目标模型的原生数值对照。 | TST-312 generation Passed, CHG-031; TST-313/334 exported CPU/CUDA float32/float64 subset Passed, CHG-032–034. Complete aircraft and other native-module comparisons remain outside this subset. |
 | TST-103 | SIM-001–008, ENV-001–008, RL-003–005, SCP-013, VAL-003 | Batch, reset, random streams, termination semantics, and rollout compatibility. | Backend subset TST-309 and all 23 environment/PPO methods TST-339–346 Passed, CHG-044. |
 | TST-104 | SIM-009, SCP-001, VAL-004 | Throughput and accelerator memory at declared simulation, sampling, and training workloads. | Generic zero-wrench benchmark TST-310 Passed on CPU/CUDA, CHG-044. Aircraft and training workloads remain Planned. |
-| TST-105 | RL-001～008、APP-001～002、SCP-013、VAL-005 | 原生批量环境经 rsl-rl 适配完成 PPO 训练闭环和任务指标验证。 | 计划（脚本未实现）。 |
-| TST-106 | RL-007、RL-009、VAL-006 | 恢复等级和策略导出一致性。 | 计划（脚本未实现）。 |
+| TST-105 | RL-001–008, APP-001/002, SCP-013, VAL-005 | Execute PPO in the native batched C172P tracking environment and compare held-out tracking metrics. | Pending user execution, TST-358. |
+| TST-106 | RL-007/009, VAL-006 | Verify training-state continuation and match exported policy actions with the checkpoint actor. | Pending user execution, TST-358. |
 | TST-107 | SCP-006～007、VAL-007 | 文档状态、模型来源及许可证人工审阅。 | 计划（待首版交付）。 |
 | TST-108 | APP-003～007、FDM-010～013、VAL-008 | 后续机型与任务扩展、鲁棒性评估。 | 计划（脚本未实现）。 |
 | TST-109 | SCP-014, BKE-001/003/008/010, ARC-009, VAL-010 | Independently install the backend, load a generic model, advance two rows, and partially reset. | Corrected probe Passed, 1/1, CHG-045. Both original failures are retained under CHG-044. |
 | TST-110 | SCP-016、ARC-012、DEC-017 | 确认根环境、成员选择、可编辑来源及包入口；用户运行 docs/environment.md 中的导入检查，两个 __file__ 指向本仓库对应 src。 | 待用户运行导入检查；用户已报告依赖同步，本轮 uv lock/sync 成功构建并安装两个成员，不代表完整用例已通过。 |
-| TST-111 | APP-010、ENV-013/014、ENV-005～007、VAL-003/005 | 同一物理真值与动作下对照本地 JSBGym 的 11 维观测、航迹误差、STANDARD 奖励、299 次有效预算及 terminated 语义；再比较完整后端轨迹与批量重置。包括 ±180°、有风时 track/yaw 不同及初始观测不重复扣步等边界。 | 计划（脚本未实现），未来通知用户后交付运行。 |
-| TST-112 | BKE-012、SCP-002/017、FDM-008～010、VAL-002 | 核查所用源码和 c172p/eng_io320/prop_75in2f 来自 v1.3.3，完整记录模型依赖、单位/算子、燃油质量及参考初始化；开发 HEAD 结果不得充当正式基线。 | 计划（脚本未实现），本轮只完成静态盘点。 |
+| TST-111 | APP-010, ENV-013/014, ENV-005–007, VAL-003/005 | Compare JSBGym observation order, track error, STANDARD reward and the finite horizon through independent expectations and batched transitions. | Pending user execution, TST-356. Full reference-environment trajectory parity is outside the short powered trace. |
+| TST-112 | BKE-012, SCP-002/017, FDM-008–010, VAL-002 | Verify the pinned airframe, engine and propeller XML and compare the short trace for the declared powered airborne profile. | Pending user execution, TST-347/354/357. |
 
 功能验证进入具体实现时，将以上集合细化为可独立运行的用例和脚本位置；没有实际脚本时不得提供虚构运行命令。
 
@@ -254,3 +300,225 @@ findings are recorded in the [closure evidence](test-results/2026-12-12-mileston
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
 | TST-230 | SCP-007/012/014/021, FDM-007–009, ARC-011, BKE-012 | Review the documented mjlab reference, jsblab's ownership and selection of aircraft XML, and the standalone backend's caller-supplied model interface. TST-112 covers real XML loading and baseline provenance. | Pending user review. Manual review. |
+
+## Milestone 2 aircraft XML source loading (CHG-047)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-347 | SCP-002/007/008/014/017/021, BKE-006/012, FDM-005/008/009, ARC-011, VAL-002/009 | Six methods verify local engine override order, reused sources, missing and invalid files, unsupported includes, and exact C172P/engine/propeller baseline provenance. | Passed on CPU, 6/6, CHG-056. |
+
+See the [XML source-loading contract](23-generic-milestone.md#xml-source-loading)
+for the command and expected resources. TST-112 remains the complete model
+and dependency acceptance for the C172P case.
+
+## Milestone 2 SI airframe data (CHG-048)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-348 | SCP-002/008/014/017/021, NUM-001/002, FDM-002/004/008–010, BKE-012/025/030–032, APP-010, VAL-001/002/009 | Five tests check SI geometry and FRD conversion, both inertia cross-product conventions, cold dry and gross properties, per-row liquid fuel contents, unsupported data, and the C172P baseline geometry and mass. | Passed on CPU, 5/5, CHG-056. |
+
+TST-347/348 run together using the [XML command](23-generic-milestone.md#xml-source-loading).
+
+## Milestone 2 bundled JSBSim XML snapshot (CHG-049)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-349 | SCP-006/007/011/014/017/021, FDM-008/009, ARC-011, BKE-012, VAL-009 | Both asset roots match the v1.3.3 tagged Git blobs for 223 aircraft XML, 92 engine XML, 30 system XML, and 15 attribution or reference files. The 360-entry SHA-256 manifests match. | Passed static inventory and file verification, CHG-049. |
+
+See the [snapshot inventory and provenance](23-generic-milestone.md#bundled-jsbsim-xml-snapshot).
+
+## Shared aircraft catalog (CHG-050)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-350 | SCP-002/007/008/014/017/021, FDM-008/009, BKE-012, ARC-011, VAL-009 | Three methods verify shared loading for C172P and C172R from bundled assets, actionable unknown-ID errors, and rejection of XML resolved from an unregistered path even when the bytes match. TST-347/348 retain the external-root and SI checks. | Passed on CPU, 3/3, CHG-056. |
+
+The [catalog acceptance command](23-generic-milestone.md#xml-source-loading)
+runs TST-347/348/350 alongside the fixed-pitch propeller tests in TST-351.
+
+## Aircraft examples and framework reuse (CHG-051)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-231 | SCP-008/011/020–022, ARC-005/011, VAL-009 | Review that aircraft examples exercise shared model loading, simulation, and task composition. Model and task variations are configuration data. Framework extensions document a reusable capability and its verification. | Pending user review. Manual review. |
+
+## mjlab functionality reuse review (CHG-059)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-233 | SCP-008/011/012/013/014/022/023, ENV-001/003/005–007, RL-001/006–009/011, ARC-005/006/011 | Manually compare the eight source-pair findings in contract 24 with the copied-source map and exceptions in contract 25. Review actual retained functionality/configuration/lifecycle, license/provenance, and the requirement for each backend adaptation. CLI name matching and numerical passes alone are insufficient. No executable test is added for this manual review. | Planned. CHG-060 implementation prepared; pending user manual review. Runtime checks are separately Pending user execution. |
+
+## Get started documentation review (CHG-057)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-232 | SCP-006/011/013/016/021–023, RL-001/006/007/009 | Manually review the additive root README Get started section, documentation navigation and English usage guide. Preserve existing README content. Check CLI arguments and output names against the training/inference source, separate workflow examples from convergence claims, and describe device selection, output-directory rules and training-state resume. No executable test is added for this manual review. | Planned. Pending user manual review; examples have not been executed for this documentation change. CHG-058 aligns examples to the mjlab-style CLI; executable checks are TST-359, runtime acceptance TST-357/358. |
+
+## Milestone 2 fixed-pitch propeller XML and loads (CHG-052)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-351 | SCP-002/008/014/017/021/022, NUM-001/002/010, FDM-005/008/009, BKE-012/023/025, ARC-011, VAL-001/002/009 | Five methods check original C172P thrust and power curves with Mach correction, an independent yawed mount and P-factor moment, row-local sound-speed validation through the shaft, signed induced flow, and rejection of unsupported pitch, gearing, and tables. | Passed on CPU, 5/5, CHG-056. |
+
+The [contract](23-generic-milestone.md#fixed-pitch-propeller-loads) gives the
+19-method XML suite and the 26-method backend regression command. The
+targeted TST-308/323/327 modules Passed as part of the 245-method CPU run in CHG-056.
+
+## Milestone 2 powered flight, task, and policy acceptance (CHG-053–055)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-352 | FDM-005/008/009, NUM-001/010, BKE-012/023, VAL-001/002 | Four methods exercise C172P SI shaft power and fuel, C172R default fuel calibration, throttle, mixture, partial delivery, invalid air rows, and invalid feed declarations. | Passed on CPU, 4/4, CHG-056. |
+| TST-353 | FDM-005/010, SIM-004/005/011, BKE-030–032, VAL-001/003 | A routed multi-engine oracle checks same-priority redistribution, reserve, engine order, per-row starvation, and fuel conservation. | Passed on CPU, 1/1, CHG-056. |
+| TST-354 | FDM-002/005/007–010, SIM-004/005/007/011, BKE-012/023/031/032, VAL-001/002/003 | Three C172P batch methods check thrust and shaft response, fuel use and changing gross mass, depletion, dry and single-tank rows, float32, saved-state replay, and indexed reset. | Historical corrected CPU rerun Passed, 3/3 within the 31-method run, recorded CHG-066. First CHG-056 failure remains preserved. Test-file hash matched at CHG-066; CHG-068 later formats source and the dependency snapshot differs. No new runtime run is claimed. |
+| TST-355 | FDM-004/006/009, NUM-001/002/010, BKE-012/019, VAL-001/002 | Verify source FCS clipping, asymmetric surface maps, and a declared fixed flap detent. TST-356 exercises the assembled aerodynamic graph. | Passed on CPU, 1/1, CHG-056. |
+| TST-356 | APP-010, ENV-003/005–007/013/014, VAL-003, TST-111 | Three methods exercise the 11 reference observation fields, angle branch cuts, STANDARD rewards, C172P transition, finite horizon and final observations, and selective reproducible random-turn initialization. | Passed on CPU, 3/3, CHG-056. |
+| TST-357 | SCP-002/017, FDM-002–010, BKE-012, VAL-002/009, TST-102/112 | Generate the short trace with the pinned native JSBSim C++ exporter, verify XML identities, compare trajectory metrics and fuel burn, and record native engine power and thrust. | Historical short open-loop C172P subset Passed, six criteria, recorded CHG-066. No new comparison was run; broader/current full-pipeline acceptance is separate. |
+| TST-358 | SCP-013/021, RL-001–009, APP-001/002/010, VAL-005/006, TST-105/106 | PPO updates finite actor parameters, the checkpoint can resume training, TorchScript agrees with the actor, and standalone evaluation records two matched rollouts. Full mode enforces tracking improvement over zero-action on a held-out seed with zero physics faults. | Historical legacy 300-update training/export evidence recovered in CHG-066; copied-framework CPU smoke Passed under CHG-061 with source guard Failed. Current CUDA completion, full tracking/baseline gate and continuation remain Pending user execution. |
+
+Run the [unified acceptance entry](23-generic-milestone.md#unified-milestone-2-acceptance)
+after completing development.
+
+## mjlab training CLI conventions (CHG-058)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-359 | SCP-008/011/012/016/023, RL-001/007, VAL-009 | Three CHG-060 methods replace the earlier argparse checks: real tyro parsing, copied task/agent configuration isolation, namespace independence, copied launch timestamp, checkpoint regex ordering and collision rejection before environment construction. Source is `tests/integration/test_train_cli.py`; TST-362 shares the registry/resolver coverage. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
+
+[Targeted command, resources and output locations](../tests/integration/README.md#training-argument-and-directory-checks).
+TST-358 must also exercise the changed timestamped training, inference and
+resume workflow through the unified smoke entry. Earlier physics pass
+records remain evidence for their recorded source revision only.
+
+## Copied mjlab flight binding acceptance (CHG-060)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-360 | SCP-008/013/014/023, ENV-001/002/005–008/011/013/014, SIM-004–006/011, RL-003/004/007, VAL-003 | Ten native/VecEnv methods in `packages/jsblab/tests/test_env.py`: analytic control-clock trajectory, final snapshots, manual/partial reset, fault quarantine, finite horizon/dtype boundary, keyed reset and timer behavior, explicit owned reset state, copied reward scaling/log keys, old-command reward versus next-command observation ordering, and VecEnv mapping. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
+| TST-361 | SCP-008/023, ENV-003/006/007/010, SIM-006, RL-004/006, VAL-003 | Four observation methods check copied circular-buffer ownership/backfill, copied delay/history configuration and selected-row reset, keyed uniform/Gaussian corruption replay, and current numerical faults before clip/delay. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
+| TST-362 | SCP-008/011/012/016/022/023, ARC-005/006/011/012, RL-001/006/007 | The three TST-359 typed CLI/registry/resolver methods also check the actual copied configuration and no imported mjlab/MuJoCo/Warp dependency in a fresh test process. Manual source/provenance review remains TST-233. | Passed on CPU under CHG-061; overall source-consistency guard Failed. |
+| TST-363 | SCP-013/021–023, RL-001–009, APP-010, VAL-003/005/006/009 | One `test_ported_training.py` workflow executes two real flight PPO updates, verifies parameter change, normal event logs, periodic checkpoints/config records, deterministic actor/export equality, checkpoint/export play, wrong-task rejection and one resumed update with common-counter/iteration checks. The full Milestone 2 report gate compares matched policy/zero rollouts and requires no faults and declared tracking improvement. | CPU smoke workflow Passed, 1/1, CHG-061. Full tracking gate Pending user execution; overall source guard Failed. |
+
+The environment entry totals 18 methods: TST-360 (10), TST-361 (4), and
+the retained numerical TST-345 (3) / synthetic-update TST-346 (1).
+Those four retained checks Passed again with the new fixture under CHG-061.
+Core adds three CLI and four TST-355/356 methods, totaling 25. Smoke adds
+TST-363, totaling 26. These functional groups Passed under CHG-061, including
+current TST-355/356 task assembly; the source-consistency guard Failed. No earlier numerical pass is
+reclassified as a failed result merely because the implementation changed.
+
+[Scripts, resources and evidence locations](../tests/integration/README.md#copied-mjlab-flight-port).
+Dependency lock resolution is metadata maintenance, not runtime acceptance.
+
+## User-run port smoke result (CHG-061)
+
+The later CHG-062 cleanup has its own review and regression boundary below;
+the archived CHG-061 outcome is unchanged.
+
+TST-345/346/355/356/359–362 and the CPU smoke portion of TST-358/363 Passed
+in `smoke.ryBGSH`. The enclosing shell run Failed because before/after source
+manifests differ by nine removed, inactive robot files. This does not change
+the 26 successful functional results. [Original logs, manifests, JSON metrics
+and next-run boundary](test-results/2026-12-13-mjlab-port-smoke.md).
+The clean whole-run guard is Pending user execution. TST-233 remains Planned
+manual review, and the full baseline-improvement portion of TST-358/363 is
+Pending user execution. The assistant performed no runtime verification.
+
+## Milestone 2 first unified run and test correction (CHG-056)
+
+The user ran full mode on 2026-12-13. Run `full.wrI4Bd` stopped after
+`piston-aircraft/cpu.lZi0t9`. The CPU backend ran 245/245 methods, with
+zero failures, errors, or skips, in 18.48 seconds. The aircraft integration
+ran 31 methods in 2.574 seconds, with 30 successful methods and one
+`AttributeError` in `test_c172p_power_fuel_and_thrust_couple_in_one_batch`.
+The test accessed the gross-mass accessor as an attribute before stepping.
+The run recorded identical before and after source manifests.
+[Backend report](../outputs/piston-aircraft/cpu.lZi0t9/backend-regression/summary.json).
+[Aircraft log](../outputs/piston-aircraft/cpu.lZi0t9/aircraft-integration.log).
+
+CHG-056 calls `mass_properties()` for both snapshots and uses a 2e-12 kg
+absolute tolerance for the mass balance. At CHG-056, corrected TST-354 was Pending
+user execution; CHG-066 records the existing successful corrected rerun in the
+[progress review](test-results/2026-12-13-progress-review.md). The first run did not reach the environment regression,
+native build and trace, or training, inference and resume stages.
+
+## Upstream content cleanup (CHG-062)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-364 | SCP-008/011/012/014/022/023, ARC-005/006, RL-001 | Manually review contract 26 and the 32-file deletion manifest: only unrelated robot examples/templates/presets/demos are removed; components with plausible flight uses, native aircraft data, licenses and historical evidence remain. Review task discovery, removed tool aliases/spawn UI and unchanged minimal dependency declarations. No executable file-inventory test is added. | Planned; pending user manual review. |
+| TST-359/362/363 regression | SCP-013/014/022/023, RL-001–009, VAL-003/005/006/009 | Run the existing 26-method port smoke on the cleanup snapshot to verify discovery, CLI, environment/task assembly, PPO, continuation/export and unchanged-source guard. | Pending user execution. Earlier CHG-061 functional passes do not accept the cleanup revision. |
+
+User command: `bash tests/integration/verify_mjlab_port.sh smoke`.
+Planning estimate: 1–5 minutes, CPU, roughly up to 3 GiB RAM, no GPU;
+logs, source manifests and `status.tsv` under `outputs/mjlab-port/smoke.XXXXXX/`.
+Do not change source while the command runs. The assistant did not execute
+tests, imports, training, numerical comparisons or benchmarks for CHG-062.
+
+## Robot specialization and test-scope review (CHG-063)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-365 | SCP-008/011/012/014/022/023, ARC-005/006, RL-001, VAL-009 | Manually review contract 26, the additional 23-file manifest and selected pre-edit hashes. Review removed locomotion/imitation tasks/evaluator, muscle/tendon/IK/tactile specialization, six stair/footstep terrain classes and matching exports/presets/UI references. Retained control/motor, generic terrain and sensing code must have concrete future flight uses. Confirm the project tests exercise native flight physics/environments rather than deleted robot tasks; keep reference checkouts and historical evidence. | Planned; pending user manual review. |
+| TST-359/362/363 regression | SCP-013/014/022/023, RL-001–009, VAL-003/005/006/009 | Existing 26-method CPU port smoke verifies flight discovery, environment/task assembly, PPO, continuation/export and source guard after the second cleanup. The retained reference modules are not claimed as flight runtime capabilities. | Pending user execution for CHG-063. |
+
+Use `bash tests/integration/verify_mjlab_port.sh smoke`: estimated 1–5 minutes,
+CPU, up to roughly 3 GiB RAM, no GPU; evidence under
+`outputs/mjlab-port/smoke.XXXXXX/`. Do not modify source during execution.
+The assistant performed file/reference inspection only; no test, project import,
+training or numerical comparison was executed. No new executable test is added.
+
+## Copied terrain removal and native contact preservation (CHG-064)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-366 | SCP-008/011/012/014/022/023, ARC-005/006, BKE-027–029, VAL-009 | Manually review the nine-file deletion manifest and removed terrain randomization/flat-patch callbacks. No source import/entry point uses `jsblab.terrains` or the removed visualizer. Independent height/raycast sensors, native ground/contact implementation/tests/tools, licenses, upstream references and historical evidence remain. Review contract 26 and package dependency declarations. | Planned; pending user manual review. |
+| TST-359/362 core regression | SCP-013/014/022/023, RL-001, VAL-003/009 | Existing `verify_mjlab_port.sh core`: 25 environment/PPO, CLI/registry and flight task methods, plus unchanged-source guard. | Pending user execution for CHG-064. |
+| TST-330–332 contact regression | BKE-027–029, SIM-004–006, VAL-003/011 | Existing `verify_generic.py --module terrain contact contact_simulation`: 24 native plane/contact/assembly methods. Preserve their original expectations and tolerances. | Pending user execution for CHG-064; previous native contact results retain their historical scope. |
+
+[Exact commands, purposes, resource estimates and output locations](26-upstream-content-cleanup.md#user-run-terrain-removal-verification-chg-064).
+The assistant did not run project logic or tests. Source/dependency inspection,
+shell syntax and byte-hash comparisons are static maintenance checks only.
+
+## README training and continuation recipes (CHG-065)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-367 | SCP-006/008/011/013/016/021–023, RL-001/006/007/009, VAL-005/006/009 | Manually review the English README: quick CPU workflow and larger single-GPU training have distinct purposes and budgets, each with training/inference/resume commands. Task IDs, typed flags, paths and checkpoint numbers match current source. Explain additional-update resume semantics, fresh episodes, source-run selection, model/task identity and export layout. Label resource values as estimates and separate training from convergence/milestone acceptance. No executable test is added for this documentation change. | Planned; pending user manual review. |
+
+Review targets: [quick CPU workflow](../README.md#quick-workflow-validation-cpu),
+[Milestone 2 single-GPU training](../README.md#milestone-2-training-single-cuda-gpu)
+and [run outputs/task selection](../README.md#run-outputs-and-task-selection).
+The assistant inspected source files only and did not execute these examples,
+project imports, tests, training or numerical checks. Existing runtime acceptance
+items retain their original scope and status.
+
+## Post-cleanup progress and optional import boundary (CHG-066)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-368 | SCP-006/008–014/022/023, ENV-001/003/005–008, RL-001/006/007/009, VAL-003/005/006/009 | Manually reconcile contract 26's post-terrain inventory, retained pure functions/manager lifecycle, explicit user choice to keep optional bindings, lazy export map, project defaults and attribution. Review current source manifest and historical/current report scope, preserving failed/incomplete records. | Planned; pending user manual review. Documentation/source inspection is not runtime acceptance. |
+| TST-369 | SCP-008/009/013/014/023, ENV-003, ARC-005/006, VAL-003/009 | Plan isolated-process checks that shared sensor/viewer bases and configuration import without loading optional MuJoCo/Warp/Viser bindings; lazy implementation names resolve on demand, cache correctly, and unknown attributes raise AttributeError. Validate actual optional implementations only in a suitable optional-dependency environment, with scope recorded separately. | Planned; script not implemented or executed. No dependency additions or executable tests are introduced by CHG-066. |
+| TST-359–363 current regression | SCP-013/014/022/023, ENV-001–008, RL-001–009, VAL-003/005/006/009 | Existing current port core/smoke, source guard and flight workflow checks after source cleanup. Historical passes remain evidence for their recorded source snapshots. | Pending user execution. |
+
+The [progress review](test-results/2026-12-13-progress-review.md) archives the
+corrected aircraft/backend run, partial legacy full pipeline and current CUDA
+run-start metadata. No checkpoint/event file is loaded to infer policy quality
+or exact training iteration. Current source/lockfile comparison is a static
+file check only. No tests, training, inference or numerical comparisons were run.
+
+## Commit preparation static checks (CHG-068)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-370 | SCP-008/010/011/014/022/023, VAL-009 | Review commit scope, licensing/provenance, excluded local artifacts and the post-format source snapshot. Distinguish scoped static formatting/lint/syntax/asset-byte checks from unrestricted lint and runtime tests. | Formatting, Ruff `E4,E7,E9,F`, Python 3.10 syntax and asset-byte checks Passed. Unrestricted Ruff Failed with remaining platform/style findings. Manual review is Planned; current runtime regression is Pending user execution. |
+
+[Commands, tooling and evidence limits](test-results/2026-12-13-precommit-static.md).
+No project module was imported or executed. No tests, training, inference,
+simulation or benchmarks were run, and no dependency was installed or changed.
+
+## Workspace development tooling (CHG-068)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-370 | SCP-009/016, ARC-012 | Check the root dev declaration and lockfile, preserve existing member resolutions, and launch `ruff --version` through a temporary uv environment with only the dev group installed. | Passed. `uv lock --check --offline` succeeded and the isolated tool command reported Ruff 0.16.1. |

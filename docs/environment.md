@@ -1,5 +1,24 @@
 # uv 环境与运行规则
 
+CHG-060 current entry: [Get started](get-started.md) documents the copied
+mjlab train/play workflow. Direct dependencies are declared in
+[`packages/jsblab/pyproject.toml`](../packages/jsblab/pyproject.toml), including
+tyro, PrettyTable, NumPy, PyYAML, typing-extensions and packaging for reused
+components. Distributed launch and ONNX are optional extras. Use
+`uv sync --locked --all-packages`; `train`, `play` and `list-envs` are package
+console entries. The older installation/status notes below remain historical
+context. Current dependency rationale and user-run acceptance are in
+[contract 25](../requirements/25-copied-mjlab-flight-adaptation.md)
+(SCP-008/016/023, TST-362/363). Lock resolution is complete; runtime verification
+is Pending user execution. No environment synchronization was run by the assistant.
+
+## Development tooling
+
+Ruff is in the workspace's default `dev` dependency group. From the
+repository root, run `uv run --locked ruff --version` to use the version
+recorded in `uv.lock`. Run `uv run --locked ruff check` for linting and
+`uv run --locked ruff format` for formatting.
+
 本仓库统一使用 uv workspace 管理依赖和运行程序。根目录是虚拟 workspace，不生成第三个发行包；两个成员分别为 `jsbsim-torch`（导入名 `jsbsim_torch`）和 `jsblab`。
 
 ## 当前状态

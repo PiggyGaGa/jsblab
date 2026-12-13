@@ -26,10 +26,19 @@ class FlightState:
             raise TypeError("State dtype must be float32 or float64")
 
     @classmethod
-    def zeros(cls, num_envs: int, *, num_systems: int = 0, device="cpu", dtype=torch.float32):
-        if type(num_envs) is not int or num_envs < 1 or type(num_systems) is not int or num_systems < 0:
-            raise ValueError("num_envs must be positive and num_systems nonnegative integers")
-        data = torch.zeros((num_envs, 13+num_systems), device=device, dtype=dtype)
+    def zeros(
+        cls, num_envs: int, *, num_systems: int = 0, device="cpu", dtype=torch.float32
+    ):
+        if (
+            type(num_envs) is not int
+            or num_envs < 1
+            or type(num_systems) is not int
+            or num_systems < 0
+        ):
+            raise ValueError(
+                "num_envs must be positive and num_systems nonnegative integers"
+            )
+        data = torch.zeros((num_envs, 13 + num_systems), device=device, dtype=dtype)
         data[:, 6] = 1
         return cls(data)
 
@@ -67,26 +76,37 @@ class Wrench:
     def __post_init__(self):
         if self.force_body.ndim != 2 or self.force_body.shape[-1] != 3:
             raise ValueError("Force must have shape [N,3]")
-        if (self.moment_body.shape != self.force_body.shape
-                or self.moment_body.device != self.force_body.device
-                or self.moment_body.dtype != self.force_body.dtype):
+        if (
+            self.moment_body.shape != self.force_body.shape
+            or self.moment_body.device != self.force_body.device
+            or self.moment_body.dtype != self.force_body.dtype
+        ):
             raise ValueError("Force and moment must share shape, device and dtype")
 
     @classmethod
     def zeros_like(cls, state: FlightState):
-        return cls(torch.zeros_like(state.position_ned), torch.zeros_like(state.position_ned))
+        return cls(
+            torch.zeros_like(state.position_ned), torch.zeros_like(state.position_ned)
+        )
 
     @classmethod
-    def at_point(cls, force_body: Tensor, point_body: Tensor, cg_body: Tensor,
-                 free_moment: Tensor | None = None):
+    def at_point(
+        cls,
+        force_body: Tensor,
+        point_body: Tensor,
+        cg_body: Tensor,
+        free_moment: Tensor | None = None,
+    ):
         """Point and CG use body axes with one common datum, in metres."""
-        moment = torch.linalg.cross(point_body-cg_body, force_body)
+        moment = torch.linalg.cross(point_body - cg_body, force_body)
         if free_moment is not None:
             moment = moment + free_moment
         return cls(force_body, moment)
 
     def __add__(self, other):
-        return Wrench(self.force_body+other.force_body, self.moment_body+other.moment_body)
+        return Wrench(
+            self.force_body + other.force_body, self.moment_body + other.moment_body
+        )
 
 
 @dataclass

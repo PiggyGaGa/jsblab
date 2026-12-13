@@ -18,11 +18,14 @@ def aggregate_components(masses, locations, inertias):
     No cloning, host checks, eigensolve or silent projection occurs here.
     """
     mass = masses.sum(-1)
-    cg = (masses[..., None]*locations).sum(1)/mass[:, None]
-    arm = locations-cg[:, None, :]
+    cg = (masses[..., None] * locations).sum(1) / mass[:, None]
+    arm = locations - cg[:, None, :]
     identity = torch.eye(3, device=masses.device, dtype=masses.dtype)
-    shift = arm.square().sum(-1)[..., None, None]*identity-arm[..., :, None]*arm[..., None, :]
-    inertia = (inertias+masses[..., None, None]*shift).sum(1)
+    shift = (
+        arm.square().sum(-1)[..., None, None] * identity
+        - arm[..., :, None] * arm[..., None, :]
+    )
+    inertia = (inertias + masses[..., None, None] * shift).sum(1)
     return mass, cg, inertia
 
 
@@ -50,9 +53,11 @@ class MassPropertiesSample:
             torch.where(self.valid, self.mass, base.mass),
             torch.where(self.valid[:, None], self.cg_body, base.cg_body),
             torch.where(self.valid[:, None, None], self.inertia, base.inertia),
-            torch.where(self.valid[:, None], self.cg_dot, 0.),
-            torch.where(self.valid, self.mass_dot, 0.),
-            torch.where(self.valid[:, None, None], self.inertia_dot, 0.), self.valid)
+            torch.where(self.valid[:, None], self.cg_dot, 0.0),
+            torch.where(self.valid, self.mass_dot, 0.0),
+            torch.where(self.valid[:, None, None], self.inertia_dot, 0.0),
+            self.valid,
+        )
 
 
 @dataclass
@@ -76,15 +81,19 @@ class MassProperties:
             raise ValueError("Mass must be positive")
         tol = 32 * torch.finfo(self.mass.dtype).eps
         scale = self.inertia.abs().amax(dim=(-2, -1))
-        asymmetry = (self.inertia-self.inertia.transpose(-1, -2)).abs().amax(dim=(-2, -1))
-        if not bool((asymmetry <= tol*scale).all()):
+        asymmetry = (
+            (self.inertia - self.inertia.transpose(-1, -2)).abs().amax(dim=(-2, -1))
+        )
+        if not bool((asymmetry <= tol * scale).all()):
             raise ValueError("Inertia must be symmetric")
         # Canonicalize symmetry within the declared relative roundoff tolerance.
-        self.inertia = .5*self.inertia+.5*self.inertia.transpose(-1, -2)
+        self.inertia = 0.5 * self.inertia + 0.5 * self.inertia.transpose(-1, -2)
         eigenvalues = torch.linalg.eigvalsh(self.inertia)
         if not bool((eigenvalues > 0).all()):
             raise ValueError("Inertia must be positive definite")
-        if not bool((eigenvalues[:, 2] <= eigenvalues[:, :2].sum(-1) * (1+tol)).all()):
+        if not bool(
+            (eigenvalues[:, 2] <= eigenvalues[:, :2].sum(-1) * (1 + tol)).all()
+        ):
             raise ValueError("Principal moments must satisfy the triangle inequality")
         self.mass = self.mass.detach().clone()
         self.cg_body = self.cg_body.detach().clone()
@@ -101,22 +110,32 @@ class MassProperties:
         for value in (masses, locations, inertias):
             if value.device != masses.device or value.dtype != masses.dtype:
                 raise ValueError("Components must share device and dtype")
-            if value.dtype not in (torch.float32, torch.float64) or not bool(torch.isfinite(value).all()):
+            if value.dtype not in (torch.float32, torch.float64) or not bool(
+                torch.isfinite(value).all()
+            ):
                 raise ValueError("Component properties must be finite float tensors")
         if not bool((masses >= 0).all()) or not bool((masses.sum(-1) > 0).all()):
-            raise ValueError("Component masses must be nonnegative with positive totals")
+            raise ValueError(
+                "Component masses must be nonnegative with positive totals"
+            )
         tol = 32 * torch.finfo(masses.dtype).eps
         scale = inertias.abs().amax(dim=(-2, -1))
-        asymmetry = (inertias-inertias.transpose(-1, -2)).abs().amax(dim=(-2, -1))
-        if not bool((asymmetry <= tol*scale).all()):
+        asymmetry = (inertias - inertias.transpose(-1, -2)).abs().amax(dim=(-2, -1))
+        if not bool((asymmetry <= tol * scale).all()):
             raise ValueError("Component inertias must be symmetric")
-        inertias = .5*inertias+.5*inertias.transpose(-1, -2)
+        inertias = 0.5 * inertias + 0.5 * inertias.transpose(-1, -2)
         eigenvalues = torch.linalg.eigvalsh(inertias)
         if not bool((eigenvalues >= 0).all()):
             raise ValueError("Component inertias must be positive semidefinite")
-        if not bool((eigenvalues[..., 2] <= eigenvalues[..., :2].sum(-1)+tol*scale).all()):
-            raise ValueError("Component principal moments must satisfy the triangle inequality")
+        if not bool(
+            (eigenvalues[..., 2] <= eigenvalues[..., :2].sum(-1) + tol * scale).all()
+        ):
+            raise ValueError(
+                "Component principal moments must satisfy the triangle inequality"
+            )
         if not bool(((masses > 0) | (scale == 0)).all()):
-            raise ValueError("Zero-mass components cannot have nonzero intrinsic inertia")
+            raise ValueError(
+                "Zero-mass components cannot have nonzero intrinsic inertia"
+            )
         mass, cg, inertia = aggregate_components(masses, locations, inertias)
         return cls(mass, cg, inertia)

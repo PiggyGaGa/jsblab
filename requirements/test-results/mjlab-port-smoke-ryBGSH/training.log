@@ -1,0 +1,233 @@
+test_real_ppo_logs_periodic_saves_exports_and_continues (test_ported_training.PortedTrainingTests) ... [INFO] Logging experiment in directory: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l/c172p_track/2030-01-01_00-00-00
+/home/liana/SSD/Ubuntu/robot/jsblab/.venv/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/home/liana/SSD/Ubuntu/robot/jsblab/.venv/lib/python3.10/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('actor',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=3, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=1, bias=True)
+  )
+)
+Storing git diff for 'jsblab' in: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l/c172p_track/2030-01-01_00-00-00/git/jsblab.diff
+################################################################################
+[1m                             Learning iteration 0/2                             [0m 
+
+                            Total steps: 16 
+                       Steps per second: 11 
+                        Collection time: 1.361s 
+                          Learning time: 0.064s 
+                        Mean value loss: 89.2705
+                    Mean surrogate loss: 0.2996
+                      Mean entropy loss: -1.1131
+                          Learning rate: 1e-05
+                        Mean policy std: 0.3509
+--------------------------------------------------------------------------------
+                         Iteration time: 1.42s
+                           Time elapsed: 0:00:01
+                                    ETA: 0:00:01
+
+################################################################################
+[1m                             Learning iteration 1/2                             [0m 
+
+                            Total steps: 32 
+                       Steps per second: 11 
+                        Collection time: 1.390s 
+                          Learning time: 0.036s 
+                        Mean value loss: 4.8550
+                    Mean surrogate loss: -0.0307
+                      Mean entropy loss: -1.1135
+                          Learning rate: 1e-05
+                        Mean policy std: 0.3505
+--------------------------------------------------------------------------------
+                         Iteration time: 1.43s
+                           Time elapsed: 0:00:02
+                                    ETA: 0:00:00
+
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('actor',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=3, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('actor',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=3, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=1, bias=True)
+  )
+)
+{
+  "task_id": "Jsblab-Heading-C172P",
+  "agent": "trained",
+  "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+  "num_envs": 4,
+  "steps": 8,
+  "seed": 100,
+  "mean_reward": 0.8712380453944206,
+  "faulted_transitions": 0,
+  "observation_faults": 0,
+  "task_metrics": {
+    "mean_absolute_altitude_error_ft": 11.62640380859375,
+    "mean_absolute_track_error_deg": 2.2682151794433594,
+    "fraction_within_150_ft_and_8_deg": 1.0,
+    "altitude_terminations": 0
+  }
+}
+{
+  "task_id": "Jsblab-Heading-C172P",
+  "agent": "trained",
+  "backend_model_id": "piston-aircraft/c3908cd2ca9849186fef6320a3b24d652bad014a503e0929a88ccb6e829f803d/routed/v1/co-moving-fuel/v1/layout:ae48490eab22e48030d7a8f19448f32227cf42148124b01f8b1f6bb2f1201b6f/schedule:d6be9b3659da53fec6eb2b2a22caac7acdd6138b1576678de32327dedc144aaa",
+  "num_envs": 4,
+  "steps": 8,
+  "seed": 100,
+  "mean_reward": 0.8712380453944206,
+  "faulted_transitions": 0,
+  "observation_faults": 0,
+  "task_metrics": {
+    "mean_absolute_altitude_error_ft": 11.62640380859375,
+    "mean_absolute_track_error_deg": 2.2682151794433594,
+    "fraction_within_150_ft_and_8_deg": 1.0,
+    "altitude_terminations": 0
+  }
+}
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('actor',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=3, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=1, bias=True)
+  )
+)
+[INFO] Logging experiment in directory: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l/c172p_track/2030-01-02_00-00-00
+/home/liana/SSD/Ubuntu/robot/jsblab/.venv/lib/python3.10/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ('actor',)
+	 critic :  ('actor',)
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=3, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=11, out_features=64, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=64, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=1, bias=True)
+  )
+)
+[INFO] Loading checkpoint: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l/c172p_track/2030-01-01_00-00-00/model_1.pt
+Storing git diff for 'jsblab' in: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l/c172p_track/2030-01-02_00-00-00/git/jsblab.diff
+################################################################################
+[1m                             Learning iteration 2/3                             [0m 
+
+                            Total steps: 16 
+                       Steps per second: 12 
+                        Collection time: 1.285s 
+                          Learning time: 0.035s 
+                        Mean value loss: 5.6918
+                    Mean surrogate loss: -0.0365
+                      Mean entropy loss: -1.1116
+                          Learning rate: 5.063e-05
+                        Mean policy std: 0.3505
+--------------------------------------------------------------------------------
+                         Iteration time: 1.32s
+                           Time elapsed: 0:00:01
+                                    ETA: 0:00:00
+
+Training evidence: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/mjlab-port/smoke.ryBGSH/training-1_ax1_9l
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.134s
+
+OK

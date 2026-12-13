@@ -1,5 +1,12 @@
 # Batched flight task environment
 
+CHG-060 supersedes the earlier reduced environment interfaces with the copied
+mjlab configuration and manager APIs. See [contract 25](25-copied-mjlab-flight-adaptation.md)
+and the [current test guide](../packages/jsblab/tests/README.md) for binding and
+execution commands. Source-copy notes and evidence below describe the older
+revision; they do not establish current-port acceptance. Traceability:
+SCP-008/012/023, TST-233/339–346/359–363.
+
 CHG-038 implements the native environment loop and VecEnv adapter for generic
 flight models. This contract covers parts of ENV-001–007/011, RL-001/003–005/011,
 SCP-006/008–014/020, SIM-001/004–008, ARC-004–007/011, and VAL-003/009.

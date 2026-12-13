@@ -1,0 +1,4 @@
+Reference build directory: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/milestone2/full.VxEiY6/native-build/native-reference-el942f6j
+Native source/build/export log: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/milestone2/full.VxEiY6/native-build/native-reference-el942f6j/build.log
+Exported native baseline: /home/liana/SSD/Ubuntu/robot/jsblab/outputs/milestone2/full.VxEiY6/native-c172p.json
+No Torch comparison has been run; use jsbsim_torch.validation.reference separately.

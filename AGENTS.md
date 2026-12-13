@@ -32,6 +32,8 @@ The user explicitly established the following constraints for all subsequent wor
 9. Keep the dependency set minimal. Add dependencies only when needed.
 10. Write requirements documents and README files in English. Use English for all requirements documentation and README files in this repository.
 11. Track requirement implementation progress separately. Maintain implementation status in a dedicated English-language document under requirements/. Keep implementation progress out of README files.
+12. Use each aircraft example to build and validate the reusable framework. Express aircraft and task differences through data, asset registration, and shared configurable components. Add framework behavior for demonstrably reusable capabilities and record the general requirement it serves. This corresponds to SCP-022 and TST-231.
+13. Reuse mjlab's applicable functionality, configuration structure, interfaces, and lifecycle, rather than only copying parameter names or implementing reduced replacements. Port reusable source with its license and provenance where importing mjlab would bring unrelated backend dependencies. Change behavior only where a documented JSBSim/backend requirement or an already accepted contract needs an adaptation, and identify that requirement and the minimal difference. Consult the adjacent mjlab source before introducing another convention. This corresponds to SCP-008/012/023, the audit in requirements/24-mjlab-reuse-audit.md, and TST-233/359.
 
 
 Commit messages must be written in English, including both the subject and body. This applies to all future commits in this repository. 
