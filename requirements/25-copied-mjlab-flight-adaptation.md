@@ -11,6 +11,14 @@ were removed during execution. [Archived report](test-results/2026-12-13-mjlab-p
 A clean guard rerun and broader acceptance remain Pending user execution.
 The assistant inspected and archived evidence only; no runtime checks were rerun.
 
+CHG-082 relocates the current heading/turn tasks to
+`tasks/basic_control/config/c172p`, with the shared environment factory and
+task-local MDP modules. It reuses mjlab's family/configuration pattern and the
+existing discovery/registry without changing task IDs or numeric contracts.
+[Contract 28](28-task-organization.md) supersedes old live task paths; historical
+source evidence remains unchanged. ENV-015–017, TST-393/394: manual review is
+Planned and changed-source regression is Pending user execution.
+
 ## Source and reuse boundary
 
 The user replaced the jsblab source tree with a full mjlab source copy.

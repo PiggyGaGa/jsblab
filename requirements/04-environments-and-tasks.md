@@ -4,6 +4,15 @@
 
 首批任务具体约定以 [12-first-aircraft-and-tasks.md](12-first-aircraft-and-tasks.md) 的 ENV-013/014 为准：本地 JSBGym 11 维观测、三舵面动作、STANDARD 每步奖励、参考预算/终止语义。不得把通用的按 dt 积分、超时截断或额外观测默认应用到对照任务。
 
+## Task-family organization
+
+ENV-015–017 in [contract 28](28-task-organization.md) define the objective-based
+basic_control/tracking/takeoff_landing/navigation/multi_agent layout, shared
+mjlab-style task factory and per-aircraft configuration, and preserved C172P
+contracts through relocation. The four future families are scaffolds only.
+Traceability: SCP-022/023, TST-393/394, CHG-082; runtime regression is Pending
+user execution and manual review is Planned.
+
 ## 需求
 
 | 编号 | 优先级 | 需求 | 验收依据 |

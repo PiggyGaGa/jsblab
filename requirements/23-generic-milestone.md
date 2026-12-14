@@ -66,7 +66,7 @@ their baseline dependencies.
 
 ### Bundled JSBSim XML snapshot
 
-Both packaged asset roots contain matching copies of the same upstream XML
+Both packaged asset roots were initially populated from the same upstream XML
 snapshot from JSBSim `v1.3.3` at
 `66f7fafc07fe13e7ede9db20873030fed2881713`. The files were extracted from
 the tagged Git tree.
@@ -84,12 +84,13 @@ contains only an installation note at this tag. Directory layout,
 filename case, and XML contents retain their upstream form.
 
 Each root includes the upstream authors, copying notice, and accompanying
-model notes. `JSBSim-SHA256SUMS` records the 360 copied files, including
-these notices. Both manifests have SHA-256
-`0e0e2c2116dd3bd692b58bf5ce8995690e65d9134c41405675451970f00908c2`.
-`sha256sum --check --quiet JSBSim-SHA256SUMS` verifies the snapshot from
-within either asset root. TST-349 covers this file inventory and byte check.
-Model import and flight behavior are verified per supported model.
+model notes. CHG-049 originally added project-owned JSBSim-SHA256SUMS files;
+TST-349 preserves that historical inventory/byte-check evidence. CHG-083 removes
+both fixed manifests and mandatory catalog byte/dependency-set comparison at
+the user's request. Valid local XML edits do not need checksum regeneration or
+an exact match to the initial upstream snapshot. The two asset roots are
+independent copies, and model import/flight behavior is verified per supported
+model. Attribution and baseline provenance remain recorded.
 [JSBSim v1.3.3 source](https://github.com/JSBSim-Team/jsbsim/tree/v1.3.3).
 
 ### XML source loading
@@ -107,13 +108,21 @@ of `FGPropulsion::FindFullPathName` and `FGModelLoader::Open` at the fixed
 JSBSim baseline, within the caller's supplied asset root.
 
 `jsblab.asset_zoo.load_aircraft(model_id, asset_root=...)` loads a record
-from `aircraft_catalog.json`. Each record specifies the airframe XML and
-expected external XML dependencies. The loader checks both the resolved
-file set and the hashes recorded in the bundled `JSBSim-SHA256SUMS`.
-The default root is the jsblab snapshot. An explicit root can supply
-another copy of those baseline files. C172P and C172R use this shared
+from `aircraft_catalog.json`. Each record specifies the airframe XML entry;
+supported engine/thruster dependencies resolve from the current XML through the
+backend reader. No fixed hash manifest or baseline dependency list is consulted.
+The default root is jsblab's editable asset directory. An explicit root can
+supply edited assets, including supported aircraft-local references. C172P and C172R use this shared
 entry. Their registration covers XML source loading. The existing
 `load_c172p_xml(asset_root)` package entry forwards to the catalog.
+
+Current file digests remain provenance/model-identity metadata. Existing
+checkpoint/export model-ID checks are separate and unchanged: editing model
+bytes can change the ID and cause an old policy to be rejected. XML validity,
+file resolution and supported-model requirements remain in force. TST-395
+covers editable loading and reference changes; TST-396 reviews documentation.
+Changed-source acceptance is Pending user execution.
+
 The
 aircraft-specific header describes the asset as educational and specifies
 that the model is not for sale. Retain the asset's own provenance and

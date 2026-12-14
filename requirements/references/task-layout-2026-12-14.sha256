@@ -1,0 +1,4 @@
+# Pre-reorganization task sources; ENV-015–017, CHG-082, TST-393/394.
+24f8712c76e27f194d3c8f527d7b77ffee34759734b29fe7109cc59996701837  packages/jsblab/src/jsblab/tasks/flight/__init__.py
+45c0710b2aadb6fb4ad4debfccfac9893e7665a511bcad23c9fe9a749ccfed06  packages/jsblab/src/jsblab/tasks/flight/config.py
+3cef296ef2eb85b351149de632491abcfc2cb004f8922567cb673ad66e2f4019  packages/jsblab/src/jsblab/tasks/flight/mdp.py

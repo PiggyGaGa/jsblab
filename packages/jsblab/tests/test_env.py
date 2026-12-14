@@ -237,7 +237,7 @@ class BatchedEnvTests(unittest.TestCase):
         self.assertAlmostEqual(extras["log"]["Episode_Reward/step"].item(), 0.03)
 
     def test_stochastic_event_and_command_timers_are_independent_of_other_resets(self):
-        from jsblab.tasks.flight.mdp import FlightTrackCommandCfg
+        from jsblab.tasks.basic_control.mdp import FlightTrackCommandCfg
 
         def tick(env, ids):
             env.timer_hits[ids] += 1
@@ -274,7 +274,7 @@ class BatchedEnvTests(unittest.TestCase):
     def test_rewards_use_previous_command_and_next_observations_use_updated_command(
         self,
     ):
-        from jsblab.tasks.flight.mdp import FlightTrackCommandCfg
+        from jsblab.tasks.basic_control.mdp import FlightTrackCommandCfg
 
         def target(env):
             return env.command_manager.get_command("target")

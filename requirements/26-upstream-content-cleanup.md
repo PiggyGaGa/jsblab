@@ -146,9 +146,15 @@ intended to avoid loading optional bindings; TST-369 runtime coverage is Planned
 
 ## Retained content and purpose
 
+CHG-082 moves the live heading/turn implementation from `tasks/flight/` to
+`tasks/basic_control/`. References in earlier deletion manifests describe their
+historical source snapshots. A new `tasks/tracking/` contains only a flight-task
+scaffold; it does not restore the removed robot imitation implementation.
+ENV-015–017 and TST-393/394 are defined in [contract 28](28-task-organization.md).
+
 | Content | Potential use / boundary |
 | --- | --- |
-| `tasks/flight/`, registry and managers | Current aircraft heading/turn tasks and shared task lifecycle. No copied locomotion/imitation task package remains. |
+| `tasks/basic_control/`, registry and managers | Current aircraft heading/turn tasks and shared task lifecycle; relocated by CHG-082. No copied locomotion/imitation task package is restored. |
 | Remaining `actuator/` pure control/motor, command/delay and saturation functions | Concrete future use for flight control-surface servos and electric motors. Old MuJoCo initialization/transmission wrappers are removed. |
 | `jsbsim_torch` native ground/contact functionality and tests | Retain signed-plane queries and batched point-contact physics for aircraft ground interaction. The separate copied `jsblab/terrains/` subsystem is removed under CHG-064. |
 | Remaining sensors and viewers | Future cameras, raycasts, landing contact and visualization; tactile-array sensor and its viewer hook are removed. Backend-specific references are not current flight capabilities. |

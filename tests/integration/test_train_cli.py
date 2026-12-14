@@ -1,4 +1,4 @@
-"""TST-359/362: actual mjlab typed CLI, registry copies and checkpoint resolver."""
+"""TST-359/362/394: typed CLI, discovered task profiles and checkpoint resolver."""
 
 import sys
 import tempfile
@@ -11,7 +11,10 @@ from unittest.mock import patch
 import jsblab
 import jsblab.tasks
 import tyro
+from jsblab.entity import EntityCfg
 from jsblab.scripts import train
+from jsblab.tasks.basic_control.basic_control_env_cfg import track_env_cfg
+from jsblab.tasks.basic_control.mdp import FlightTrackCommandCfg
 from jsblab.tasks.registry import list_tasks, load_env_cfg, load_rl_cfg
 from jsblab.utils.os import get_checkpoint_path
 
@@ -52,6 +55,25 @@ class TrainCliTests(unittest.TestCase):
         self.assertEqual(other.scene.num_envs, 64)
         self.assertIn("Jsblab-Turn-C172P", list_tasks())
         self.assertEqual(load_rl_cfg(TASK).max_iterations, 300)
+        for task_id, random_turn, experiment in (
+            (TASK, False, "c172p_track"),
+            ("Jsblab-Turn-C172P", True, "c172p_turn"),
+        ):
+            training = load_env_cfg(task_id)
+            playback = load_env_cfg(task_id, play=True)
+            command = training.commands["track"]
+            self.assertIsInstance(command, FlightTrackCommandCfg)
+            self.assertEqual(command.random_turn, random_turn)
+            self.assertEqual(load_rl_cfg(task_id).experiment_name, experiment)
+            self.assertEqual(playback.scene.num_envs, 16)
+            self.assertEqual(set(playback.recorders), {"evaluation"})
+            command.altitude_ft = 6000
+            self.assertEqual(playback.commands["track"].altitude_ft, 5000)
+            self.assertEqual(load_env_cfg(task_id).commands["track"].altitude_ft, 5000)
+        entity = EntityCfg()
+        generic = track_env_cfg(entity)
+        self.assertIs(generic.scene.entities["aircraft"], entity)
+        self.assertEqual(generic.events, {})
         for name in ("mjlab", "mujoco", "mujoco_warp", "warp", "gymnasium"):
             self.assertNotIn(name, sys.modules)
 

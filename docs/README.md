@@ -3,6 +3,8 @@
 ## Usage guides
 
 - [Get started: installation, training and inference](get-started.md).
+- [Related research and staged development roadmap](research-roadmap.md) (SCP-006/008/011/022/023, APP-001–009, TST-390, CHG-079).
+- [Task families and per-aircraft configuration](../packages/jsblab/src/jsblab/tasks/README.md), with [organization and user-run regression](../requirements/28-task-organization.md) (ENV-015–017, TST-393/394, CHG-082).
 - [Flight browser viewer: aircraft, trajectory and playback controls](flight-viewer.md) (VIS-001–004, TST-372–375, CHG-072).
 - [Copied mjlab source and flight binding contract](../requirements/25-copied-mjlab-flight-adaptation.md) (SCP-023, TST-233/359–363, CHG-060).
 - [Workspace and dependency conventions](environment.md).

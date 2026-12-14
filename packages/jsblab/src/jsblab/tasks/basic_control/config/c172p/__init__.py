@@ -1,12 +1,13 @@
-"""Flight tasks registered through the copied mjlab registry."""
+"""Register C172P basic-control variants through the copied mjlab registry."""
 
 from copy import deepcopy
 
 from jsblab.managers import RecorderTermCfg
+from jsblab.tasks.basic_control.mdp import FlightEvaluationRecorder
 from jsblab.tasks.registry import register_jsblab_task
 
-from .config import c172p_cfg, track_rl_cfg
-from .mdp import FlightEvaluationRecorder
+from .env_cfgs import c172p_cfg
+from .rl_cfg import track_rl_cfg
 
 for task_id, random_turn, experiment in (
     ("Jsblab-Heading-C172P", False, "c172p_track"),

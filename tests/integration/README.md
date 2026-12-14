@@ -1,5 +1,57 @@
 # Cross-package acceptance
 
+## Editable aircraft assets
+
+CHG-083 removes both project-added JSBSim-SHA256SUMS files and the catalog's
+mandatory baseline-byte/dependency-set comparison. TST-395 replaces the two
+old rejection expectations with valid XML-edit and aircraft-local reference
+loading cases, keeping the same test count. Per-file digests/model identity,
+XML validation and existing checkpoint/export model-ID checks remain separate.
+TST-396 is manual documentation review; runtime checks are Pending user execution.
+
+```sh
+uv run --locked --package jsblab -m unittest discover \
+  -s tests/integration -p 'test_aircraft_xml.py' -v
+```
+
+Purpose: editable catalog loading, dynamic XML references, existing malformed/
+missing/unsupported-source cases and SI/propeller regression. CPU only, no
+training; allow 5–30 seconds after setup and up to 2 GiB RAM as planning estimates.
+The direct command prints to the terminal. For recorded broader checks use
+`bash tests/integration/verify_piston_aircraft.sh`: CPU, roughly 1–5 minutes,
+up to 3 GiB RAM, with results under `outputs/piston-aircraft/cpu.<suffix>/`.
+Its before/after source guard compares the files present at run start and end;
+it does not compare edited assets against a fixed upstream checksum list.
+Do not edit inputs during that recorded run. The assistant runs neither command.
+
+## Task-family reorganization
+
+ENV-015–017, TST-393/394, CHG-082 relocate the two C172P tasks into
+`basic_control/config/c172p`, split MDP terms and create four unregistered future
+families. The existing CLI test now also checks discovered per-aircraft profiles,
+train/play command isolation and generic entity binding; environment/task tests
+import the new canonical MDP exports. No test counts or runtime expectations are
+reduced. All post-relocation checks are **Pending user execution**.
+
+For the focused seven-method CLI/XML/task check without PPO training:
+
+```sh
+uv run --locked --package jsblab -m unittest discover \
+  -s tests/integration -p 'test_train_cli.py' -v
+uv run --locked --package jsblab -m unittest discover \
+  -s tests/integration -p 'test_track_task.py' -v
+```
+
+Allow 5–30 seconds, CPU, up to 2 GiB RAM after dependency setup; results print
+to the terminal. For recorded 25-method regression use
+`bash tests/integration/verify_mjlab_port.sh core`: 10–60 seconds, CPU, up to
+2 GiB RAM, including a tiny synthetic PPO update, with evidence under
+`outputs/mjlab-port/core.<suffix>/`. Optional `smoke` adds a real flight
+training/export/continuation workflow: 1–5 minutes, CPU, up to 3 GiB RAM, under
+`outputs/mjlab-port/smoke.<suffix>/`. These are planning estimates. See
+[contract 28](../../requirements/28-task-organization.md) for exact scope.
+The assistant does not execute these checks.
+
 ## Native flight Viser viewer
 
 ```sh

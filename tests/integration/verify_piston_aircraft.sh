@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # User-run unified CPU verification for the XML piston powertrain increment.
+# CHG-083/TST-395: editable assets need no fixed SHA256SUMS file.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -19,7 +20,7 @@ source_manifest() {
             printf '%s\0' "$root/aircraft/c172p/c172p.xml" \
                 "$root/engine/eng_io320.xml" "$root/engine/prop_75in2f.xml"
         done
-        printf '%s\0' packages/jsblab/src/jsblab/asset_zoo/{aircraft_catalog.json,JSBSim-SHA256SUMS} \
+        printf '%s\0' packages/jsblab/src/jsblab/asset_zoo/aircraft_catalog.json \
             packages/jsblab/src/jsblab/asset_zoo/aircraft/c172r/c172r.xml \
             packages/jsblab/src/jsblab/asset_zoo/engine/{engIO360C.xml,prop_Clark_Y7570.xml}
     } | sort -z | xargs -0 sha256sum

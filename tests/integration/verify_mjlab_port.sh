@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SCP-023, TST-359–363, CHG-060. User-run checks only.
+# SCP-023, ENV-015–017, TST-359–363/394, CHG-060/082. User-run checks only.
 set -euo pipefail
 mode=${1:-core}
 case "$mode" in core|smoke) ;; *) printf 'Usage: %s {core|smoke}\n' "$0" >&2; exit 2;; esac

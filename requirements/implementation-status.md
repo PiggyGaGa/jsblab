@@ -4,7 +4,7 @@ This ledger separates implementation progress from README documentation. Code wr
 
 ## Current boundary
 
-Review date: **2026-12-14**, through CHG-078. Branch `develop`; Milestone 1
+Review date: **2026-12-14**, through CHG-084. Branch `develop`; Milestone 1
 baseline `1411ce0`. Aircraft/framework/cleanup work was committed as `f760e65`;
 CHG-068 records its static preparation. CHG-078 assembles the subsequent
 viewer/spatial/packaging/evidence work for the user-requested English commit
@@ -15,9 +15,10 @@ revision limits are detailed in the [progress review](test-results/2026-12-13-pr
 | Area | Implementation | Validation boundary |
 | --- | --- | --- |
 | Generic foundation / Milestone 1 | Committed foundation and standalone batched backend. | Passed at the recorded milestone revision; historical CPU/CUDA/native/installation evidence is retained. |
-| Aircraft dynamics / loading | XML catalog, piston/propeller/fuel composition and aircraft batch runtime present. | Historical aircraft integration 31/31 and backend 245/245 Passed; corrected TST-354 Passed. At CHG-066 review, 81/82 report inputs matched, with only `uv.lock` differing. CHG-068 later changes source bytes through static cleanup; no new runtime run is claimed. |
+| Aircraft dynamics / loading | XML catalog, piston/propeller/fuel composition and aircraft batch runtime present. CHG-083 removes fixed checksum manifests and catalog baseline-byte/dependency-set rejection; valid current XML edits use the shared reader. | Historical aircraft integration 31/31 and backend 245/245 Passed; corrected TST-354 Passed. Editable-loading regression TST-395 is Pending user execution and TST-396 manual review is Planned. Source digests/model identity and old checkpoint guards remain; no new runtime run is claimed. |
 | Short native aircraft comparison | Offline C172P reference/export/comparison tools present. | Historical six-criterion short open-loop trace Passed. Full policy quality and broader native equivalence are not established. |
 | Copied framework and source cleanup | Native flight binding, shared managers, task registry, typed train/play/resume/export, and post-terrain cleanup implemented. | Historical 26 CPU functional methods Passed, source guard Failed; current post-cleanup regression is Pending user execution. TST-368 manual review is Planned. |
+| Objective-based task layout | CHG-082 moves the existing C172P variants into basic_control with shared environment/MDP and config/c172p profiles. Tracking, takeoff_landing, navigation and multi_agent packages are unregistered scaffolds. Registry/importer, IDs and numerical definitions are retained. | ENV-015–017: TST-393 manual review Planned; TST-394 and all post-relocation runtime checks Pending user execution. Historical training/task results remain evidence for their recorded source revisions, not automatic acceptance of relocated code. |
 | Optional sensing / rendering | User-selected MuJoCo sensor/viewer references retained behind lazy exports. | Sensor and MuJoCo rendering bindings remain Planned as native flight capabilities; TST-369 import/export-boundary checks are Planned. The new standalone native Viser display has its own Pending boundary below. |
 | Native flight browser playback | CHG-072 implements optional Viser aircraft/trajectory display and playback controls, reusing BaseViewer and extracted upstream widgets. CHG-075 corrects fixed-quaternion expansion for batched poses. | User-run cpu.lSE1Pg: 15 backend state tests Passed; viewer 11/12 successful with one batch-transform error, overall Failed. Playback and CLI/native-service subsets Passed. Corrected batch transform, unreached panel/headless checks and final source guard are Pending user execution. [Evidence and retry](test-results/2026-12-13-flight-viewer-first-run.md). |
 | Common flight panels | CHG-073 adds task-independent flight/control/environment/mass/capability panels and reused mjlab history plots. Aircraft-owned bindings provide piston rotor/fuel readings; task panels are deferred. Package notices are updated with retained upstream attribution. | CHG-074: user reports play/browser display works after the panel changes; startup/display portion of TST-379 Passed (user-reported). Remaining manual checks, TST-376–378 automated checks and TST-380 notice review remain Pending user execution/review. [Evidence scope](test-results/2026-12-13-flight-panel-browser.md). |
@@ -35,6 +36,46 @@ boundary only. [Recorded source scope](test-results/2026-12-14-spatial-trajector
 This review updates documentation and archives existing reports only. It does
 not execute tests, training, inference or numerical verification. A training
 checkpoint filename or a training budget is not a policy-quality pass.
+
+## Roadmap capability snapshot (CHG-080)
+
+CHG-084 prepares the accumulated roadmap/task/asset changes for the requested
+English commit and normal origin/develop push. Static checks cover 22 changed/new
+Python files and both changed shell runners; runtime/manual acceptance remains
+Pending user execution/Planned. Git establishes the actual publication result.
+
+Date: 2026-12-14. Traceability: SCP-006/008/011/012/022/023,
+APP-001–009, VAL-001–009, TST-391. This section maps existing implementation
+and evidence to the roadmap; it records no newly executed checks or capabilities.
+The user explicitly requested method and status columns in the README roadmap.
+That dated summary is an exception to the default of keeping progress out of the
+README; this ledger remains the detailed status source.
+
+CHG-082 maps these workstreams to the new objective-based task families;
+workstreams are not directories. Existing tasks now live under basic_control;
+the other four family packages are scaffolds. The README includes this updated
+layout and retains the separate workstream table. Runtime acceptance after the
+relocation remains Pending user execution under TST-394.
+
+| Stage | jsblab implementation | Recorded verification and remaining boundary | mjlab reuse boundary |
+| --- | --- | --- | --- |
+| 1: basic control/fair comparison | C172P altitude/ground-track and random-turn tasks, PPO training/play/export/resume available. Backend PID components are not a tuned aircraft-control baseline. | CHG-071 user-run heading-task workflow and zero-action comparison Passed within the archived scope. Turn-policy quality, other basic tasks and tuned classical-control comparisons are not established. | Copied registry, managers, runner and VecEnv lifecycle are in use. Aircraft control laws require separate integration. |
+| 2: dynamics/efficiency | Generic batched backend, selected native module comparisons and short C172P open-loop reference tools available. | Historical declared CPU/CUDA/native and short aircraft comparisons Passed at their recorded revisions. Broad model equivalence and unified physics/environment/training performance acceptance are not established. | Batched execution and logging structure are reusable. MuJoCo/Warp plant behavior is not the JSBSim reference. |
+| 3: robustness/adaptation | Backend wind, fuel/variable mass and actuator components plus copied event/curriculum and observation tools exist. | Component results retain their historical scope. Dedicated robust/fault-tolerant policy tasks, physical degradation scenarios and held-out controller comparisons remain Planned. | Scheduling, noise/history/delay and curricula are ported mechanisms; flight physical terms and evaluation are separate work. |
+| 4: configurations/complex flight | Direct-drive piston/fixed-pitch aircraft assembly, generic force/propeller and point-contact components exist. | Complete multirotor, VTOL, helicopter, takeoff/landing and recovery task acceptance remain Planned; generic components and XML assets do not imply ready aircraft. | Configuration, registry and managers are reusable. Robot plant assets do not supply missing aircraft physics. |
+| 5: decisions/perception/multiple aircraft | Shared command/observation lifecycle exists; optional MuJoCo sensor references are retained. | Native flight sensing, interaction geometry and hierarchical/perception/multi-aircraft task acceptance remain Planned. Browser rendering and independent batched environments are not these capabilities. | Camera/raycast implementations remain MuJoCo/Warp-bound port references; no native sensor or multi-agent acceptance is inferred. |
+
+TST-391 manual review is Planned. No runtime status above is upgraded by this
+documentation update; historical failures and later Pending boundaries remain.
+
+### Task-layout static boundary (CHG-082)
+
+[Source-only checks](test-results/2026-12-14-task-layout-static.md) Passed:
+13 relocated definition ASTs and the registration loop match HEAD; four future
+packages contain no executable statements. Python 3.10 syntax and scoped Ruff
+format/lint cover 20 files; shell syntax/whitespace also Passed. No project
+imports, tasks, tests, inference or training were run. TST-393 manual review
+remains Planned and TST-394 runtime regression remains Pending user execution.
 
 ### Detailed change boundaries
 

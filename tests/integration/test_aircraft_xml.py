@@ -1,10 +1,11 @@
-"""TST-347/348/350/351: aircraft XML, SI parameters, and propeller loads."""
+"""TST-347/348/350/351/395: editable aircraft XML, SI parameters and propeller loads."""
 
 import math
 import unittest
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
 
 import torch
 from jsblab.asset_zoo import list_aircraft, load_aircraft, load_c172p_xml
@@ -113,27 +114,54 @@ class C172pAssetTests(unittest.TestCase):
             sources, {"eng_io320.xml": "piston_engine", "prop_75in2f.xml": "propeller"}
         )
 
-    def test_baseline_selection_rejects_changed_asset_bytes(self):
+    def test_catalog_loads_edited_xml_without_a_checksum_manifest(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             self.copy_c172p(self.asset_root, root)
+            original = load_c172p_xml(root)
             propeller = root / "engine/prop_75in2f.xml"
-            with propeller.open("ab") as file:
+            document = ET.parse(propeller)
+            diameter = document.getroot().find("diameter")
+            assert diameter is not None and diameter.text is not None
+            original_diameter = float(diameter.text)
+            diameter.text = str(original_diameter + 1)
+            document.write(propeller, encoding="utf-8", xml_declaration=True)
+            with (root / "aircraft/c172p/c172p.xml").open("ab") as file:
                 file.write(b"\n")
-            with self.assertRaisesRegex(ValueError, "engine/prop_75in2f.xml"):
-                load_c172p_xml(root)
+            modified = load_c172p_xml(root)
+            original_prop = next(
+                doc
+                for doc in original.references.values()
+                if doc.root.tag == "propeller"
+            )
+            modified_prop = next(
+                doc
+                for doc in modified.references.values()
+                if doc.root.tag == "propeller"
+            )
+            self.assertEqual(
+                float(modified_prop.root.findtext("diameter")), original_diameter + 1
+            )
+            self.assertNotEqual(original_prop.sha256, modified_prop.sha256)
+            self.assertNotEqual(original.aircraft.sha256, modified.aircraft.sha256)
 
-    def test_catalog_rejects_an_unregistered_reference_even_with_matching_bytes(self):
+    def test_catalog_resolves_an_edited_aircraft_local_engine_reference(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             self.copy_c172p(self.asset_root, root)
-            local_engine = root / "aircraft/c172p/engine/eng_io320.xml"
+            local_engine = root / "aircraft/c172p/engine/custom_engine.xml"
             local_engine.parent.mkdir()
             copyfile(root / "engine/eng_io320.xml", local_engine)
-            with self.assertRaisesRegex(
-                ValueError, "aircraft/c172p/engine/eng_io320.xml"
-            ):
-                load_aircraft("c172p", asset_root=root)
+            airframe = root / "aircraft/c172p/c172p.xml"
+            document = ET.parse(airframe)
+            engine = document.getroot().find("propulsion/engine")
+            assert engine is not None
+            engine.set("file", "custom_engine")
+            document.write(airframe, encoding="utf-8", xml_declaration=True)
+            model = load_aircraft("c172p", asset_root=root)
+            engine = model.aircraft.root.find("propulsion/engine")
+            self.assertEqual(model.references[engine].path, local_engine.resolve())
+            self.assertEqual(model.references[engine].root.tag, "piston_engine")
 
 
 class AircraftCatalogTests(unittest.TestCase):

@@ -36,6 +36,7 @@ Viser adaptation and user-run acceptance (VIS-001–004, TST-372–375, CHG-072)
 | [24-mjlab-reuse-audit.md](24-mjlab-reuse-audit.md) | Static functionality reuse audit, justified flight adaptations and planned remediation; SCP-008/012/023, TST-233, CHG-059. |
 | [25-copied-mjlab-flight-adaptation.md](25-copied-mjlab-flight-adaptation.md) | Adapt the user-copied mjlab source to jsbsim_torch; source inventory, retained functionality, backend differences and user-run acceptance; TST-233/359–363, CHG-060. |
 | [26-upstream-content-cleanup.md](26-upstream-content-cleanup.md) | Remove unrelated robot/MuJoCo simulation content; preserve native flight physics and the user's selected sensor/viewer port references; source inventory and validation boundaries; TST-330–332/364–369, CHG-062–066. |
+| [28-task-organization.md](28-task-organization.md) | Objective-based task families, merged basic_control, mjlab per-aircraft configuration pattern and preserved task contracts; ENV-015–017, TST-393/394, CHG-082. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

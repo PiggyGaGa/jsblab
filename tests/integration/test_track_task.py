@@ -1,4 +1,4 @@
-"""TST-355/356: XML control mapping and reference aircraft task behavior."""
+"""TST-355/356/394: XML controls and relocated basic-control task behavior."""
 
 import math
 import unittest
@@ -7,7 +7,7 @@ from copy import deepcopy
 import torch
 from jsblab.asset_zoo import load_aircraft
 from jsblab.envs import ManagerBasedRlEnv
-from jsblab.tasks.flight.mdp import (
+from jsblab.tasks.basic_control.mdp import (
     standard_track_reward,
     track_error_deg,
     track_observation,

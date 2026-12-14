@@ -1,5 +1,12 @@
 # Flight environment and copied framework checks
 
+CHG-082 moves flight task terms to `jsblab.tasks.basic_control.mdp` and keeps
+the two registered task IDs. ENV-015–017, TST-393/394 cover the per-aircraft
+layout and preserved numerical contracts. Existing tests use the new imports;
+post-relocation acceptance is Pending user execution. For focused CLI/task
+commands without PPO and their resources, see
+[the task organization contract](../../../requirements/28-task-organization.md#user-run-verification).
+
 Run tests yourself from the repository root after `uv sync --locked --all-packages`.
 
 ```sh

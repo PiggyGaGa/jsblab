@@ -1,5 +1,72 @@
 # 需求与测试计划
 
+## Task/asset commit preparation (CHG-084)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-397 | SCP-006–014/018/019/022/023, ENV-015–017, FDM-008/009, APP-001–009 | Review the accumulated research/roadmap, basic_control relocation and editable-asset changes for an English commit on develop and normal origin/develop publication. Preserve source/license attribution, numerical task contracts, independent asset roots, checkpoint identity and historical evidence; exclude raw outputs and environment/third-party artifacts. | Scoped formatting/lint Passed for 22 Python files; two runner shell-syntax and whitespace checks Passed. Manual content review is Planned. Runtime tests remain Pending user execution; publication is verified by Git after committing. |
+
+This is static maintenance only; no project modules, tests, simulation, training,
+inference, numerical comparisons or benchmarks are executed. CHG-082/083 retain
+the exact earlier static scope and runtime/manual boundaries.
+
+## Editable aircraft assets without fixed manifests (CHG-083)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-395 | SCP-006/007/008/010/011/014/022, FDM-008/009, BKE-008/012 | Run the existing XML/catalog tests with revised cases: valid airframe-byte and propeller-parameter edits load without a checksum manifest, current digests update, and a changed aircraft-local engine reference resolves without a catalog dependency-list edit. Keep unknown-ID, malformed/missing/unsupported XML, SI and propeller checks. The existing broader runner must no longer require deleted manifest paths. | Pending user execution. The two historical fixed-baseline rejection expectations are superseded. |
+| TST-396 | SCP-006/007/011/014/022, FDM-008/009 | Manually review manifest origin/removal, mutable asset-root/catalog docs and historical TST-349/350 boundaries. Clarify the independent backend/task copies and distinguish removed baseline comparison from source metadata, normal XML checks, checkpoint identity and an explicit verification-run source guard. | Planned; pending user manual review. |
+
+[Commands, purpose, estimates and outputs](../tests/integration/README.md#editable-aircraft-assets).
+No new executable test file is introduced. The assistant does not execute tests,
+training, inference, simulation or numerical comparisons.
+Static parsing/formatting/scoped lint, catalog JSON/path and documentation-link
+inspection, manifest removal, shell syntax and whitespace checks Passed. No
+project import occurred; TST-395/396 remain Pending user execution/Planned.
+
+## Objective-based task families (CHG-082)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-393 | ENV-015–017, SCP-006/008/011/012/022/023, APP-001–009 | Manually review the final basic_control name merging rate/attitude/flight-state control; four unregistered future families; mjlab shared factory/mdp/config-per-aircraft structure; README family/roadmap distinction; source map and original digests; preserved IDs, numeric settings, provenance and current/historical evidence boundaries. | Planned; pending user manual review. |
+| TST-394 | ENV-015–017, SCP-013/014/022/023, ENV-001/005–008/013/014, RL-001/006/007/009, TST-355/356/359–363 | Run existing CLI/registry and XML/task checks after relocation, including added train/play command isolation, both discovered C172P profiles and generic factory entity binding. Existing environment regression checks timers/reset, observations/VecEnv and faults through canonical MDP imports; optional smoke covers train/play/export/resume. Preserve existing counts and numeric tolerances. | Pending user execution. Historical passes do not accept this relocated source. |
+
+[Contract 28](28-task-organization.md#user-run-verification) gives exact commands,
+purposes, CPU/RAM/time planning estimates and evidence paths. No new executable
+test files are added. The assistant does not execute project logic or tests.
+[Static maintenance record](test-results/2026-12-14-task-layout-static.md):
+definition/registration AST comparisons, syntax and scoped formatting/lint
+Passed. These results do not change TST-393/394's manual/runtime status.
+
+## README collaboration section removal (CHG-081)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-392 | SCP-006/008/010/011/018/019/023 | Manually review that the README Collaboration heading, its paragraph and section-local traceability note are removed at the user's request. Preserve all other README content, AGENTS.md and the underlying collaboration requirements. | Planned; pending user manual review. Documentation only; no executable test or runtime status change. |
+
+## Roadmap methods and capability/reuse columns (CHG-080)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-391 | SCP-002/005–008/010–014/022/023, APP-001–009, VAL-001–009 | Manually review recommended traditional/RL/hybrid methods for all five stages, with numerical validation distinguished from controller selection. Confirm separate mjlab reuse and jsblab capability columns, dated ledger consistency and local source references. Preserve the zero-action-only policy baseline, physical/component/task distinction, and MuJoCo sensor versus native flight boundary. Record the user-requested README status snapshot as a narrow exception to the normal separate-ledger rule. | Planned; pending user manual review. Documentation only; no executable test or new runtime result. |
+
+Review [README roadmap](../README.md#development-roadmap),
+[detailed method/reuse explanations](../docs/research-roadmap.md#staged-development-plan)
+and [capability ledger](implementation-status.md#roadmap-capability-snapshot-chg-080).
+Only text/source inspection is performed; no project logic or tests are run.
+
+## Research review and development roadmap (CHG-079)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-390 | SCP-002/005–008/010–014/022/023, APP-001–009, VAL-001–009 | Manually review the English README research comparison and five-stage roadmap, their detailed guide and documentation-index link. Check all seven project attributions, distinguish published results from repository features, separate simulation scale from complete training, and preserve physics/controller/gradient/multi-agent evidence boundaries. Confirm reusable components, classical baselines, native references, rsl-rl/mjlab reuse and user-run verification remain the governing contracts. Keep implementation progress in the existing ledger. | Planned; pending user manual review. Documentation only; no executable test is added and no runtime acceptance status changes. |
+
+Review targets: [README research comparison](../README.md#related-research),
+[README roadmap](../README.md#development-roadmap) and
+[detailed guide](../docs/research-roadmap.md). The assistant performs text/source
+inspection only; no project logic, tests, training, inference, numerical
+comparisons or benchmarks are executed for this change.
+
 ## Viewer commit preparation (CHG-078)
 
 | Test | Requirements | Acceptance | Status |
@@ -426,7 +493,7 @@ TST-347/348 run together using the [XML command](23-generic-milestone.md#xml-sou
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-349 | SCP-006/007/011/014/017/021, FDM-008/009, ARC-011, BKE-012, VAL-009 | Both asset roots match the v1.3.3 tagged Git blobs for 223 aircraft XML, 92 engine XML, 30 system XML, and 15 attribution or reference files. The 360-entry SHA-256 manifests match. | Passed static inventory and file verification, CHG-049. |
+| TST-349 | SCP-006/007/011/014/017/021, FDM-008/009, ARC-011, BKE-012, VAL-009 | Historical initial import: both asset roots matched the v1.3.3 tagged Git blobs for 223 aircraft XML, 92 engine XML, 30 system XML, and 15 attribution or reference files, with matching 360-entry manifests. CHG-083 removes fixed manifests and treats later asset edits as allowed input changes. | Historical Passed static inventory/file verification, CHG-049. It is not an ongoing asset-immutability requirement. |
 
 See the [snapshot inventory and provenance](23-generic-milestone.md#bundled-jsbsim-xml-snapshot).
 
@@ -434,7 +501,7 @@ See the [snapshot inventory and provenance](23-generic-milestone.md#bundled-jsbs
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-350 | SCP-002/007/008/014/017/021, FDM-008/009, BKE-012, ARC-011, VAL-009 | Three methods verify shared loading for C172P and C172R from bundled assets, actionable unknown-ID errors, and rejection of XML resolved from an unregistered path even when the bytes match. TST-347/348 retain the external-root and SI checks. | Passed on CPU, 3/3, CHG-056. |
+| TST-350 | SCP-002/007/008/014/017/021, FDM-008/009, BKE-012, ARC-011, VAL-009 | Historical catalog checks included shared loading, unknown-ID errors and rejection of an unregistered resolved path. CHG-083 supersedes fixed-byte/path-list rejection with editable loading and current XML reference resolution under TST-395; external-root and SI checks remain. | Historical Passed on CPU, 3/3, CHG-056. Revised editable-asset regression is Pending user execution, TST-395. |
 
 The [catalog acceptance command](23-generic-milestone.md#xml-source-loading)
 runs TST-347/348/350 alongside the fixed-pitch propeller tests in TST-351.
