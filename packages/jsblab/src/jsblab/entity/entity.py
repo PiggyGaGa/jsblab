@@ -1,9 +1,11 @@
 """Generic flight entity bindings (SCP-014/022/023, ENV-001/002, TST-360)."""
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import torch
 
+from jsblab.asset_zoo import AircraftAsset, VisualMesh, load_aircraft_asset
 from jsblab.utils.lab_api.string import resolve_matching_names
 from jsblab.viewer.viewer_config import FlightTelemetryChannelCfg
 
@@ -24,10 +26,28 @@ class EntityCfg:
         """Optional row-dependent display ranges keyed by (group, reading label)."""
         return {}
 
+    def get_visual_model(self) -> VisualMesh | None:
+        """Optional mesh resource used by the flight viewer."""
+        return
+
     def build(self, num_envs, device, dtype, sim_cfg, decimation, seed):
         raise NotImplementedError(
             "Supply a flight model factory configuration or an explicit native runtime."
         )
+
+
+@dataclass(kw_only=True)
+class AircraftEntityCfg(EntityCfg):
+    """XML-backed resources shared by aircraft physics profiles and renderers."""
+
+    aircraft: str
+    asset_root: str | Path | None = None
+
+    def get_aircraft_asset(self) -> AircraftAsset:
+        return load_aircraft_asset(self.aircraft, asset_root=self.asset_root)
+
+    def get_visual_model(self) -> VisualMesh | None:
+        return self.get_aircraft_asset().visual
 
 
 class Entity:

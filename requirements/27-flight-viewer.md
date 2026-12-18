@@ -349,3 +349,95 @@ camera follow/orbit, pause/single-step/speed/reset, environment switching,
 and checkpoint/export playback. Record the printed service URL, device,
 policy/run identity, environment count, seed, observations and session report.
 Manual browser inspection is separate from the automated API smoke test.
+
+## Aircraft resource descriptors and static visual meshes (CHG-085)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-013 | Register a single aircraft resource XML that references JSBSim dynamics and an optional static visual mesh by relative paths. Describe local pose, scale, and excluded source nodes. Expose resolved resources for independent simulation/rendering consumers. | TST-398: C172P/C172R registration, alternate raw asset roots, relative resolution and path boundaries. |
+| VIS-014 | Render the visual through Viser using its public GLB scene node. Use packaged Assimp Python bindings for source-format import and trimesh for in-memory GLB, preserving triangle geometry, local transforms, diffuse textures and opacity. Apply the declared mesh transform at the current physical CG and reuse the scene node over flight steps. | TST-398: direct GLB bytes, actual C172P AC3D conversion, embedded images, selected-CG offset, one-time loading, real Viser node and existing playback checks. |
+
+The catalog points to `aircraft/<id>/model.xml`. The `jsbsim` element
+references the existing dynamics XML. An optional `visual/origin` declares
+XYZ in metres at the fixed FRD datum and RPY in radians mapping mesh-local
+axes into FRD. The `visual/geometry/mesh` element declares a relative
+`file`, positive scalar `scale`, and optional named node exclusions.
+The backend resolves its usual propulsion dependencies from the referenced
+airframe. External raw JSBSim roots can reuse the packaged descriptor's
+relative paths. The model identity continues to use the backend's physical
+source records.
+
+The layout follows the local ProjectAirSim Python example
+`client/python/example_user_scripts/jsbsim/cessna_310/sim_config/robot_c310_jsbsim.jsonc`
+and `projectairsim/src/projectairsim/schema/robot_config_schema.jsonc`.
+Those use JSON robot configuration with JSBSim root, named model, and
+link visual geometry/origin. The native `core_sim/src/link/geometry/file_mesh.cpp`
+reads file names and scale, with Assimp rendering in
+`unreal/Blocks/Plugins/ProjectAirSim/Source/ProjectAirSim/Private/Renderers/AssimpToProcMesh.cpp`.
+The jsblab XML records equivalent resource and transform inputs for a future
+cross-simulator renderer. The local mjlab references
+`src/mjlab/asset_zoo/robots/unitree_g1/g1_constants.py` and
+`src/mjlab/viewer/viser/scene.py` select model data and instantiate visual
+geometry once. The flight scene reuses its current entity/scene and pose
+lifecycle with the aircraft's resolved resource descriptor.
+
+C172P uses the copied FlightGear AC3D source at commit
+`66ae50bd092ab2487caea3f53fbee7640920cdb9`. The source has aft/up/left
+mesh axes. The configured rotation maps these into FRD. Its origin is
+provisionally aligned to the JSBSim visual reference point, pending browser
+review of the registration. The initial visual is a static configuration
+with source node exclusions for the fast propeller and parked equipment.
+FlightGear property animations and aircraft-specific material effects
+require later work. The converter handles static triangular geometry with
+external diffuse textures. GLB is accepted directly and ordinary glTF can
+be repackaged through trimesh. The `viewer` extra supplies
+`assimp-py>=1.1.0`, trimesh and Pillow. The lock resolves Assimp bindings
+1.1.0 on Python 3.10/3.11 and 1.2.0 on Python 3.12 and above.
+
+The user-run CPU command below covers the descriptor, GLB and actual AC
+conversion, source node use, selected CG and scene updates, followed by the
+existing Viser regression. Allow approximately 1–5 minutes after dependency
+downloads, 2–4 GiB RAM, and a few tens of MiB for additional wheels. No training
+or checkpoint is required. Logs and source records are under
+`outputs/flight-viewer/cpu.*/`.
+
+```sh
+bash tests/integration/verify_flight_viewer.sh
+```
+
+For visual alignment use the existing browser command in
+[flight-viewer.md](../docs/flight-viewer.md). Confirm the nose points west
+at the initial heading, the wings are horizontal and the mesh tracks the
+selected environment in each scene mode. TST-398 remains Pending user execution.
+The future ProjectAirSim integration can use the same descriptor paths and
+raw source mesh with its Assimp rendering path.
+
+## Aircraft-independent descriptor selection (CHG-086)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-015 | Select registered aircraft resources through a shared entity configuration independently of aircraft identity and propulsion profile. Playback of registered tasks shall use the existing play command, visual conversion and pose lifecycle for all selected descriptors. | TST-399: register a glider in a fixture catalog, select it by ID, read its JSBSim XML, convert its OBJ geometry through the same Viser scene, and verify that the piston profile inherits resource selection. |
+
+The common `AircraftEntityCfg` inherits the existing entity lifecycle and
+resolves the aircraft descriptor for any supplied native runtime. Physics
+profiles inherit the resource selection and build the corresponding supported
+native simulation. The existing piston profile delegates dynamics loading to
+that shared descriptor. The separation follows the adjacent mjlab
+`src/mjlab/entity/entity.py` `EntityCfg.spec_fn` model selection convention,
+with a flight resource descriptor and the JSBSim runtime factory as the
+backend-specific inputs. The task configuration selects a registered aircraft
+ID, and the descriptor's relative resource paths remain bounded by the asset
+root. The existing playback command and registration mechanism are retained.
+
+New models require a descriptor and compatible source geometry for visualization.
+Training or advancing a particular aircraft requires a compatible native physics
+profile. The existing visual conversion covers static geometry and the source
+material subset of VIS-014. Aircraft-specific motion and material effects
+remain future work.
+
+TST-399 is included in the same `verify_flight_viewer.sh` CPU verification,
+with the resource and evidence budget specified under CHG-085. The glider
+fixture uses the bundled SGS dynamics XML and temporary OBJ geometry. The
+C172P developer Blender file has been removed from the asset copy at the
+user's request; its original upstream source remains available. TST-399 is
+Pending user execution.

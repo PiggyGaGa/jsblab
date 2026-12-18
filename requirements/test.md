@@ -692,3 +692,19 @@ simulation or benchmarks were run, and no dependency was installed or changed.
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
 | TST-370 | SCP-009/016, ARC-012 | Check the root dev declaration and lockfile, preserve existing member resolutions, and launch `ruff --version` through a temporary uv environment with only the dev group installed. | Passed. `uv lock --check --offline` succeeded and the isolated tool command reported Ruff 0.16.1. |
+
+## Aircraft visual resource loading (CHG-085)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-398 | SCP-007/008/012/014/022/023, ARC-011, NUM-002/003, VIS-013/014 | Five methods cover catalog/relative resource resolution, path boundary, GLB passthrough, conversion of the actual FlightGear AC with embedded textures, and one-time mesh load with selected CG and pose updates. Existing real Viser playback verifies a GLB scene handle. Review source axes and scale in the browser before cross-simulator use. | Pending user execution. |
+
+See [the resource and regression contract](27-flight-viewer.md#aircraft-resource-descriptors-and-static-visual-meshes-chg-085).
+
+## Aircraft-independent playback resources (CHG-086)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-399 | SCP-022/023, VIS-015 | Two additional `test_visual_assets.py` methods exercise an SGS glider fixture catalog, its actual JSBSim XML, a temporary OBJ mesh converted into the Viser scene, and the same catalog selection inherited by the C172P piston profile. Review the registration/play workflow, the C172P mesh and texture subset, its license and credits, and the removal of the unused Blender source. | Pending user execution. |
+
+See [the shared resource configuration contract](27-flight-viewer.md#aircraft-independent-descriptor-selection-chg-086).

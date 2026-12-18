@@ -82,7 +82,7 @@ class ViewerConfig:
 
     # Flight-only rendering options (VIS-001–004). Distances are in metres.
     aircraft_scale: float = 1.0
-    """Display scale for the generic aircraft glyph; has no physical effect."""
+    """Display scale applied to the aircraft visual mesh or generic glyph."""
     trail_max_points: int = 2000
     """Bounded history for the selected environment's current episode."""
     flight_history_length: int = 300

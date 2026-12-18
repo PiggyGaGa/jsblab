@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<aircraft version="1">
+  <jsbsim file="c172p.xml"/>
+  <visual>
+    <!-- AC3D source origin aligned to the JSBSim visual reference point. -->
+    <!-- Source axes: aft, up, left. Map to FRD with roll -90°, yaw 180°. -->
+    <origin xyz="-1.08204 0 -0.9779" rpy="-1.5707963267948966 0 3.141592653589793"/>
+    <geometry>
+      <mesh file="Models/c172-common.ac" scale="1">
+        <exclude node="Propeller.Fast"/>
+        <exclude node="PropellerCowlPlugs"/>
+        <exclude node="hotspots"/>
+        <exclude node="tiedowns"/>
+      </mesh>
+    </geometry>
+  </visual>
+</aircraft>

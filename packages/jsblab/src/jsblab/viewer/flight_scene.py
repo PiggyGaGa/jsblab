@@ -10,7 +10,10 @@ from collections import deque
 
 import numpy as np
 import torch
-from jsbsim_torch.math.rotation import multiply, normalize_quaternion
+from jsbsim_torch.math.rotation import from_euler, multiply, normalize_quaternion
+
+from jsblab.asset_zoo import VisualMesh
+from jsblab.viewer.visual_mesh import load_visual_glb
 
 
 def ned_to_enu(position, quaternion):
@@ -59,13 +62,9 @@ class FlightTrail:
 
 
 class FlightViserScene:
-    """Render one selected native aircraft, with a data-configurable glyph.
+    """Render the selected aircraft mesh or fallback glyph in its FRD frame."""
 
-    The glyph's +x is nose, +y is right wing, +z is down. It is a visual
-    marker, not aircraft geometry or a contact/sensor representation.
-    """
-
-    def __init__(self, server, cfg):
+    def __init__(self, server, cfg, *, visual: VisualMesh | None = None):
         self.server = server
         self.cfg = cfg
         self.trail = FlightTrail(cfg.trail_max_points)
@@ -80,20 +79,20 @@ class FlightViserScene:
         self._aircraft = server.scene.add_frame(
             "/aircraft", show_axes=False, axes_length=4.0, axes_radius=0.05
         )
-        # Reusable FRD glyph, independent of C172P/XML/model dynamics.
-        scale = cfg.aircraft_scale
-        for name, dimensions, position, color in (
-            ("fuselage", (8.0, 0.8, 0.8), (0.0, 0.0, 0.0), (220, 220, 230)),
-            ("nose", (1.0, 0.65, 0.65), (4.0, 0.0, 0.0), (235, 90, 50)),
-            ("wing", (1.2, 10.0, 0.15), (0.5, 0.0, 0.0), (70, 140, 230)),
-            ("tail", (0.8, 3.5, 0.12), (-3.2, 0.0, 0.0), (70, 140, 230)),
-            ("fin", (1.0, 0.12, 1.5), (-3.2, 0.0, -0.75), (70, 140, 230)),
-        ):
-            server.scene.add_box(
-                f"/aircraft/{name}",
-                dimensions=tuple(scale * v for v in dimensions),
-                position=tuple(scale * v for v in position),
-                color=color,
+        self._visual = visual
+        self._mesh = None
+        if visual is None:
+            self._add_glyph()
+        else:
+            self._mesh = server.scene.add_glb(
+                "/aircraft/mesh",
+                load_visual_glb(visual),
+                scale=visual.scale * cfg.aircraft_scale,
+                wxyz=tuple(
+                    from_euler(
+                        torch.tensor(visual.rpy_rad, dtype=torch.float64)
+                    ).tolist()
+                ),
             )
         server.scene.set_up_direction("+z")
         # Local navigation reference plane, not reconstructed terrain/MSL ground.
@@ -112,6 +111,22 @@ class FlightViserScene:
             "/attitude-reference", axes_length=7.0, axes_radius=0.05
         )
         self.set_mode(self.mode)
+
+    def _add_glyph(self):
+        scale = self.cfg.aircraft_scale
+        for name, dimensions, position, color in (
+            ("fuselage", (8.0, 0.8, 0.8), (0.0, 0.0, 0.0), (220, 220, 230)),
+            ("nose", (1.0, 0.65, 0.65), (4.0, 0.0, 0.0), (235, 90, 50)),
+            ("wing", (1.2, 10.0, 0.15), (0.5, 0.0, 0.0), (70, 140, 230)),
+            ("tail", (0.8, 3.5, 0.12), (-3.2, 0.0, 0.0), (70, 140, 230)),
+            ("fin", (1.0, 0.12, 1.5), (-3.2, 0.0, -0.75), (70, 140, 230)),
+        ):
+            self.server.scene.add_box(
+                f"/aircraft/{name}",
+                dimensions=tuple(scale * v for v in dimensions),
+                position=tuple(scale * v for v in position),
+                color=color,
+            )
 
     @property
     def display_position(self):
@@ -143,9 +158,18 @@ class FlightViserScene:
             raise ValueError("Cannot display a nonfinite flight pose")
         self.position = pose[:3].copy()
         self.orientation = pose[3:].copy()
+        mesh_position = None
+        if self._visual is not None:
+            cg = env.sim.read_mass_sample().cg_body[env_idx]
+            offset = cg.new_tensor(self._visual.origin_frd_m) - cg
+            mesh_position = (offset * self.cfg.aircraft_scale).detach().cpu().numpy()
+            if not np.isfinite(mesh_position).all():
+                raise ValueError("Cannot display a nonfinite aircraft mesh offset")
         with self.server.atomic():
             self._aircraft.position = self.display_position
             self._aircraft.wxyz = self.orientation
+            if self._mesh is not None:
+                self._mesh.position = mesh_position
         self.trail.append(
             self.position, key=(env_idx, episode), step=env.common_step_counter
         )

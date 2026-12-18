@@ -4,7 +4,7 @@ This ledger separates implementation progress from README documentation. Code wr
 
 ## Current boundary
 
-Review date: **2026-12-14**, through CHG-084. Branch `develop`; Milestone 1
+Review date: **2026-12-19**, through CHG-086. Branch `develop`; Milestone 1
 baseline `1411ce0`. Aircraft/framework/cleanup work was committed as `f760e65`;
 CHG-068 records its static preparation. CHG-078 assembles the subsequent
 viewer/spatial/packaging/evidence work for the user-requested English commit
@@ -24,6 +24,7 @@ revision limits are detailed in the [progress review](test-results/2026-12-13-pr
 | Common flight panels | CHG-073 adds task-independent flight/control/environment/mass/capability panels and reused mjlab history plots. Aircraft-owned bindings provide piston rotor/fuel readings; task panels are deferred. Package notices are updated with retained upstream attribution. | CHG-074: user reports play/browser display works after the panel changes; startup/display portion of TST-379 Passed (user-reported). Remaining manual checks, TST-376–378 automated checks and TST-380 notice review remain Pending user execution/review. [Evidence scope](test-results/2026-12-13-flight-panel-browser.md). |
 | Separate attitude/position and native readouts | CHG-076 adds fixed-origin attitude mode, independent trajectory camera state, dockable position plots, reused plot selection and native read-only numbers/vectors/sliders/capacity bars. Task panels/custom instruments remain deferred. | VIS-008–010, TST-381–384 Pending user execution. No new runtime validation is claimed. Existing failed viewer-script evidence and batch-fix rerun boundary remain unchanged. [Contract](27-flight-viewer.md#separate-attitude-position-and-native-readouts-chg-076). |
 | Spatial trajectory panels | CHG-077 adds optional Plotly through native Viser add_plotly: independent 2D/3D actual ENU paths sharing the bounded scene trail, limited redraw rate and per-chart navigation; attribute histories return to an auxiliary tab. | VIS-011/012, TST-385–388 Pending user execution. Dependency lock metadata is updated; no project/plot/server/test execution by the assistant. [Contract and user commands](27-flight-viewer.md#independent-spatial-trajectory-panels-chg-077). |
+| Aircraft visual mesh | CHG-085 adds resource descriptors, copies FlightGear C172P geometry and textures, and binds in-memory static source-format conversion to the existing aircraft scene. CHG-086 shares registered resource selection across aircraft profiles and removes the copied Blender developer file. | VIS-013–015 and TST-398/399 Pending user execution, including C172P browser alignment, SGS fixture conversion and native service regression. Future ProjectAirSim visualization integration is Planned. [Contract](27-flight-viewer.md#aircraft-resource-descriptors-and-static-visual-meshes-chg-085). |
 
 CHG-077 also recovers historical cpu.EqRnkf overall Passed evidence for the
 original viewer/panel/batch-fix rerun (15 backend, 12 viewer, 8 panel methods,

@@ -325,6 +325,7 @@ class FlightPlayTests(unittest.TestCase):
         )
         try:
             viewer.setup()
+            self.assertIsInstance(viewer._scene._mesh, viser.GlbHandle)
             viewer.request_single_step()
             viewer._process_actions()
             viewer.request_single_step()

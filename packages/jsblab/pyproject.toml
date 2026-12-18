@@ -21,7 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 export = ["onnx"]
 distributed = ["torchrunx>=0.3.4"]
-viewer = ["viser", "plotly"]
+viewer = ["viser", "plotly", "assimp-py>=1.1.0", "trimesh", "pillow"]
 
 [project.scripts]
 train = "jsblab.scripts.train:main"

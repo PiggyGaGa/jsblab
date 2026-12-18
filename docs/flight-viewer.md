@@ -1,6 +1,6 @@
 # Flight playback in the browser
 
-Traceability: VIS-001–012, SCP-023, TST-372–388, CHG-072/073/076/077.
+Traceability: VIS-001–015, SCP-023, TST-372–388/398/399, CHG-072/073/076/077/085/086.
 
 Run from the repository root. Install the optional viewer dependencies:
 
@@ -51,7 +51,7 @@ the browser; all configured environments still execute the selected policy.
 
 ## Display and controls
 
-The main 3D viewport starts in **Attitude** mode: the glyph stays at a fixed
+The main 3D viewport starts in **Attitude** mode: the aircraft stays at a fixed
 display origin and shows physical orientation against ENU axes. World movement
 and history length do not move its camera. Open **Playback → Scene → Display**
 and choose **Trajectory** to see actual world motion and the retained 3D trail.
@@ -125,9 +125,17 @@ Units/reference meanings:
   readings. Out-of-range actual values remain visible numerically, with the
   bounded graphic hidden and an explicit status, rather than being clamped.
 
-- The generic aircraft has an orange nose and blue wings/tail. Attitude mode
-  uses display-only zero translation; Trajectory mode uses actual ENU position.
-  Both show actual physical orientation, without a detailed aircraft mesh.
+- C172P uses the visual declared by its aircraft descriptor. Models without a
+  visual declaration use the generic aircraft with an orange nose and blue
+  wings/tail. Attitude mode uses display-only zero translation. Trajectory
+  mode uses actual ENU position. Both show physical orientation.
+- Any registered aircraft can declare its visual through its resource XML.
+  The common aircraft entity configuration resolves the mesh independently
+  of the propulsion profile. All registered tasks use the existing
+  `play <task-id> --viewer viser` entry point. Static imported meshes use
+  the same Viser conversion and scene lifecycle. See the
+  [asset guide](../packages/jsblab/src/jsblab/asset_zoo/README.md) for
+  descriptor and registration examples.
 - Scene axes are X east, Y north, Z up. The grid is the local navigation-origin
   plane, not reconstructed terrain or an absolute-height reference.
 - **Play/Pause** toggles playback. **Step** advances one control interval while

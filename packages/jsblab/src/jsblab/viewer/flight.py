@@ -61,7 +61,9 @@ class FlightViserViewer(BaseViewer):
             ) from error
         if self._server is None:
             self._server = viser.ViserServer(label="jsblab")
-        self._scene = FlightViserScene(self._server, self.cfg)
+        entity = next(iter(self.env.unwrapped.scene.entities.values()), None)
+        visual = entity.cfg.get_visual_model() if entity is not None else None
+        self._scene = FlightViserScene(self._server, self.cfg, visual=visual)
         tabs = self._server.gui.add_tab_group()
         self._server.gui.main_panel.dock_right()
         self._server.gui.main_panel.set_width(340)
@@ -134,7 +136,7 @@ class FlightViserViewer(BaseViewer):
                     self.request_action("CUSTOM", ("view", event.target.value))
 
                 self._server.gui.add_markdown(
-                    "ENU scene: X east, Y north, Z up. Orange nose; blue wings. "
+                    "ENU scene: X east, Y north, Z up. "
                     "Attitude shows orientation at a fixed display centre; "
                     "position is shown in the independent Position and speed panel. "
                     "Trajectory shows actual world motion and flight history. "

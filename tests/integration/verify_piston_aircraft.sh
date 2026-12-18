@@ -21,6 +21,7 @@ source_manifest() {
                 "$root/engine/eng_io320.xml" "$root/engine/prop_75in2f.xml"
         done
         printf '%s\0' packages/jsblab/src/jsblab/asset_zoo/aircraft_catalog.json \
+            packages/jsblab/src/jsblab/asset_zoo/aircraft/{c172p,c172r}/model.xml \
             packages/jsblab/src/jsblab/asset_zoo/aircraft/c172r/c172r.xml \
             packages/jsblab/src/jsblab/asset_zoo/engine/{engIO360C.xml,prop_Clark_Y7570.xml}
     } | sort -z | xargs -0 sha256sum

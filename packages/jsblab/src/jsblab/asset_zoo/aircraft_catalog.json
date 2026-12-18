@@ -1,7 +1,7 @@
 {
   "source": "JSBSim v1.3.3",
   "aircraft": {
-    "c172p": {"xml": "aircraft/c172p/c172p.xml"},
-    "c172r": {"xml": "aircraft/c172r/c172r.xml"}
+    "c172p": {"xml": "aircraft/c172p/model.xml"},
+    "c172r": {"xml": "aircraft/c172r/model.xml"}
   }
 }

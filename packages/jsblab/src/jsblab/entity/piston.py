@@ -7,15 +7,13 @@ from jsbsim_torch import FlightState, SimulationConfig
 from jsbsim_torch.math.rotation import from_euler
 from jsbsim_torch.models import build_piston_aircraft_simulation
 
-from jsblab.asset_zoo import load_aircraft
 from jsblab.viewer.viewer_config import FlightTelemetryChannelCfg
 
-from .entity import EntityCfg
+from .entity import AircraftEntityCfg
 
 
 @dataclass(kw_only=True)
-class PistonAircraftCfg(EntityCfg):
-    aircraft: str
+class PistonAircraftCfg(AircraftEntityCfg):
     initial_rpm: float = 0.0
     locked_surfaces: dict[str, float] = field(default_factory=dict)
 
@@ -57,7 +55,7 @@ class PistonAircraftCfg(EntityCfg):
         }
 
     def build(self, num_envs, device, dtype, sim_cfg, decimation, seed):
-        source = load_aircraft(self.aircraft)
+        source = self.get_aircraft_asset().load_dynamics()
         state = FlightState.zeros(num_envs, device=device, dtype=dtype)
         state.position_ned[:] = state.data.new_tensor(self.position_ned)
         state.velocity_body[:] = state.data.new_tensor(self.velocity_body)
