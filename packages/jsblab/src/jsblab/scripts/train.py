@@ -81,6 +81,8 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
                 for name in ("torch", "jsbsim-torch", "jsblab", "rsl-rl-lib", "tyro")
             },
         }
+        if env.runtime.trim_result is not None:
+            record["trim"] = env.runtime.trim_result.summary(env.runtime)
         (log_dir / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     runner_cls = load_runner_cls(task_id) or JsblabOnPolicyRunner
     runner = runner_cls(wrapped, agent_cfg, str(log_dir), device)

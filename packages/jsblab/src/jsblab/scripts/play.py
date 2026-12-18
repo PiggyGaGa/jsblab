@@ -60,6 +60,8 @@ def run_play(task_id: str, cfg: PlayConfig):
     env.task_id = task_id
     wrapped = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
     try:
+        trim = env.runtime.trim_result
+        metadata = {"trim": trim.summary(env.runtime)} if trim is not None else {}
         if cfg.agent == "trained":
             if cfg.policy_file is not None:
                 policy_path = Path(cfg.policy_file)
@@ -137,6 +139,7 @@ def run_play(task_id: str, cfg: PlayConfig):
                 viewer.run(num_steps=cfg.steps)
                 result = {
                     **viewer.session_summary(),
+                    **metadata,
                     "task_id": task_id,
                     "backend_model_id": env.sim.model_id,
                     "seed": cfg.seed,
@@ -172,6 +175,7 @@ def run_play(task_id: str, cfg: PlayConfig):
             )
         reward_sum, faulted, invalid = totals.tolist()
         result = {
+            **metadata,
             "task_id": task_id,
             "agent": cfg.agent,
             "backend_model_id": env.sim.model_id,

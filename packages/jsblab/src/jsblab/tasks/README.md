@@ -7,7 +7,7 @@ Traceability: ENV-015–017, SCP-022/023, TST-393/394, CHG-082.
 
 | Directory | Objective | Contents |
 | --- | --- | --- |
-| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | The two existing C172P altitude/ground-track variants; other objectives are future work. |
+| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | C172P heading, trimmed heading and random-turn variants. |
 | `tracking/` | Follow a given position, geometric path or time-referenced trajectory. | Scaffold only; no registered tasks. |
 | `takeoff_landing/` | Control takeoff, approach, flare and landing phases. | Scaffold only; no registered tasks. |
 | `navigation/` | Choose destinations/routes or actions for search and obstacle-aware navigation. | Scaffold only; no registered tasks. |
@@ -45,6 +45,10 @@ names, numerical settings and headless report fields. Despite the first ID's
 name, its angular objective is ground track, not body yaw; speed is not a policy
 target and throttle remains fixed. The former `jsblab.tasks.flight` implementation
 has moved; internal imports should use `jsblab.tasks.basic_control`.
+
+`Jsblab-Heading-Trim-C172P` selects a [level trim](../../../../../requirements/29-level-trim.md)
+at initialization and records runs under `c172p_track_trim`. The three policy
+actions drive the normal surface channels around the solved trim commands.
 
 Use [contract 28](../../../../../requirements/28-task-organization.md) for the
 source mapping, user-run regression commands and evidence boundaries. No

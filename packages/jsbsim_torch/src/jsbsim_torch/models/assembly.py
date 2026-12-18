@@ -39,6 +39,7 @@ from ..sim.random import CounterRandom
 from ..sim.simulation import Simulation, SimulationConfig
 from .expressions import FunctionGraph
 from .initialization import InitialStateRecord, read_json
+from .trim import TrimResult
 
 
 def _fields(record, allowed, required=()):
@@ -62,12 +63,15 @@ class ConfiguredSimulation:
     random: CounterRandom
     wind_states: tuple
     _episodes: torch.Tensor
+    trim_result: TrimResult | None = None
 
     @property
     def episodes(self):
         return self._episodes.clone()
 
     def step(self, controls=None):
+        if controls is None and self.trim_result is not None:
+            controls = self.trim_result.controls
         if controls is None:
             controls = torch.zeros(
                 (self.simulation.num_envs, self.controls.size),
@@ -112,7 +116,7 @@ class ConfiguredSimulation:
         )
 
     def state_dict(self):
-        return {
+        record = {
             "format": "configured-simulation/v1",
             "simulation": self.simulation.state_dict(),
             "parameters": self.parameters.state_dict()
@@ -120,15 +124,37 @@ class ConfiguredSimulation:
             else None,
             "episodes": self.episodes,
         }
+        if self.trim_result is not None:
+            record["format"] = "configured-simulation/trim-v1"
+            record["trim_controls"] = self.trim_result.controls.clone()
+        return record
 
     def load_state_dict(self, record):
-        _fields(
-            record,
-            {"format", "simulation", "parameters", "episodes"},
-            {"format", "simulation", "parameters", "episodes"},
-        )
-        if record["format"] != "configured-simulation/v1":
+        fields = {"format", "simulation", "parameters", "episodes"}
+        expected_format = "configured-simulation/v1"
+        if self.trim_result is not None:
+            fields.add("trim_controls")
+            expected_format = "configured-simulation/trim-v1"
+        _fields(record, fields, fields)
+        if record["format"] != expected_format:
             raise ValueError("Configured checkpoint format mismatch")
+        if self.trim_result is not None:
+            # The simulator restores its constructor state. Pair that state
+            # with the same trim defaults before committing any live tensors.
+            for saved, expected in (
+                (record["trim_controls"], self.trim_result.controls),
+                (
+                    record["simulation"]["initial"],
+                    self.simulation.read_initial_state().data,
+                ),
+            ):
+                if (
+                    not isinstance(saved, torch.Tensor)
+                    or saved.device != expected.device
+                    or saved.dtype != expected.dtype
+                    or not torch.equal(saved, expected)
+                ):
+                    raise ValueError("Checkpoint trim operating point mismatch")
         episodes = record["episodes"]
         if (
             not isinstance(episodes, torch.Tensor)

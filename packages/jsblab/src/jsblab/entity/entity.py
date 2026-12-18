@@ -70,9 +70,13 @@ class Entity:
         ) = self.pair_names = ()
         prototype = runtime.simulation.read_state().data
         self.controls = prototype.new_zeros((prototype.shape[0], runtime.controls.size))
-        self.default_controls = torch.zeros_like(self.controls)
-        for name, value in cfg.controls.items():
-            self.default_controls[:, runtime.controls.state_slice(name)] = value
+        trim = getattr(runtime, "trim_result", None)
+        if trim is None:
+            self.default_controls = torch.zeros_like(self.controls)
+            for name, value in cfg.controls.items():
+                self.default_controls[:, runtime.controls.state_slice(name)] = value
+        else:
+            self.default_controls = trim.controls.clone()
         self.controls.copy_(self.default_controls)
 
     @property

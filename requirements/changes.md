@@ -719,3 +719,31 @@
 - Remove the copied C172P `dev/blender/c172-common.blend` at the user's request. The source file was compared with the original local checkout before removal. The runtime descriptor uses `Models/c172-common.ac`; the Blender source remains available upstream. Update the provenance record.
 - The final C172P visual subset contains the AC3D mesh and 15 PNGs (about 17 MiB), including all nine textures referenced by the mesh. These files match the local upstream checkout. The asset guide records the source revision and propeller credits alongside the upstream `C172P-LICENSE`. The empty `README.flightmodel.c172p` was removed.
 - Traceability: SCP-022/023, VIS-015, TST-399. Scoped Ruff formatting and lint (EXE002 excluded for the mounted executable file modes), shell syntax and diff whitespace checks completed. Runtime acceptance is Pending user execution.
+
+## CHG-087: Document the C172P Viser preview command
+
+- Format the root README's CPU preview as a multiline Bash command and explain how to start playback. VIS-001/004, TST-400.
+
+## CHG-088: Document trained policy playback in Viser
+
+- Add C172P checkpoint and TorchScript playback examples to the root README using the Milestone 2 run directory. VIS-001, TST-401.
+
+## CHG-089: Record user acceptance of the Viser aircraft model
+
+- VIS-013–015, TST-398/399 Passed. The user confirmed 3D model acceptance. The local report at `outputs/flight-viewer/cpu.0V7E1W/` identifies commit `23ddd20` and records all checks Passed. The six suites ran 15 backend, 7 visual, 12 viewer, 8 panel, 7 display and 7 spatial tests. Headless playback and the source guard also Passed.
+- Installed versions include Torch 2.14.1, assimp-py 1.1.0, trimesh 5.2.5 and Viser 1.1.1. This evidence predates the trim changes.
+
+## CHG-090: Solve batched straight and level flight during initialization
+
+- TRM-001/002, FDM-007, BKE-008/026, TST-402/403. Reuse the JSBSim trim axes and evaluate them with the Torch runtime's stage preparation and rigid-body derivatives. Use bounded batched least squares for a common throttle, trim commands, angles and individual shaft speeds. Include moving-CG vertical velocity, fuel delivery and sampled history. See [the adaptation rationale](29-level-trim.md#reference-and-adaptation).
+- TRM-003, SCP-022/023, ENV-016, TST-403. Register a separate C172P example with the shared task factory. Restore solved state and controls on indexed reset and record trim diagnostics in training and playback. The user-run aircraft suite now covers 32 methods. Runtime checks are Pending user execution.
+- Trimmed runtime snapshots require the matching reset state and default commands before restore. The existing untrimmed format remains supported. Scoped Ruff lint with EXE002 excluded reported two pre-existing findings on the local timestamp in `scripts/train.py` (DTZ005) and the component-list exception in `models/assembly.py` (TRY004).
+
+## CHG-091: Explain fixed-wing flight episodes in the root README
+
+- ENV-001/005–008/016/017, TRM-003, TST-404. Describe the fixed-wing control objective, three airborne C172P starts, separate initial and target altitudes, deviation metrics and per-row reset behavior. Include an example starting 200 ft below the target.
+
+## CHG-092: Record CPU regression results for level trim and editable aircraft
+
+- TRM-001–003, FDM-007/008/009, TST-395/402/403. User-run evidence in `outputs/piston-aircraft/cpu.1hWzyp/` records 32 aircraft tests, including five trim cases, and 246 backend tests Passed on CPU with Python 3.10.12 and Torch 2.14.1+cu130.
+- The run used the working tree based on `23ddd20`. The source guard Passed and the recorded hashes match the files prepared for commit. Trim playback report review remains Pending user execution.

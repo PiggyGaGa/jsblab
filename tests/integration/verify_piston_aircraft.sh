@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # User-run unified CPU verification for the XML piston powertrain increment.
 # CHG-083/TST-395: editable assets need no fixed SHA256SUMS file.
+# CHG-090/TST-402/403: include analytic and XML level trim.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -39,7 +40,7 @@ source_manifest > "$output_dir/sources-before.sha256"
 
 if uv run --locked --no-sync --package jsblab -m unittest discover \
     -s tests/integration -p 'test_*aircraft*.py' -v 2>&1 | tee "$output_dir/aircraft-integration.log" \
-    && grep -Eq '^Ran 27 tests in ' "$output_dir/aircraft-integration.log" \
+    && grep -Eq '^Ran 32 tests in ' "$output_dir/aircraft-integration.log" \
     && grep -Fxq 'OK' "$output_dir/aircraft-integration.log"; then
     record aircraft-integration Passed
 else

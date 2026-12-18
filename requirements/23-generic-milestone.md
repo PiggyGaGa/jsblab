@@ -342,7 +342,7 @@ bash tests/integration/verify_milestone2.sh smoke
 bash tests/integration/verify_milestone2.sh full
 ```
 
-The smoke run verifies 27 aircraft methods, the full 245-method CPU backend
+The smoke run verifies 32 aircraft methods including [level trim](29-level-trim.md), the full 246-method CPU backend
 suite, and the 25-method port core (18 environment/PPO, three CLI, four task
 methods), two tracking PPO updates, checkpoint/export and baseline rollouts,
 and one resumed update. Allow about 1–5 minutes on CPU and up to 3 GiB RAM. It checks the

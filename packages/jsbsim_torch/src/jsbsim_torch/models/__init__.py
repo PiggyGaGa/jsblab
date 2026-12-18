@@ -12,6 +12,7 @@ from .initialization import InitialStateRecord, state_from_euler
 from .piston_aircraft import build_piston_aircraft_simulation
 from .piston_xml import PistonEngineDefinition, read_piston_engines
 from .propeller_xml import FixedPitchPropellerDefinition, read_fixed_pitch_propellers
+from .trim import LevelTrimConfig, TrimResult, solve_level_trim
 
 __all__ = [
     "AircraftGeometry",
@@ -21,7 +22,9 @@ __all__ = [
     "FixedPitchPropellerDefinition",
     "FunctionGraph",
     "InitialStateRecord",
+    "LevelTrimConfig",
     "PistonEngineDefinition",
+    "TrimResult",
     "UnsupportedModelError",
     "XmlDocument",
     "build_piston_aircraft_simulation",
@@ -31,5 +34,6 @@ __all__ = [
     "read_fixed_pitch_propellers",
     "read_piston_engines",
     "simulation_from_file",
+    "solve_level_trim",
     "state_from_euler",
 ]

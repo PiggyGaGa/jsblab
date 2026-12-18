@@ -14,7 +14,7 @@ the exact earlier static scope and runtime/manual boundaries.
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-395 | SCP-006/007/008/010/011/014/022, FDM-008/009, BKE-008/012 | Run the existing XML/catalog tests with revised cases: valid airframe-byte and propeller-parameter edits load without a checksum manifest, current digests update, and a changed aircraft-local engine reference resolves without a catalog dependency-list edit. Keep unknown-ID, malformed/missing/unsupported XML, SI and propeller checks. The existing broader runner must no longer require deleted manifest paths. | Pending user execution. The two historical fixed-baseline rejection expectations are superseded. |
+| TST-395 | SCP-006/007/008/010/011/014/022, FDM-008/009, BKE-008/012 | Run the existing XML/catalog tests with revised cases: valid airframe-byte and propeller-parameter edits load without a checksum manifest, current digests update, and a changed aircraft-local engine reference resolves without a catalog dependency-list edit. Keep unknown-ID, malformed/missing/unsupported XML, SI and propeller checks. The existing broader runner must no longer require deleted manifest paths. | Passed on CPU in `cpu.1hWzyp` (CHG-092). |
 | TST-396 | SCP-006/007/011/014/022, FDM-008/009 | Manually review manifest origin/removal, mutable asset-root/catalog docs and historical TST-349/350 boundaries. Clarify the independent backend/task copies and distinguish removed baseline comparison from source metadata, normal XML checks, checkpoint identity and an explicit verification-run source guard. | Planned; pending user manual review. |
 
 [Commands, purpose, estimates and outputs](../tests/integration/README.md#editable-aircraft-assets).
@@ -22,7 +22,7 @@ No new executable test file is introduced. The assistant does not execute tests,
 training, inference, simulation or numerical comparisons.
 Static parsing/formatting/scoped lint, catalog JSON/path and documentation-link
 inspection, manifest removal, shell syntax and whitespace checks Passed. No
-project import occurred; TST-395/396 remain Pending user execution/Planned.
+project import occurred during that review. See CHG-092 for the subsequent CPU run.
 
 ## Objective-based task families (CHG-082)
 
@@ -501,7 +501,7 @@ See the [snapshot inventory and provenance](23-generic-milestone.md#bundled-jsbs
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-350 | SCP-002/007/008/014/017/021, FDM-008/009, BKE-012, ARC-011, VAL-009 | Historical catalog checks included shared loading, unknown-ID errors and rejection of an unregistered resolved path. CHG-083 supersedes fixed-byte/path-list rejection with editable loading and current XML reference resolution under TST-395; external-root and SI checks remain. | Historical Passed on CPU, 3/3, CHG-056. Revised editable-asset regression is Pending user execution, TST-395. |
+| TST-350 | SCP-002/007/008/014/017/021, FDM-008/009, BKE-012, ARC-011, VAL-009 | Historical catalog checks included shared loading, unknown-ID errors and rejection of an unregistered resolved path. CHG-083 supersedes fixed-byte/path-list rejection with editable loading and current XML reference resolution under TST-395; external-root and SI checks remain. | Historical Passed on CPU, 3/3, CHG-056. Revised editable-asset regression Passed under TST-395 (CHG-092). |
 
 The [catalog acceptance command](23-generic-milestone.md#xml-source-loading)
 runs TST-347/348/350 alongside the fixed-pitch propeller tests in TST-351.
@@ -697,7 +697,7 @@ simulation or benchmarks were run, and no dependency was installed or changed.
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-398 | SCP-007/008/012/014/022/023, ARC-011, NUM-002/003, VIS-013/014 | Five methods cover catalog/relative resource resolution, path boundary, GLB passthrough, conversion of the actual FlightGear AC with embedded textures, and one-time mesh load with selected CG and pose updates. Existing real Viser playback verifies a GLB scene handle. Review source axes and scale in the browser before cross-simulator use. | Pending user execution. |
+| TST-398 | SCP-007/008/012/014/022/023, ARC-011, NUM-002/003, VIS-013/014 | Five methods cover catalog/relative resource resolution, path boundary, GLB passthrough, conversion of the actual FlightGear AC with embedded textures, and one-time mesh load with selected CG and pose updates. Existing real Viser playback verifies a GLB scene handle. | Passed at `23ddd20`, user 3D acceptance and `cpu.0V7E1W` (CHG-089). |
 
 See [the resource and regression contract](27-flight-viewer.md#aircraft-resource-descriptors-and-static-visual-meshes-chg-085).
 
@@ -705,6 +705,28 @@ See [the resource and regression contract](27-flight-viewer.md#aircraft-resource
 
 | Test | Requirements | Acceptance | Status |
 | --- | --- | --- | --- |
-| TST-399 | SCP-022/023, VIS-015 | Two additional `test_visual_assets.py` methods exercise an SGS glider fixture catalog, its actual JSBSim XML, a temporary OBJ mesh converted into the Viser scene, and the same catalog selection inherited by the C172P piston profile. Review the registration/play workflow, the C172P mesh and texture subset, its license and credits, and the removal of the unused Blender source. | Pending user execution. |
+| TST-399 | SCP-022/023, VIS-015 | Two additional `test_visual_assets.py` methods exercise an SGS glider fixture catalog, its actual JSBSim XML, a temporary OBJ mesh converted into the Viser scene, and the same catalog selection inherited by the C172P piston profile. Review the registration/play workflow, the C172P mesh and texture subset, its license and credits, and the removal of the unused Blender source. | Passed at `23ddd20`, `cpu.0V7E1W` and CHG-086 asset review (CHG-089). |
 
 See [the shared resource configuration contract](27-flight-viewer.md#aircraft-independent-descriptor-selection-chg-086).
+
+## README viewer example (CHG-087)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-400 | VIS-001/004 | Manually compare the README Bash block with the requested C172P zero-action command, including CPU, two environments and 2990 steps. | Passed (documentation review). |
+| TST-401 | VIS-001, CHG-088 | Compare both Viser commands with the trained-agent options in `play.py` and the Milestone 2 checkpoint, export and metadata paths. | Passed (documentation review). |
+
+## Level trim (CHG-090)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-402 | TRM-001, FDM-007, SCP-014/022 | Synthetic longitudinal and full solutions, independent command names, infeasible row isolation, immutable live state, invalid settings and still-air constraint. | Passed on CPU in `cpu.1hWzyp` (CHG-092). |
+| TST-403 | TRM-002/003, FDM-007, BKE-008/026, ENV-016, SCP-022/023 | C172P multi-condition body and shaft residuals, prepared fuel flow, 30-tick drift, compatible snapshot restore and rejection of mismatched controls, task defaults, zero actions, partial reset and trim report review. | Automated checks Passed in `cpu.1hWzyp` (CHG-092). Playback report review Pending user execution. |
+
+[User-run commands, budgets and outputs](29-level-trim.md#user-run-checks).
+
+## Flight episode documentation (CHG-091)
+
+| Test | Requirements | Acceptance | Status |
+| --- | --- | --- | --- |
+| TST-404 | ENV-001/005–008/016/017, TRM-003 | Compare the README example with C172P registration, aircraft configuration, command, reward, evaluation and termination terms. Check the strict altitude boundary, reset events, final observations and training counter initialization against the environment and runner. | Passed (manual source review only). |

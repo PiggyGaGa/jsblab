@@ -408,7 +408,7 @@ bash tests/integration/verify_flight_viewer.sh
 For visual alignment use the existing browser command in
 [flight-viewer.md](../docs/flight-viewer.md). Confirm the nose points west
 at the initial heading, the wings are horizontal and the mesh tracks the
-selected environment in each scene mode. TST-398 remains Pending user execution.
+selected environment in each scene mode. TST-398 Passed at `23ddd20` (CHG-089).
 The future ProjectAirSim integration can use the same descriptor paths and
 raw source mesh with its Assimp rendering path.
 
@@ -439,5 +439,5 @@ TST-399 is included in the same `verify_flight_viewer.sh` CPU verification,
 with the resource and evidence budget specified under CHG-085. The glider
 fixture uses the bundled SGS dynamics XML and temporary OBJ geometry. The
 C172P developer Blender file has been removed from the asset copy at the
-user's request; its original upstream source remains available. TST-399 is
-Pending user execution.
+user's request. Its original upstream source remains available. TST-399
+Passed at `23ddd20` (CHG-089).

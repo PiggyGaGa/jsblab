@@ -272,6 +272,75 @@ class Simulation:
             (~invalid).clone(),
         )
 
+    def _prepare_stage(self, state, controls, time, ticks, flags):
+        """Prepare held fuel flow and sampled memory once per physics tick."""
+        original = state.data
+        dt = self.config.dt
+        data = original
+        if self._prepare_step is not None:
+            candidate = self._prepare_step(state, controls, time, self._properties, dt)
+            self._check_tensor(candidate, original.shape)
+            valid_prepare = _valid_state(candidate)
+            flags = flags | (~valid_prepare).to(torch.long) * FAULT_MODEL
+            data = torch.where(valid_prepare[:, None], candidate, original)
+        if self._sampled_update is not None:
+            prepared = FlightState(data)
+            properties, invalid_mass = self._stage_mass(prepared)
+            flags = flags | invalid_mass.to(torch.long) * FAULT_MODEL
+            systems = self._sampled_update(
+                prepared, controls, time, properties, ticks, dt
+            )
+            self._check_tensor(systems, self._state.systems.shape)
+            valid_sample = torch.isfinite(systems).all(-1)
+            flags = flags | (~valid_sample).to(torch.long) * FAULT_MODEL
+            data = data.clone()
+            data[:, 13:] = torch.where(valid_sample[:, None], systems, data[:, 13:])
+        return data, flags
+
+    def _evaluate_model(self, state, controls, time, properties):
+        if self._mass_evaluator is not None:
+            output = self._mass_evaluator(state, controls, time, properties)
+        elif self._model is not None:
+            output = self._model(state, controls, time)
+        else:
+            output = ModelOutput(
+                Wrench.zeros_like(state), torch.zeros_like(state.systems)
+            )
+        self._check_tensor(output.wrench.force_body, (self.num_envs, 3))
+        self._check_tensor(output.wrench.moment_body, (self.num_envs, 3))
+        self._check_tensor(output.systems_dot, state.systems.shape)
+        return output
+
+    @torch.no_grad()
+    def initial_rates(
+        self, state: FlightState, controls: Tensor
+    ) -> tuple[FlightState, Tensor]:
+        """Evaluate a reset candidate at tick zero without advancing the simulation.
+
+        Return prepared memory and the instantaneous SI state derivative. Invalid
+        rows have NaN rates so a trim search can reject them independently.
+        """
+        self._check_tensor(state.data, self._state.data.shape)
+        if controls.ndim != 2:
+            raise ValueError("Controls must have shape [N,A]")
+        self._check_tensor(controls, (self.num_envs, controls.shape[1]))
+        time = state.data.new_zeros(self.num_envs)
+        valid = _valid_state(state.data) & torch.isfinite(controls).all(-1)
+        if self._validate_state is not None:
+            valid &= self._validate_state(state, self._properties)
+        candidate = FlightState(torch.where(valid[:, None], state.data, self._initial))
+        candidate.quaternion.copy_(normalize_quaternion(candidate.quaternion))
+        controls = torch.where(valid[:, None], controls, 0.0)
+        ticks = torch.zeros_like(self._ticks)
+        flags = torch.zeros_like(ticks)
+        data, flags = self._prepare_stage(candidate, controls, time, ticks, flags)
+        prepared = FlightState(data)
+        properties, invalid = self._stage_mass(prepared)
+        output = self._evaluate_model(prepared, controls, time, properties)
+        rates = derivative(prepared, properties, output, self._gravity)
+        valid &= (flags == 0) & ~invalid & torch.isfinite(rates).all(-1)
+        return prepared, torch.where(valid[:, None], rates, torch.nan)
+
     @torch.no_grad()
     def step(self, controls: Tensor | None = None) -> StepResult:
         if controls is None:
@@ -293,17 +362,7 @@ class Simulation:
                 state = FlightState(torch.where(valid[:, None], data, self._state.data))
                 properties, invalid_mass = self._stage_mass(state)
                 flags = flags | invalid_mass.to(torch.long) * FAULT_MODEL
-                if self._mass_evaluator is not None:
-                    output = self._mass_evaluator(state, controls, time, properties)
-                elif self._model is not None:
-                    output = self._model(state, controls, time)
-                else:
-                    output = ModelOutput(
-                        Wrench.zeros_like(state), torch.zeros_like(state.systems)
-                    )
-                self._check_tensor(output.wrench.force_body, (self.num_envs, 3))
-                self._check_tensor(output.wrench.moment_body, (self.num_envs, 3))
-                self._check_tensor(output.systems_dot, state.systems.shape)
+                output = self._evaluate_model(state, controls, time, properties)
                 model_valid = (
                     torch.isfinite(output.wrench.force_body).all(-1)
                     & torch.isfinite(output.wrench.moment_body).all(-1)
@@ -324,27 +383,9 @@ class Simulation:
                 return derivative(state, properties, safe, self._gravity)
 
             original, time = self._state.data, self.time
-            data = original
-            if self._prepare_step is not None:
-                candidate = self._prepare_step(
-                    self._state, controls, time, self._properties, dt
-                )
-                self._check_tensor(candidate, original.shape)
-                valid_prepare = _valid_state(candidate)
-                flags = flags | (~valid_prepare).to(torch.long) * FAULT_MODEL
-                data = torch.where(valid_prepare[:, None], candidate, original)
-            if self._sampled_update is not None:
-                prepared = FlightState(data)
-                properties, invalid_mass = self._stage_mass(prepared)
-                flags = flags | invalid_mass.to(torch.long) * FAULT_MODEL
-                systems = self._sampled_update(
-                    prepared, controls, time, properties, self._ticks, dt
-                )
-                self._check_tensor(systems, self._state.systems.shape)
-                valid_sample = torch.isfinite(systems).all(-1)
-                flags = flags | (~valid_sample).to(torch.long) * FAULT_MODEL
-                data = data.clone()
-                data[:, 13:] = torch.where(valid_sample[:, None], systems, data[:, 13:])
+            data, flags = self._prepare_stage(
+                self._state, controls, time, self._ticks, flags
+            )
             k1 = stage(data, time)
             k2 = stage(data + 0.5 * dt * k1, time + 0.5 * dt)
             k3 = stage(data + 0.5 * dt * k2, time + 0.5 * dt)

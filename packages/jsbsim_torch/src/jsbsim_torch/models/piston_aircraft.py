@@ -3,6 +3,7 @@
 import hashlib
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 
 import torch
 from torch import Tensor
@@ -23,12 +24,14 @@ from ..sim.composition import (
 from ..sim.fuel import RoutedFuelMassDynamics
 from ..sim.random import CounterRandom
 from ..sim.simulation import Simulation, SimulationConfig
+from ._jsbsim_values import _value
 from .aerodynamics_xml import AirborneAerodynamics
 from .aircraft_parameters import read_aircraft_parameters
 from .aircraft_xml import AircraftXml
 from .assembly import ConfiguredSimulation
 from .piston_xml import read_piston_engines
 from .propeller_xml import read_fixed_pitch_propellers
+from .trim import LevelTrimConfig, solve_level_trim
 
 
 class _PistonPowertrain:
@@ -132,6 +135,8 @@ def build_piston_aircraft_simulation(
     initial_fuel: Tensor | None = None,
     config: SimulationConfig | None = None,
     locked_surfaces: Mapping[str, float] | None = None,
+    trim: LevelTrimConfig | None = None,
+    trim_controls: Mapping[str, float | Tensor] | None = None,
     seed: int = 0,
 ) -> ConfiguredSimulation:
     """Build a powered rigid body from direct-drive piston/propeller XML.
@@ -141,6 +146,9 @@ def build_piston_aircraft_simulation(
     rad/s in engine order. Fuel [N,K] is in kg and defaults to XML contents.
     Supplying locked_surfaces enables airborne XML aerodynamics and controls.
     The runtime integrates shaft and fuel alongside the body in still air.
+    Optional level trim uses the initial speed magnitude, yaw, fuel and altitude.
+    Supply fixed inputs such as mixture and initial guesses via trim_controls
+    as scalars or [N, field width] tensors in named control order.
     """
     if initial_body.systems.shape[1] != 0:
         raise ValueError("Initial body state must have zero subsystem columns.")
@@ -173,9 +181,10 @@ def build_piston_aircraft_simulation(
     engines = tuple(
         PistonEngine(definition.parameters, **options) for definition in definitions
     )
+    propellers = read_fixed_pitch_propellers(aircraft)
     rotors = tuple(
         DynamicPropeller(definition.build_propeller(num_envs, **options))
-        for definition in read_fixed_pitch_propellers(aircraft)
+        for definition in propellers
     )
     dry_carrier = carrier_mass_properties(
         parameters.build_dry_mass(num_envs, **options), rotors
@@ -231,7 +240,7 @@ def build_piston_aircraft_simulation(
         initial, dry_carrier, model=model, model_id=model.model_id, config=config
     )
     identities = torch.arange(num_envs, device=simulation.device, dtype=torch.long)
-    return ConfiguredSimulation(
+    runtime = ConfiguredSimulation(
         simulation,
         model,
         powertrain.controls,
@@ -241,3 +250,44 @@ def build_piston_aircraft_simulation(
         (),
         torch.zeros_like(identities),
     )
+    if trim is None:
+        if trim_controls is not None:
+            raise ValueError("trim_controls requires a trim configuration")
+        return runtime
+    if aerodynamics is None or trim_controls is None or "mixture" not in trim_controls:
+        raise ValueError(
+            "Piston trim requires airborne aerodynamics and a fixed mixture"
+        )
+    controls = initial.data.new_zeros((num_envs, powertrain.controls.size))
+    for name, value in trim_controls.items():
+        target = powertrain.controls.view(controls, name)
+        if isinstance(value, Tensor):
+            tensor(value, target.shape, target, name)
+        target[:] = value
+    mixture = powertrain.controls.view(controls, "mixture")
+    if not bool(((mixture > 0) & (mixture <= 1)).all()):
+        raise ValueError("Running trim requires mixture in (0, 1]")
+
+    limits = aircraft.aircraft.root.find("aerodynamics/alphalimits")
+    if limits is not None:
+        unit = limits.get("unit", "RAD")
+        trim = replace(
+            trim,
+            alpha_bounds=(
+                max(trim.alpha_bounds[0], _value(limits, "min", unit, "RAD")),
+                min(trim.alpha_bounds[1], _value(limits, "max", unit, "RAD")),
+            ),
+        )
+    bounds = []
+    for engine, propeller in zip(definitions, propellers, strict=True):
+        idle = engine.parameters.idle_speed_rad_s
+        rated = engine.parameters.rated_speed_rad_s
+        bounds.append((idle, rated) if propeller.spin > 0 else (-rated, -idle))
+    result = solve_level_trim(runtime, controls, trim, shaft_limits_rad_s=tuple(bounds))
+    result.require_convergence()
+    # Only publish converged rows as the constructor defaults for indexed resets.
+    runtime.simulation = Simulation(
+        result.state, dry_carrier, model=model, model_id=model.model_id, config=config
+    )
+    runtime.trim_result = result
+    return runtime

@@ -1,10 +1,10 @@
 # jsblab
 
-PyTorch batched flight dynamics and reinforcement-learning environments for UAVs.
-
-The project aims to bring JSBSim flight-dynamics capabilities into tensor-based CPU/GPU simulation and connect reusable flight tasks to rsl-rl. Its intended workflow spans physical model construction, parallel sampling, training, evaluation and policy export for multiple aircraft configurations.
-
-Generic components come before aircraft-specific assets. Generality means reusable model and task interfaces, with explicit physical envelopes and acceptance criteria. It does not imply a single policy works on every UAV or that every JSBSim feature is compatible.
+jsblab helps train and evaluate reinforcement-learning controllers for fixed-wing
+UAVs in complex flight conditions. It combines JSBSim aircraft data, batched
+PyTorch flight dynamics on CPU or GPU, and rsl-rl training. The C172P examples
+show how to define a [flight episode](#flight-episodes), train a policy and
+replay it in Viser.
 
 Implementation progress and verification evidence are maintained separately in [requirements/implementation-status.md](requirements/implementation-status.md), [the test index](requirements/test.md) and [the change log](requirements/changes.md).
 
@@ -59,16 +59,60 @@ This creates a new timestamped run ending in `_quickstart_resumed`, leaving the 
 
 ### Interactive flight viewer
 
-Use the optional Viser browser viewer for a 3D aircraft, trajectory and mjlab-style
-pause, single-step, reset and speed controls:
+Preview the C172P in Viser with the zero-action agent on CPU. This example runs
+two environments and lets you switch between them in the browser.
 
-```sh
-uv run --locked --package jsblab --extra viewer play Jsblab-Heading-C172P \
-  --agent zero --viewer viser --device cpu --num-envs 2 --steps 2990
+```bash
+uv run --locked --package jsblab --extra viewer \
+  play Jsblab-Heading-C172P \
+  --agent zero \
+  --viewer viser \
+  --device cpu \
+  --num-envs 2 \
+  --steps 2990
 ```
 
-Open the URL printed by Viser; playback starts paused. Select a checkpoint or
-export using the existing `--checkpoint-file` / `--policy-file` arguments.
+Open the URL printed by Viser. Playback starts paused. Click **Play** to run
+or **Step** to advance one control interval.
+
+#### Run a trained policy in Viser
+
+For the [300-update training example](#milestone-2-training-single-cuda-gpu),
+replace `<timestamp>` with the timestamp printed by training. Set the run
+directory in your terminal, then choose either command below.
+
+```bash
+JSBLAB_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_milestone2"
+```
+
+**Load the final PPO checkpoint** (`model_299.pt`).
+
+```bash
+uv run --locked --package jsblab --extra viewer \
+  play Jsblab-Heading-C172P \
+  --checkpoint-file "$JSBLAB_RUN_DIR/model_299.pt" \
+  --viewer viser \
+  --device cpu \
+  --num-envs 2 \
+  --steps 2990 \
+  --seed 100
+```
+
+**Load the exported TorchScript policy** (`exported/policy.pt`). Keep
+`run.json` in the run directory so `play` can verify the task and aircraft.
+
+```bash
+uv run --locked --package jsblab --extra viewer \
+  play Jsblab-Heading-C172P \
+  --policy-file "$JSBLAB_RUN_DIR/exported/policy.pt" \
+  --viewer viser \
+  --device cpu \
+  --num-envs 2 \
+  --steps 2990 \
+  --seed 100
+```
+
+For GPU inference, change `--device cpu` to `--device cuda:0`.
 See [flight viewer setup, controls and user-run verification](docs/flight-viewer.md).
 Keep `--viewer none` (the default) for matched JSON policy/baseline evaluation;
 interactive `--output` writes a separate session record.
@@ -84,6 +128,28 @@ viewer extra installs Viser and Plotly. Attribute time-series curves are on the
 auxiliary History page. Native read-only controls, bounded command sliders and
 known-capacity energy bars provide current readouts. See the viewer guide for
 native plot navigation, refresh limits and reset/clear behavior.
+
+### Preview straight and level trim
+
+Use `Jsblab-Heading-Trim-C172P` to start at 5,000 ft, 50 m/s true airspeed
+and 270° heading. The solver sets the initial attitude, throttle, shaft speed
+and trim commands. Zero actions leave those commands in effect.
+
+```bash
+uv run --locked --package jsblab --extra viewer \
+  play Jsblab-Heading-Trim-C172P \
+  --agent zero \
+  --viewer viser \
+  --device cpu \
+  --num-envs 2 \
+  --steps 299
+```
+
+For a headless report, use `--viewer none --output trim.json`. Inspect
+`trim.max_abs_residuals` and `trim.row_0` for the initial balance and controls.
+Train and replay this variant with the same task ID and the
+`c172p_track_trim` experiment directory. See the
+[level trim configuration and checks](requirements/29-level-trim.md).
 
 ### Milestone 2 training (single CUDA GPU)
 
@@ -149,6 +215,75 @@ Resume restores policy/value networks, optimizer, observation normalization, lea
 To use the registered random-turn task, replace the task ID in all commands with `Jsblab-Turn-C172P` and use the `c172p_turn` experiment directory. Keep the same task ID for training, inference and resume. Aircraft differences remain example data over shared components and the task registry. See the [full guide](docs/get-started.md) and [Milestone 2 acceptance workflow](requirements/23-generic-milestone.md#unified-milestone-2-acceptance) for baseline comparisons and complete validation.
 
 Documentation traceability for these examples: SCP-006/011/013/016/021–023, RL-001/006/007/009, TST-232/233/359–363/367 and CHG-057–060/065. Runtime acceptance remains separate from usage examples.
+
+## Flight episodes
+
+### Which flight phase does an episode start in?
+
+The task defines the starting phase through the aircraft's physical state and
+the command it must follow. All three C172P examples start airborne at 5,000 ft
+with the engine running. The aircraft XML supplies the physical model. The
+[task configuration](packages/jsblab/src/jsblab/tasks/basic_control/config/c172p/env_cfgs.py)
+sets position, body velocity, attitude, engine speed, controls and optional trim.
+
+| Task | Initial state | Command |
+| --- | --- | --- |
+| `Jsblab-Heading-C172P` | Level attitude, 202.536 ft/s forward, 270° heading, 2,400 RPM | Hold 5,000 ft and 270° ground track |
+| `Jsblab-Turn-C172P` | Same speed and altitude, randomized heading | Hold 5,000 ft and follow an independently sampled ground track |
+| `Jsblab-Heading-Trim-C172P` | Still-air level trim at 50 m/s true airspeed and 270° heading | Hold 5,000 ft and 270° ground track |
+
+For example, start 200 ft below the target and let the policy recover. Apply
+these settings before constructing the environment. The local NED down axis
+is positive downward, and this profile places the origin at sea level.
+
+```python
+from jsblab.tasks.registry import load_env_cfg
+from jsbsim_torch.math.units import FT_TO_M
+
+cfg = load_env_cfg("Jsblab-Heading-C172P")
+cfg.scene.entities["aircraft"].position_ned = (0.0, 0.0, -4800 * FT_TO_M)
+cfg.commands["track"].altitude_ft = 5000.0
+cfg.terminations["altitude_limit"].params["threshold_ft"] = 1000.0
+```
+
+The example edits a local configuration. For a reusable train/play variant,
+apply the settings in the task factory and [register the variant](packages/jsblab/src/jsblab/tasks/basic_control/config/c172p/__init__.py).
+A runway start also requires ground contact, suitable propulsion settings and
+phase-specific commands and termination rules.
+
+### How much deviation ends an episode?
+
+At each 0.2 s control step, the C172P tasks compare altitude and ground track
+with the current command. Ground track comes from horizontal NED velocity.
+The angular error uses the shortest signed difference, so 359° and 1° are
+2° apart. A crosswind can make ground track differ from nose heading.
+
+| Decision | C172P rule |
+| --- | --- |
+| [Reward](packages/jsblab/src/jsblab/tasks/basic_control/mdp/rewards.py) | Each error reduces its reward component continuously. The altitude component halves at 150 ft and the track component halves at 8°. The two components have equal weight. |
+| [Evaluation](packages/jsblab/src/jsblab/tasks/basic_control/mdp/metrics.py) | A sample counts as on target when both absolute errors are at most 150 ft and 8°. |
+| [Early termination](packages/jsblab/src/jsblab/tasks/basic_control/mdp/terminations.py) | Absolute altitude error must exceed 1,000 ft. With a 5,000 ft target, this means below 4,000 ft or above 6,000 ft. Any track error alone allows recovery. |
+
+The 4,800 ft example starts outside the evaluation tolerance and inside the
+recovery range. Physics or observation faults also end an episode. The normal
+episode limit is 299 control steps (59.8 s). Training staggers the initial
+episode counters, so the first episode in a row can be shorter.
+
+### What state does a reset restore?
+
+With automatic reset enabled, only finished environments restart. Each gets
+its configured initial position, velocity, attitude, angular rates, shaft
+speed, fuel and subsystem memory, plus its default controls. The example
+above restarts at 4,800 ft with a 5,000 ft target. The trimmed task reuses
+the solution computed at construction. The turn task samples a fresh initial
+heading and target track on each ordinary reset.
+
+The [environment](packages/jsblab/src/jsblab/envs/manager_based_rl_env.py)
+resets episode counters and histories while training continues with the
+current policy. For a finished row, `step()` returns the next episode's
+initial observation. Inspect `extras["final_obs"]` and
+`extras["termination_terms"]` for the previous episode's last observation
+and the reasons it ended.
 
 ## Package boundaries
 

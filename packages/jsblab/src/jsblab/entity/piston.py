@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from jsbsim_torch import FlightState, SimulationConfig
 from jsbsim_torch.math.rotation import from_euler
-from jsbsim_torch.models import build_piston_aircraft_simulation
+from jsbsim_torch.models import LevelTrimConfig, build_piston_aircraft_simulation
 
 from jsblab.viewer.viewer_config import FlightTelemetryChannelCfg
 
@@ -16,6 +16,7 @@ from .entity import AircraftEntityCfg
 class PistonAircraftCfg(AircraftEntityCfg):
     initial_rpm: float = 0.0
     locked_surfaces: dict[str, float] = field(default_factory=dict)
+    trim: LevelTrimConfig | None = None
 
     def get_telemetry_channels(self, runtime):
         """Piston-profile state semantics, independent of aircraft/task identity."""
@@ -69,6 +70,8 @@ class PistonAircraftCfg(AircraftEntityCfg):
             state,
             initial_shaft_speed=speed,
             locked_surfaces=self.locked_surfaces,
+            trim=self.trim,
+            trim_controls=self.controls if self.trim is not None else None,
             config=SimulationConfig(dt=sim_cfg.dt, decimation=decimation),
             seed=seed,
         )
