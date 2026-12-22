@@ -82,6 +82,64 @@ class PropellerTests(TensorTest):
             result.wrench.moment_body, [[10 / math.pi, 0.0, -10.0 - 0.2 * math.pi]]
         )
 
+    def test_mach_curves_match_separate_lookups_on_different_grids(self):
+        """PRF-003, TST-433. Either Mach curve can be absent."""
+        for dtype in (torch.float32, torch.float64):
+
+            def curve(rows, values, dtype=dtype):
+                return Table1D(self.tensor(rows, dtype), self.tensor(values, dtype))
+
+            ct = curve([0, 1, 3], [0.12, 0.08, 0.02])
+            cp = curve([0, 2], [0.2, 0.1])
+            thrust = curve([0.7, 1.0], [1, 0.6])
+            power = curve([0.1, 0.8, 1.2], [1, 1.1, 1.5])
+            omega = self.tensor([100, 200, 300, 150], dtype)
+            sound = self.tensor([150, 120, 85, 110], dtype)
+            axial = self.tensor([0, 10, 65, 12], dtype)
+            zeros = torch.zeros_like(axial)
+            velocity = torch.stack((axial, zeros, zeros), -1)
+            ones = torch.ones_like(omega)
+            axis = torch.stack((ones, zeros, zeros), -1)
+            origin = torch.zeros_like(axis)
+            turns = omega / (2 * math.pi)
+            j = axial / turns
+            mach = torch.hypot(0.5 * omega, axial) / sound
+            for tm, pm in (
+                (None, None),
+                (thrust, None),
+                (None, power),
+                (thrust, power),
+            ):
+                prop = Propeller(
+                    ones,
+                    axis,
+                    origin,
+                    ones,
+                    ones,
+                    ct,
+                    cp,
+                    thrust_mach=tm,
+                    power_mach=pm,
+                )
+                result = prop.evaluate(
+                    omega, velocity, ones, origin, origin, speed_of_sound=sound
+                )
+                expected_ct = ct(j) * (tm(mach) if tm is not None else ones)
+                expected_cp = cp(j) * (pm(mach) if pm is not None else ones)
+                torch.testing.assert_close(
+                    result.wrench.force_body[:, 0], turns.square() * expected_ct
+                )
+                torch.testing.assert_close(
+                    result.load_torque, turns.square() * expected_cp / (2 * math.pi)
+                )
+                invalid = velocity.clone()
+                invalid[-1, 1] = torch.inf
+                bad = prop.evaluate(
+                    omega, invalid, ones, origin, origin, speed_of_sound=sound
+                )
+                self.close(bad.valid, [True, True, True, False], atol=0, rtol=0)
+                self.assertTrue(bool(torch.isnan(bad.shaft_power[-1])))
+
     def test_reverse_inflow_is_explicitly_invalid(self):
         result = self.propeller().evaluate(
             self.tensor([20 * math.pi]),

@@ -57,14 +57,14 @@ class RewardManager(ManagerBase):
         *,
         scale_by_dt: bool = True,
     ):
-        self._term_names: list[str] = list()
-        self._term_cfgs: list[RewardTermCfg] = list()
-        self._class_term_cfgs: list[RewardTermCfg] = list()
+        self._term_names: list[str] = []
+        self._term_cfgs: list[RewardTermCfg] = []
+        self._class_term_cfgs: list[RewardTermCfg] = []
         self._scale_by_dt = scale_by_dt
 
         self.cfg = deepcopy(cfg)
         super().__init__(env=env)
-        self._episode_sums = dict()
+        self._episode_sums = {}
         for term_name in self._term_names:
             self._episode_sums[term_name] = torch.zeros(
                 self.num_envs, dtype=env.dtype, device=self.device
@@ -111,11 +111,19 @@ class RewardManager(ManagerBase):
         if env_ids is None:
             env_ids = slice(None)
         extras = {}
-        for key in self._episode_sums.keys():
-            episodic_sum_avg = torch.mean(self._episode_sums[key][env_ids])
-            extras["Episode_Reward/" + key] = (
-                episodic_sum_avg / self._env.max_episode_length_s
-            )
+        for key in self._episode_sums:
+            sums = self._episode_sums[key][env_ids]
+            duration = self._env.max_episode_length_s
+            if duration is None:
+                # Continuous play can end individual rows at different times.
+                elapsed = (
+                    self._env.episode_length_buf[env_ids].clamp_min(1)
+                    * self._env.step_dt
+                )
+                rate = (sums / elapsed).mean()
+            else:
+                rate = sums.mean() / duration
+            extras["Episode_Reward/" + key] = rate
             self._episode_sums[key][env_ids] = 0.0
         for term_cfg in self._class_term_cfgs:
             term_cfg.func.reset(env_ids=env_ids)

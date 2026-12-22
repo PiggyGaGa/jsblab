@@ -22,6 +22,11 @@ class RslRlVecEnvWrapper(VecEnv):
         self.num_envs = self.unwrapped.num_envs
         self.device = torch.device(self.unwrapped.device)
         self.max_episode_length = self.unwrapped.max_episode_length
+        if self.max_episode_length is None:
+            # VecEnv requires an integer. Only the native environment decides resets.
+            self.max_episode_length = torch.iinfo(
+                self.unwrapped.episode_length_buf.dtype
+            ).max
         self.num_actions = self.unwrapped.action_manager.total_action_dim
         self._modify_action_space()
 

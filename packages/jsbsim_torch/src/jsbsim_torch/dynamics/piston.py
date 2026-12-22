@@ -6,9 +6,10 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from ..math._checks import tensor
+from ..math._checks import finite_rows, tensor
 from ..math.tables import Table1D
 from ..math.units import HP_TO_W
+from ..profiling import physics_phase
 
 # JSBSim v1.3.3 FGPiston default mixture-efficiency correlation.
 _MIXTURE_EFFICIENCY = (
@@ -115,6 +116,7 @@ class PistonEngine:
         ).unbind(-1)
         self._mixture_efficiency = Table1D(rows, values)
 
+    @physics_phase("Engine demand", kernel=True)
     def demand(
         self,
         shaft_speed: Tensor,
@@ -131,13 +133,8 @@ class PistonEngine:
         for value in (shaft_speed, throttle, mixture, pressure, temperature, mach):
             tensor(value, shaft_speed.shape, reference)
         valid = (
-            torch.isfinite(shaft_speed)
-            & (shaft_speed >= 0)
-            & torch.isfinite(throttle)
-            & torch.isfinite(mixture)
-            & torch.isfinite(pressure)
+            (shaft_speed >= 0)
             & (pressure > 0)
-            & torch.isfinite(temperature)
             & (temperature > 0)
             & (mach >= 0)
             & (mach < 1)
@@ -175,8 +172,8 @@ class PistonEngine:
         friction = p.static_fmep_pa + p.dynamic_fmep_pa_per_m_s * piston_speed
         static = p.static_friction_w * (shaft_speed / p.idle_speed_rad_s).clamp(0, 1)
         loss_power = (friction - pumping) * cycle_volume_rate + static
-        valid &= (
-            torch.isfinite(fuel_rate) & (fuel_rate >= 0) & torch.isfinite(loss_power)
+        valid &= (fuel_rate >= 0) & finite_rows(
+            shaft_speed, throttle, mixture, pressure, temperature, fuel_rate, loss_power
         )
         return PistonDemand(
             manifold,
@@ -187,6 +184,7 @@ class PistonEngine:
             valid,
         )
 
+    @physics_phase("Engine output", kernel=True)
     def evaluate(
         self, demand: PistonDemand, *, fuel_delivery: Tensor | None = None
     ) -> PistonResult:

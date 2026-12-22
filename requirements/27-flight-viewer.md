@@ -136,8 +136,8 @@ The main 3D viewport defaults to Attitude at `ViewerConfig.attitude_distance`
 but displayed translation is zero. Actual world position remains in native
 state, telemetry and the trajectory buffer. The trajectory mode uses the
 existing `distance`, follow/free camera and world geometry. User orbit offsets
-and view presets survive mode switches separately; manual reset/row switch clears
-camera caches. No camera-fit operation uses the trajectory's growing bounds.
+and view presets survive mode switches separately. Manual reset clears camera
+caches. VIS-017 preserves them across row switches. Camera fitting ignores trail length.
 
 The right control panel and left Position and speed panel use native docking
 and minimize controls. Four existing position/speed series start enabled. The
@@ -441,3 +441,281 @@ fixture uses the bundled SGS dynamics XML and temporary OBJ geometry. The
 C172P developer Blender file has been removed from the asset copy at the
 user's request. Its original upstream source remains available. TST-399
 Passed at `23ddd20` (CHG-089).
+
+## Parallel aircraft display (CHG-093)
+
+VIS-016 extends VIS-003. Render the selected aircraft and up to
+`ViewerConfig.max_extra_envs` peers (default two) in Viser. Keep the selected
+row's telemetry, history, trajectory and follow camera independent of peer
+visibility. The display must never modify native state, observations or rewards.
+Attitude uses labeled, fixed comparison slots with configurable spacing.
+Trajectory uses unmodified physical ENU positions, including overlaps.
+
+The copied `viewer/viser/scene.py` and `viewer/offscreen_renderer.py` follow
+`thirdparty/mjlab/src/mjlab/`. The corresponding adjacent `../mjlab/src/mjlab/`
+sources were also reviewed. Retain selected-only slicing, batched handle updates
+and the configured extra environment limit. VIS-017 supersedes the original
+primary-first ordering because native flight origins coincide.
+Use Viser's batched GLB for multiple static instances, composing each FRD
+visual origin, CG and rotation before transfer. Supply missing UVs for
+untextured Assimp parts because Viser 1.1.1 merges primitives for instancing.
+The single aircraft path retains its frame and GLB. Aircraft without visual
+assets use the existing glyph in each visible slot.
+
+TST-405 and TST-406 run together via `bash tests/integration/verify_flight_viewer.sh`.
+Allow roughly 1–5 minutes and 2–4 GiB RAM on CPU with dependencies installed.
+Logs, environment inventory and source manifests go to
+`outputs/flight-viewer/cpu.*/`. No PPO training is involved. For TST-407,
+run the four-aircraft command in the README, open Viser and check the
+labels, independent attitudes, selected-only control, row selection, actual
+trajectory and new start states on reset. Allow another 2–5 minutes with a
+WebGL browser. The manual preview writes no report by default.
+
+## Stable environment selection (CHG-094)
+
+VIS-017 follows the persistent environment IDs in
+`../mjlab/src/mjlab/viewer/viser/scene.py` and the copied `viewer/viser/scene.py`.
+Keep the batched GLB and glyph order independent of the inspected row. In
+Attitude, assign slot `env_idx % capacity` and replace only its occupant when
+selecting an unseen environment. Single selection still uses the centered slot.
+Emphasize the selected label and retain camera position and target on selection.
+In Trajectory, resume following from the new position without applying the
+distance between two aircraft as camera motion. Bind telemetry and the new
+trail to the selected row and its own episode counter.
+
+TST-408 uses the same CPU script and resources as TST-405. For the manual
+check, pause the four-aircraft preview, orbit and zoom, then switch from
+Env 0 to Env 3 and back. Verify stable airplane and label locations, changed
+selection emphasis and the current environment in Playback. Repeat in Trajectory and check that
+the camera stays still on selection and follows subsequent movement.
+
+## Playback-only viewer (CHG-095)
+
+VIS-018 supersedes earlier requirements to mount data tabs and independent plots
+in the active viewer. The main 3D scene and right-hand Playback tab retain
+status, faults, timing, simulation controls, environment selection and cameras.
+Keep the optional in-scene Trajectory mode and its selected-row trail. Do not
+create the Flight, Controls, Systems or History tabs or either spatial chart.
+
+As in `../mjlab/src/mjlab/viewer/viser/viewer.py`, keep simulation controls
+separate from overlay setup. Use the copied playback controls and BaseViewer
+lifecycle. Leave the flight panel and plotting components available for
+standalone use. Read selected-row telemetry when building the session summary
+so `jsblab-viewer/v1` retains its `flight` snapshot without per-frame panel work.
+
+TST-409 uses the CPU command and resource budget for TST-405. Check the
+playback-only layout and exercise panel components separately. For manual
+review, restart the README preview and check the full-width scene, single
+Playback tab, environment selection, pause, step and in-scene trail.
+
+## Online signal analysis (CHG-096)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| VIS-019 | Provide task-independent selected-environment signals on the existing play clock. Use English names, units, aircraft capabilities, cached observations, targets and completed transition values. Preserve unavailable samples as gaps, bound history and separate episodes. | TST-410/411 |
+| VIS-020 | Offer 3D, live analysis and split views over the same Viser session. Support searchable signals, drag and drop, unit-aware overlays, synchronized cursors, zoom, pan and live follow. Keep VIS-018's Playback layout. Serve only live memory and stop with the viewer. | TST-411/412 |
+
+### Sources and design
+
+Use the copied mjlab BaseViewer, Viser controls and native flight telemetry.
+The applicable sources in `../mjlab/src/mjlab/viewer/viser/` and
+`thirdparty/mjlab/src/mjlab/viewer/viser/` are `viewer.py`, `overlays.py`
+and `term_plotter.py`. The manager iteration, selected environment,
+bounded histories, reset on context change and paused-step handling inform
+`packages/jsblab/src/jsblab/analysis/signals.py`. Keep the copied license
+and attribution. Read observations from the committed buffer so display
+cannot sample noise again. Keep raw weighted reward rates distinct from
+the potentially time-scaled total. Optional per-component labels live in
+`ViewerConfig.signal_names`. Keep task and aircraft identifiers out of the
+analysis module. Use only the selected row of observation and target terms
+up to 128 components, leaving large feature maps on the original device.
+
+### Main page integration (CHG-097)
+
+VIS-021 requires the English **Viser 3D**, **Live Analysis** and **Split**
+views on the existing Viser page. Keep the 3D client mounted, preserve the
+chart layout, and let each browser resize the split with a draggable divider.
+TST-411/413 cover this change. This supersedes CHG-096's extra HTTP port.
+
+Follow `../mjlab/src/mjlab/viewer/viser/viewer.py` and use public
+`gui.add_html` handles. The installed Viser 1.1.1 client renders the supplied
+HTML in `client/src/components/Html.tsx`. Embed only packaged code in a
+same-origin srcdoc frame. Use a manual HTML popover to avoid clipping inside
+the control dock, keeping the controls and canvas in their original DOM.
+The browser needs support for popovers and CSS :has(). Reuse the jsblab
+prototype's SVG and browser interactions for synchronized charts. Separate
+escaped JSON updates travel over the existing Viser connection. Bounded
+sample blocks allow late clients to recover the current window even when
+Viser coalesces intermediate GUI updates. No additional runtime dependency,
+frontend build or second simulation is needed.
+Only the viewer thread reads the environment. Capture the initial state and
+each new control step, including multiple steps per rendered frame. Clear
+the time series when switching environments. Keep the layout and mark
+episode boundaries within the same window as specified in VIS-027.
+The live workspace has no recording, file input, playback or export.
+Headless execution and the final session summary keep their existing contracts.
+
+### User-run acceptance
+
+Run `bash tests/integration/verify_flight_viewer.sh` for TST-410/411/413.
+Allow 1–5 minutes of CPU time and up to 4 GiB RAM after dependency downloads.
+The script uses a loopback Viser port and saves logs, installed versions,
+source hashes and status under `outputs/flight-viewer/cpu.<suffix>/`.
+
+For TST-412/413 use a WebGL browser and the command below. Budget 2–5 minutes
+and up to 4 GiB RAM. Record browser observations alongside the CPU logs.
+The preview writes no signals to disk.
+
+```sh
+uv run --locked --package jsblab --extra viewer play Jsblab-Heading-Random-C172P \
+  --agent zero --viewer viser --device cpu --num-envs 4 --max-extra-envs 3 \
+  --steps 299 --seed 100
+```
+
+1. Open the Viser URL. Step while paused. Confirm
+   one sample per step and no new points while paused.
+2. Play in split view. Check the moving aircraft, simulation time and
+   English names and units. Overlay the ground track target and feedback. Add
+   True airspeed and confirm a separate chart. Test search, removal,
+   linked cursor, zoom, pan and follow.
+3. Switch views without restarting play. Switch environments and reset.
+   Verify the selected environment starts a fresh series. Resetting the
+   same environment preserves the window, breaks traces at the marker
+   and retains chart selection without a stale reward value.
+4. Verify English controls and hints in all views. Drag the divider in both
+   directions. Confirm the 3D canvas and plots resize without clipping or
+   restarting. Switch away and back to check the width. Try arrow keys and
+   double-click to restore equal widths. Confirm one Viser origin and no
+   analysis HTTP polling. Open a second browser tab mid-flight to check
+   history and independent layouts. End play with Ctrl+C and check that the
+   viewer shows disconnection or **Waiting for Viser**.
+
+### Fixed workspace header (CHG-098)
+
+VIS-022 keeps the full-width jsblab navigation bar at the same position in
+every view. The divider belongs to the workspace below it. Clip the embedded
+overlay around the 3D pane so the existing Viser controls receive input.
+Resize charts when their pane changes width, including during a paused step.
+
+For TST-414, repeat the TST-412 browser preview above at a fixed window size.
+Cycle through all three views and drag the divider both ways. Check that
+the bar spans the window, its buttons stay in place and the divider starts
+below it. Verify camera orbit, Playback controls, chart resizing while paused,
+keyboard adjustment and double-click reset. Repeat after resizing the window.
+
+### Task comparisons (CHG-099)
+
+VIS-023 lets tasks pair existing target and feedback signals and optionally
+reference an error. Preserve the single signal catalog, original groups and
+manager reads used by VIS-019. The copied mjlab term plotter and overlays
+provide selected-row histories but lack task-specific physical relationships.
+Declare these in ViewerConfig and resolve exact group/name paths to existing
+column indices only when the schema changes. Require equal unit labels.
+Use the task's signed error, including wrapped track error. Keep user edits
+when new terms appear. Fall back to the general layout without valid pairs.
+
+TST-415 uses the TST-410 CPU command and resource budget above. Repeat the
+TST-412 preview. Check altitude in feet and ground track in degrees, dashed
+targets, solid feedback, and cursor errors. Search for Target ground track and
+check that Ground track and Ground track error are returned once in their original
+groups. Remove a chart, change environment and restore the task charts with
+Reset layout.
+
+### Target reference frames (CHG-100)
+
+VIS-024 requires target labels to identify the physical quantity, reference
+and direction where relevant. Keep those meanings in the task configuration
+and retain the existing mjlab-derived term selector and unit metadata.
+Allow long labels to wrap in the signal list and chart legends. Preserve
+command values, observation order, reference frames and comparison bindings.
+
+For TST-416, use the TST-410 CPU command and TST-412 browser preview above.
+Inspect RL Targets and the chart legends in both Live Analysis and a narrow
+Split view. Check the local NED altitude reference in feet and the clockwise
+ground track reference in degrees. Search for each target and confirm the
+feedback and signed error remain associated.
+
+### RL signal group labels (CHG-101)
+
+VIS-025 displays RL Targets and RL Observations in the signal list, search
+and tooltips. Preserve signal names, group keys and chart bindings.
+For TST-417, use the TST-412 preview. Search for each prefixed group and
+inspect the signal and legend tooltips. Confirm unchanged comparison charts.
+
+### RL signal sources (CHG-102)
+
+VIS-026 extends the RL prefix to Actions, Processed actions, Clipping,
+Reward, Reward rates and Metrics. Preserve simulator labels and internal
+keys. For TST-418, step the TST-412 preview and search for `RL` alone.
+Confirm only available RL groups appear, including transition values.
+Clear the search and verify Commands, Actuators and flight state retain
+their original labels. Check the chart tooltips and paired signal search.
+
+## Continuous play and live history (CHG-103)
+
+ENV-019 and VIS-027 extend the copied mjlab train/play registration and
+viewer lifecycle. The reference paths under `../mjlab/src/mjlab/` are
+`scripts/play.py`, `viewer/base.py`, `envs/manager_based_rl_env.py`,
+`envs/mdp/terminations.py` and `tasks/velocity/config/g1/env_cfgs.py`.
+See also `thirdparty/mjlab/src/mjlab/scripts/play.py`. The G1 play example
+uses a very long finite episode. Continuous flight uses an explicit absent
+horizon so no time threshold can trigger a reset.
+
+- ENV-019 preserves finite training and rejects an absent training horizon.
+  The four basic-control tasks train for up to 299 control steps per episode.
+  Play defaults to no episode limit. A positive finite `--episode-length-s`
+  enables one. The shared timeout mask is false when the limit is absent.
+  Only the rsl-rl adapter supplies an integer maximum for its public contract.
+  Unbounded reward logs use elapsed duration per row, with a one-step minimum.
+  Task and fault handling remain independent of the horizon. Viser uses the
+  copied open-ended loop unless `--steps` is provided. Headless evaluation
+  defaults to 299 steps. Milestone 2 comparisons specify 59.8 s explicitly.
+- VIS-027 uses a fixed-capacity deque and a viewer-relative simulation
+  clock. History advances across automatic and manual resets of the same
+  row. Break traces and mark the boundary. Evict old markers with samples.
+  Start a fresh series on row changes. Deduplicate paused frames. Preserve
+  the existing one-port feed, bounded late-client replay and chart controls.
+  This supersedes the earlier VIS-019 reset clearing behavior for signals.
+  Three-dimensional trails remain episode-local.
+
+TST-419/420 use `bash tests/integration/verify_flight_viewer.sh`. With a
+cached environment allow 1–5 minutes on CPU and up to 4 GiB RAM. Evidence
+is under `outputs/flight-viewer/cpu.<suffix>/`. For the browser review,
+allow a further 2–6 minutes on CPU and up to 4 GiB RAM.
+
+```bash
+mkdir -p outputs/flight-viewer
+uv run --locked --package jsblab --extra viewer play Jsblab-Heading-Trim-C172P \
+  --agent zero --viewer viser --device cpu --num-envs 4 --max-extra-envs 3 \
+  --seed 100 --steps 340 --output outputs/flight-viewer/continuous.json
+```
+
+Click **Play**. Check the episode does not end solely at step 299. After
+300 samples the window stays full as the oldest sample leaves. Observe
+increasing sample IDs and time. Repeat with `--episode-length-s 20` and
+a separate output path. Check markers, disconnected lines, manual reset
+while paused, and a fresh series after changing the selected environment.
+An altitude excursion or fault is an independent event.
+
+## Viewer timing (CHG-104)
+
+VIS-028 preserves the copied `viewer/base.py` budget and speed controls.
+Restart the short rate window on resume to exclude paused time. Instrument
+the existing synchronous flight loop with standard-library host clocks.
+Expose cumulative mean milliseconds per completed batch in Timing and JSON.
+Avoid device synchronization, changes to the solver or a second simulation.
+
+TST-421 uses the CPU script above and the [comparison procedure](../docs/flight-viewer.md#diagnosing-actual-rt).
+Hold the policy, seed, batch and target speed constant. Record both sets of
+host times, observe Actual RT after warm-up and check pause/resume. Distinguish
+the control budget, host component costs and browser frame rate. On CUDA
+asynchronous work can be attributed to a subsequent readback. Do not infer a
+component bottleneck from the aggregate rate alone.
+
+## Physics Breakdown (CHG-108)
+
+VIS-029 extends Timing with an optional, bounded, batch-wide capture.
+The original VIS-028 host timers remain asynchronous. Only explicit CUDA
+captures wait on a final stream event per measured step. See the
+[profiling contract](31-physics-profiling.md) for PRF-001/002, the mjlab
+source mapping, timing semantics, TST-428–432 and CPU evidence.

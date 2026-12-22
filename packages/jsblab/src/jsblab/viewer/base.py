@@ -76,7 +76,7 @@ from abc import ABC, abstractmethod
 from collections import deque
 from dataclasses import dataclass
 from enum import Enum, IntEnum
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 import torch
 
@@ -148,7 +148,17 @@ class ViewerAction(Enum):
 class BaseViewer(ABC):
     """Abstract base class for environment viewers."""
 
-    SPEED_MULTIPLIERS = [1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1.0, 2.0, 4.0, 8.0]
+    SPEED_MULTIPLIERS: ClassVar[list[float]] = [
+        1 / 32,
+        1 / 16,
+        1 / 8,
+        1 / 4,
+        1 / 2,
+        1.0,
+        2.0,
+        4.0,
+        8.0,
+    ]
 
     def __init__(
         self,
@@ -185,6 +195,7 @@ class BaseViewer(ABC):
         self._stats_last_time = 0.0
         self._fps = 0.0
         self._sps = 0.0
+        self._last_policy_seconds = 0.0
 
         # Action queue, drained on main thread each tick.
         self._actions: deque[tuple[ViewerAction, Any | None]] = deque()
@@ -269,6 +280,10 @@ class BaseViewer(ABC):
         self._last_error = None
         self._sim_budget = 0.0
         self._last_tick_time = time.perf_counter()
+        # Exclude time spent paused and frames rendered during that pause.
+        self._stats_last_time = self._last_tick_time
+        self._stats_steps = self._stats_frames = 0
+        self._fps = self._sps = 0.0
         self.log("[INFO] Simulation resumed", VerbosityLevel.INFO)
 
     def toggle_pause(self) -> None:
@@ -286,8 +301,10 @@ class BaseViewer(ABC):
         """
         try:
             with torch.no_grad():
+                start = time.perf_counter()
                 obs = self.env.get_observations()
                 actions = self.policy(obs)
+                self._last_policy_seconds = time.perf_counter() - start
                 result = self.env.step(actions)
                 dones = result[2]
                 # Gymnasium-style envs report truncations separately.
@@ -299,7 +316,7 @@ class BaseViewer(ABC):
                 self._step_count += 1
                 self._stats_steps += 1
                 return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - Pause and surface any policy or simulator error.
             self._last_error = traceback.format_exc()
             self.log(
                 f"[ERROR] Exception during step:\n{self._last_error}",

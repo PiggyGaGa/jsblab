@@ -116,9 +116,85 @@ class VisualSceneTests(unittest.TestCase):
         self.assertEqual(chunk_type, 0x4E4F534A)
         gltf = json.loads(data[20 : 20 + json_length])
         self.assertTrue(gltf["meshes"])
+        attributes = {
+            frozenset(primitive["attributes"])
+            for mesh in gltf["meshes"]
+            for primitive in mesh["primitives"]
+        }
+        self.assertEqual(len(attributes), 1)
+        self.assertIn("TEXCOORD_0", next(iter(attributes)))
         self.assertTrue(gltf["images"])
         self.assertTrue(all("bufferView" in image for image in gltf["images"]))
         self.assertTrue(all("uri" not in image for image in gltf["images"]))
+
+    def test_batched_mesh_tracks_individual_cg_and_never_offsets_real_trail(self):
+        visual = VisualMesh(Path("demo.ac"), (1, 0, 0), (0, 0, np.pi / 2), 2)
+        server = MagicMock()
+        server.scene.add_label.side_effect = [MagicMock(), MagicMock()]
+        cfg = ViewerConfig(max_extra_envs=1)
+        state = FlightState.zeros(4)
+        state.position_ned[3] = torch.tensor([1.0, 2.0, -3.0])
+        state.position_ned[0] = torch.tensor([4.0, 5.0, -6.0])
+        # A north-facing primary and an east-facing neighbor.
+        state.quaternion[0] = torch.tensor([2**-0.5, 0.0, 0.0, 2**-0.5])
+        before = state.data.clone()
+        cg = torch.zeros(4, 3)
+        cg[0, 0] = 0.5
+        env = SimpleNamespace(
+            sim=SimpleNamespace(
+                read_state=MagicMock(
+                    side_effect=lambda ids: FlightState(state.data[ids])
+                ),
+                read_mass_sample=MagicMock(return_value=SimpleNamespace(cg_body=cg)),
+            ),
+            runtime=SimpleNamespace(episodes=torch.zeros(4, dtype=torch.int64)),
+            common_step_counter=0,
+        )
+        with patch(
+            "jsblab.viewer.flight_scene.load_visual_glb", return_value=b"glTF"
+        ) as load:
+            scene = FlightViserScene(server, cfg, num_envs=4, visual=visual)
+            scene.sample(env, 3)
+            env.sim.read_state.assert_called_once_with([0, 3])
+            self.assertEqual(scene._labels[1].text, "Env 3 (selected)")
+            mesh = scene._mesh
+            np.testing.assert_allclose(
+                mesh.batched_positions, [[0.5, 0, 0], [16, 1, 0]], atol=1e-6
+            )
+            np.testing.assert_allclose(mesh.batched_wxyzs[1], [0, 1, 0, 0], atol=1e-6)
+            np.testing.assert_allclose(mesh.batched_scales, [2, 2])
+            positions = mesh.batched_positions.copy()
+            orientations = mesh.batched_wxyzs.copy()
+            labels = [label.position.copy() for label in scene._labels]
+            scene.sample(env, 0)
+            np.testing.assert_array_equal(mesh.batched_positions, positions)
+            np.testing.assert_array_equal(mesh.batched_wxyzs, orientations)
+            for label, original in zip(scene._labels, labels, strict=True):
+                np.testing.assert_array_equal(label.position, original)
+            self.assertEqual(scene._labels[0].text, "Env 0 (selected)")
+            self.assertEqual(scene._labels[1].text, "Env 3")
+            self.assertGreater(
+                scene._labels[0].font_screen_scale, scene._labels[1].font_screen_scale
+            )
+            np.testing.assert_array_equal(scene.trail.points[0], [5, 4, 6])
+            env.runtime.episodes[3] = 4
+            scene.sample(env, 3)
+            self.assertEqual(scene.trail.key, (3, 4))
+            scene.set_mode("Trajectory")
+            np.testing.assert_allclose(
+                mesh.batched_positions, [[5.5, 4, 6], [2, 2, 3]], atol=1e-6
+            )
+            self.assertFalse(scene._labels[0].visible)
+            self.assertTrue(scene._labels[1].visible)
+            np.testing.assert_array_equal(scene.trail.points[0], [2, 1, 3])
+            scene.set_show_only_selected(True)
+            scene.sample(env, 3)
+            env.sim.read_state.assert_called_with([3])
+            self.assertEqual(len(scene.trail.points), 1)
+            self.assertEqual(mesh.batched_positions.shape, (1, 3))
+            torch.testing.assert_close(before, state.data)
+            load.assert_called_once()
+            server.scene.add_batched_glb.assert_called_once()
 
     def test_mesh_loaded_once_and_offset_tracks_selected_cg(self):
         visual = VisualMesh(Path("demo.ac"), (1, 2, 3), (0, 0, 0), 2)

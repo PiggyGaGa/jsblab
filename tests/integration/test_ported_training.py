@@ -27,7 +27,7 @@ class PortedTrainingTests(unittest.TestCase):
             temporary = tempfile.TemporaryDirectory()
             self.addCleanup(temporary.cleanup)
             root = Path(temporary.name)
-        cfg = replace(TrainConfig.from_task(TASK), gpu_ids=None)
+        cfg = replace(TrainConfig.from_task(TASK), gpu_ids=None, physics_mode="eager")
         cfg.env.scene.num_envs = 4
         cfg.agent.max_iterations = 2
         cfg.agent.num_steps_per_env = 4
@@ -75,7 +75,13 @@ class PortedTrainingTests(unittest.TestCase):
         torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
         self.assertTrue(bool(torch.isfinite(actual).all()))
         wrapped.close()
-        options = dict(num_envs=4, steps=8, device="cpu", seed=100)
+        options = {
+            "num_envs": 4,
+            "steps": 8,
+            "device": "cpu",
+            "seed": 100,
+            "physics_mode": "eager",
+        }
         regular = run_play(TASK, PlayConfig(checkpoint_file=str(checkpoint), **options))
         exported_result = run_play(
             TASK, PlayConfig(policy_file=str(source / "exported/policy.pt"), **options)

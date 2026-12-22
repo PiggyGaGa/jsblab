@@ -44,6 +44,8 @@ class TrainCliTests(unittest.TestCase):
                 "model_2.pt",
                 "--gpu-ids",
                 "None",
+                "--physics-mode",
+                "compiled",
             ],
         )
         self.assertEqual(cfg.env.scene.num_envs, 8)
@@ -51,6 +53,8 @@ class TrainCliTests(unittest.TestCase):
         self.assertTrue(cfg.agent.resume)
         self.assertEqual(cfg.agent.load_checkpoint, "model_2.pt")
         self.assertIsNone(cfg.gpu_ids)
+        self.assertEqual(cfg.physics_mode, "compiled")
+        self.assertEqual(train.TrainConfig.from_task(TASK).physics_mode, "auto")
         other = load_env_cfg(TASK)
         self.assertEqual(other.scene.num_envs, 64)
         self.assertIn("Jsblab-Turn-C172P", list_tasks())

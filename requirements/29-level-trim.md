@@ -133,7 +133,7 @@ uv run --locked --package jsblab play Jsblab-Heading-Trim-C172P \
   --output outputs/level-trim.json
 ```
 
-Use the [Viser example](../README.md#preview-straight-and-level-trim)
+Use the [Viser example](../docs/tasks/Jsblab-Heading-Trim-C172P.md#play)
 for visual inspection. Allow a few minutes and up to 4 GiB RAM on CPU
 after installing the viewer dependencies. The terminal prints the browser
 URL and the session summary.

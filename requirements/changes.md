@@ -747,3 +747,195 @@
 
 - TRM-001–003, FDM-007/008/009, TST-395/402/403. User-run evidence in `outputs/piston-aircraft/cpu.1hWzyp/` records 32 aircraft tests, including five trim cases, and 246 backend tests Passed on CPU with Python 3.10.12 and Torch 2.14.1+cu130.
 - The run used the working tree based on `23ddd20`. The source guard Passed and the recorded hashes match the files prepared for commit. Trim playback report review remains Pending user execution.
+
+## CHG-093: Display parallel flights and sample recovery starts
+
+- VIS-016, SCP-022/023, TST-405/407. Extend Viser with bounded, labeled Attitude slots, native Trajectory positions, selected-only display and shared GLB instances. Keep plots and trail tied to the selected row. Document the CLI and viewer controls.
+- ENV-018, TRM-003, TST-406/407. Add a shared reset event and register `Jsblab-Heading-Random-C172P` with separate experiment `c172p_track_random`. Existing tasks keep their reset distributions. Include the reset checks in the viewer CPU script and explain the training choices in the README.
+- Runtime and browser checks are Pending user execution. Earlier visual and trim evidence covers earlier revisions only.
+
+## CHG-094: Keep aircraft and camera positions stable on selection
+
+- VIS-017, TST-408. Separate display slots from the selected environment in Viser. Emphasize its label, preserve the current camera and bind instruments and trail to its own episode. Document selection when the batch exceeds the display limit.
+- Runtime and browser checks are Pending user execution.
+
+## CHG-095: Simplify the Viser playback layout
+
+- VIS-018, TST-409. Remove the independent 2D and 3D charts and the four telemetry tabs from active playback. Keep the scene, playback controls and fault status. Capture the selected flight snapshot on session summary.
+- Update the viewer guide and README. Exercise the retained widgets and plots in a standalone fixture. Runtime and browser checks are Pending user execution.
+
+## CHG-096: Online signal analysis for Viser play
+
+- VIS-019/020, SCP-022/023, TST-410–412. Add the selected-environment signal history, task label configuration, basic-control metadata and a loopback workspace for 3D, live charts and split view. Preserve the standalone Viser layout and headless execution.
+- Document the sources, online-only scope, usage and user-run checks. Include the page assets in the source manifest and extend the viewer and service fixtures. CPU and browser checks are Pending user execution.
+
+## CHG-097: Use the existing Viser page for English live analysis
+
+- VIS-021, TST-411/413. Replace the separate HTTP service and browser polling with embedded GUI content and bounded updates on the existing Viser connection. Use English throughout. Add a draggable and keyboard-adjustable divider, retained across view changes.
+- Update the README, viewer guide, integration fixtures and acceptance instructions. CPU and browser checks are Pending user execution.
+
+## CHG-098: Keep the jsblab header fixed across viewer modes
+
+- VIS-022, TST-414. Keep navigation full width, move the divider below it,
+  and align chart sizing and pointer input with the two content panes.
+  Document the interaction and browser review. Pending user execution.
+
+## CHG-099: Compare task targets with feedback
+
+- VIS-023, SCP-022, TST-415. Add optional chart references to the shared
+  viewer configuration. Configure altitude and ground track in basic
+  control. Keep original groups, expand related search results and show
+  cursor errors without duplicating data. Update the guides and viewer
+  checks. CPU and browser review are Pending user execution.
+
+## CHG-100: Identify target reference frames
+
+- VIS-024, TST-416. Clarify altitude and ground track in the shared
+  basic-control labels, command field descriptions and guide. Update
+  comparison references and tests. Wrap long signal names in both views.
+  CPU and browser checks are Pending user execution.
+
+## CHG-101: Label RL signal groups
+
+- VIS-025, TST-417. Prefix Targets and Observations with RL in the browser
+  and viewer guide. Keep configuration paths unchanged. Pending user execution.
+
+## CHG-102: Identify all RL signal groups
+
+- VIS-026, TST-418. Extend the display prefix to action, reward and metric
+  groups. Add an exact RL filter and document the distinction between task
+  and simulator signals. Browser review is Pending user execution.
+
+## CHG-103: Separate training and play horizons and slide live history
+
+- ENV-019, VIS-027, TST-419/420. Update registration, environment, reward
+  logging, VecEnv, train/play, viewer analysis and guides. Preserve explicit
+  matched horizons in the Milestone 2 script. Add CPU and browser checks for
+  independent termination, continuous playback and reset markers.
+  Pending user execution.
+
+## CHG-104: Explain Actual RT with host timings
+
+- VIS-028, TST-421. Reset rate counters when resuming and report host time
+  per batch by phase in Timing and the session report. Document the CPU
+  comparison and its limits. Pending user execution.
+
+## CHG-105: Document each registered flight task
+
+- SCP-024, TST-422. Update collaboration and task authoring rules, add the
+  template, index, four guides and navigation links. Document training
+  termination, reset and run stopping conditions separately. Manual source
+  review Passed. Examples were not executed.
+
+## CHG-106: Configure termination independently for each task and mode
+
+- ENV-020, SCP-024, TST-423. Build separate train and play configurations
+  with the copied mjlab registration interface. Keep continuous play as
+  the default and make height limits independently configurable. Update
+  task authoring rules, guides, template, README and CPU reset checks.
+  Manual documentation comparison complete. Runtime Pending user execution.
+
+## CHG-107: Add reusable cruise control and closed-loop tracking reports
+
+- ENV-021–023, SCP-022–024, TST-424–427. Extend named actions and reset events,
+  basic-control terms and registration with a new trimmed cruise example.
+  Add bounded tracking statistics, terminal-aware recording and optional
+  post-training evaluation. Document the task, interface, measurement
+  conventions, reuse and CPU/CUDA procedures in [contract 30](30-cruise-control.md).
+  Keep previous tasks and checkpoints compatible. Runtime checks and
+  control quality are Pending user execution.
+- 2026-12-22. Record the user's completed 300-update, 2,048-environment
+  Cruise run using the existing TensorBoard logs and exported artifact.
+  TST-427 training evidence is available. The subsequent user-run export
+  evaluation records 100% height and speed tolerance coverage, 4.57%
+  joint coverage and persistent turning. Sustained joint tracking is Failed
+  for seed 100. Matched baseline, checkpoint and held-out seed comparisons
+  remain Pending user execution. See [the evidence record](30-cruise-control.md#exported-policy-evaluation-2026-12-22).
+
+## CHG-108: Profile batched physics and reduce repeated table and rotation work
+
+- 2026-12-21. PRF-001/002, VIS-029, SCP-022/023, TST-428–432.
+- Add finite per-simulation capture, nested exclusive phase timing, dynamic
+  component labels, PyTorch trace annotations and CPU/CUDA timing modes.
+  Use the existing Viser action queue and export the same breakdown in
+  headless and interactive play. Document reuse, usage and sampling costs.
+- Use the user's CPU measurements to group independent XML table lookups,
+  validate external inputs once and reuse stage-local rotation matrices.
+  Preserve RK4 timing, model identities and per-point wind sampling.
+- Record the [CPU captures and verification procedure](31-physics-profiling.md).
+  TST-430 Passed for the initial CPU diagnosis and grouped lookup comparison.
+  Additional checks remain tracked in the test ledger.
+
+## CHG-109: Share held control transforms and stage-local physical quantities
+
+- 2026-12-21. PRF-002–004, NUM-002/003/004/010, BKE-030/031, TST-432–435.
+- Use the user's second capture to prioritize fuel mass, air data and
+  propeller curves. Reuse current CG offsets for inertia rates, group
+  row-local finite checks, pack Mach corrections and compute sampled angle
+  of attack directly from relative flow. Evaluate pure control transforms
+  once per held command. Preserve all state-dependent RK evaluations.
+- Group quaternion products and share the stage attitude matrix with
+  rigid-body dynamics. Record its own timing and document the installed
+  MuJoCo Warp reference and differences in [contract 31](31-physics-profiling.md).
+- Extend CPU checks and align both full backend count guards with the
+  256 methods in source. TST-433 Pending user execution. User-run short CPU
+  profiles TST-432/434/435 Passed. The final 198.61 ms mean excludes viewer
+  work and does not establish sustained real-time playback.
+
+## CHG-110: Compile reusable physics regions before playback
+
+- 2026-12-22. PRF-005, VIS-030, SCP-022/023, TST-436–438.
+- Reuse the existing batched kernels under optional TorchInductor dispatch.
+  Keep Python scheduling, captures, resets and snapshot formats unchanged.
+  Warm up on isolated state before launching Viser. Export compiler metadata
+  and attribute nested table and propeller work to the compiled parent.
+- Record the [MuJoCo Warp comparison, compiler design and CPU evidence](31-physics-profiling.md#compiled-physics).
+  The user-run headless profile passed TST-437. Track numerical replay
+  and Viser separately in the test ledger.
+
+## CHG-111: Fuse XML aerodynamic and propulsion graphs and add CUDA training execution modes
+
+- 2026-12-22. PRF-006/007, VIS-031, SCP-022/023, TST-439–442.
+- Compile the existing XML-derived expression topology with stable lookup
+  keys, property assembly and force/moment reduction. Fuse air data and
+  atmosphere, vectorize multi-point wind and rotor flow, and combine
+  propulsion loads and validated rigid-body dynamics. Preserve sampling
+  schedules and reset/fault contracts.
+- Connect regional compilation to per-rank PPO warmup and exported-policy
+  play. Adapt the adjacent mjlab CUDA graph capture lifecycle to private
+  fixed-address PyTorch buffers and experimental replay at the control
+  step boundary. Record mode and warmup metadata.
+- Add unified CPU/CUDA verification, covering numerical agreement,
+  graph replay and 2,048-row training throughput. See
+  [contract 31](31-physics-profiling.md#fused-model-evaluation-and-cuda-graph-execution).
+  [User-run acceptance](31-physics-profiling.md#unified-acceptance-results-2026-12-22)
+  in `outputs/physics-optimization/all.R921pm/` passed TST-439–442.
+  CPU mean is 101.53 ms. CUDA graph mean is 18.99 ms for 2,048 rows.
+  Aggregate short-run Cruise training throughput is 39,073 env steps/s,
+  10.17 times the matched eager run.
+
+## CHG-112: Select the physics execution mode automatically at startup
+
+- 2026-12-22. PRF-008, VIS-032, SCP-022/023, TST-443/444.
+- Follow the adjacent mjlab startup graph-selection lifecycle. Add the
+  public auto configuration API, CUDA/compiled/eager candidate order,
+  isolated fallback and strict explicit overrides. Keep graph and
+  compiler selection independent of the aircraft or task ID.
+- Default train and play to auto. Record requested and effective
+  modes, fallback reasons and total startup time. Keep old eager
+  regression workloads explicit and add default-mode acceptance.
+- [Unified acceptance](31-physics-profiling.md#automatic-physics-mode-selection)
+  in `outputs/physics-optimization/all.nN5qsY/` Passed TST-443/444.
+  Auto selects compiled on CPU and CUDA graph on CUDA, with mean
+  physics times of 99.95 and 18.63 ms respectively. The auto CUDA
+  training throughput is 38,307 environment steps/s at batch 2,048.
+  The CHG-111 performance and correctness evidence remains unchanged.
+
+## CHG-113: Link task guides from the README
+
+- 2026-12-22. SCP-024, TST-445.
+- Link each registered task to its individual guide. Keep the shared
+  usage workflow in the documentation and the detailed training,
+  checkpoint playback and continuation examples in their owning guides.
+  Redirect references to the previous README sections. TST-445 Passed
+  static documentation review of the task links and moved commands.

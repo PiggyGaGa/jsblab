@@ -54,7 +54,8 @@ run_backend() {
     run_check backend-regression uv run --locked --no-sync --package jsbsim-torch \
         packages/jsbsim_torch/tools/verify_generic.py --device "$device" \
         --output-dir "$output_dir/backend-regression"
-    if grep -Eq '^Verification passed: 246 tests;' "$output_dir/backend-regression.log"; then
+    # CHG-109, TST-433 includes profiling and batched physics regressions.
+    if grep -Eq '^Verification passed: 256 tests;' "$output_dir/backend-regression.log"; then
         record backend-test-count Passed
     else
         record backend-test-count Failed

@@ -12,6 +12,8 @@ class NamedControlActionCfg(ActionTermCfg):
     control_names: tuple[str, ...]
     scale: float | dict[str, float | tuple[float, ...]] = 1.0
     offset: float | dict[str, float | tuple[float, ...]] = 0.0
+    use_default_offset: bool = False
+    """Add each row's initial control, including any solved trim, before clipping."""
 
     def build(self, env):
         return NamedControlAction(self, env)
@@ -49,6 +51,10 @@ class NamedControlAction(ActionTerm):
                 )
             ]
         )
+        if cfg.use_default_offset:
+            self._offset = self._offset + torch.cat(
+                [self._entity.default_controls[:, part] for part in self._slices], dim=1
+            )
         self._clip = (
             self._raw.new_tensor([[-torch.inf, torch.inf]])
             .expand(self.action_dim, -1)

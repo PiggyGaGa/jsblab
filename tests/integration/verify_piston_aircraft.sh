@@ -2,6 +2,7 @@
 # User-run unified CPU verification for the XML piston powertrain increment.
 # CHG-083/TST-395: editable assets need no fixed SHA256SUMS file.
 # CHG-090/TST-402/403: include analytic and XML level trim.
+# CHG-109/TST-433 includes profiling and batched physics regressions.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -50,7 +51,7 @@ fi
 if uv run --locked --no-sync --package jsbsim-torch \
     packages/jsbsim_torch/tools/verify_generic.py --device cpu \
     --output-dir "$output_dir/backend-regression" 2>&1 | tee "$output_dir/backend-regression.log" \
-    && grep -Eq '^Verification passed: 246 tests;' "$output_dir/backend-regression.log"; then
+    && grep -Eq '^Verification passed: 256 tests;' "$output_dir/backend-regression.log"; then
     record backend-regression Passed
 else
     record backend-regression Failed

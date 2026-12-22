@@ -2,15 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """Native flight scene adaptation of mjlab/viewer/viser/scene.py.
 
-VIS-002/003, TST-372: replace mjviser/MuJoCo geometry and readback with
-Viser primitives and an owned, selected native state. Physics is read-only.
+VIS-002/003/016/017: keep mjlab's batched transforms and selected-only option.
+Replace mjviser/MuJoCo readback with owned native flight states.
 """
 
 from collections import deque
 
 import numpy as np
 import torch
-from jsbsim_torch.math.rotation import from_euler, multiply, normalize_quaternion
+from jsbsim_torch.math.rotation import (
+    from_euler,
+    multiply,
+    normalize_quaternion,
+    rotate,
+)
 
 from jsblab.asset_zoo import VisualMesh
 from jsblab.viewer.visual_mesh import load_visual_glb
@@ -62,11 +67,40 @@ class FlightTrail:
 
 
 class FlightViserScene:
-    """Render the selected aircraft mesh or fallback glyph in its FRD frame."""
+    """One selected aircraft and a bounded set of independent neighbors."""
 
-    def __init__(self, server, cfg, *, visual: VisualMesh | None = None):
+    def __init__(self, server, cfg, *, visual: VisualMesh | None = None, num_envs=1):
         self.server = server
         self.cfg = cfg
+        if type(cfg.max_extra_envs) is not int or cfg.max_extra_envs < 0:
+            raise ValueError("max_extra_envs must be a non-negative integer")
+        if not np.isfinite(cfg.attitude_spacing) or cfg.attitude_spacing <= 0:
+            raise ValueError("attitude_spacing must be positive and finite")
+        self.num_envs = num_envs
+        self.capacity = min(num_envs, 1 + cfg.max_extra_envs)
+        self.show_only_selected = False
+        self._poses = None
+        # As in mjlab's Viser scene, selection is independent of instance order.
+        self._ids = list(range(self.capacity))
+        self._selected_slot = 0
+        slots = np.arange(self.capacity)
+        columns = (
+            self.capacity
+            if self.capacity <= 3
+            else int(np.ceil(np.sqrt(self.capacity)))
+        )
+        self._slots = np.column_stack((slots % columns, slots // columns, slots * 0))
+        self._slots = self._slots * (cfg.attitude_spacing * cfg.aircraft_scale)
+        self._labels = [
+            server.scene.add_label(
+                f"/env-labels/{i}",
+                "",
+                anchor="bottom-center",
+                visible=False,
+            )
+            for i in range(self.capacity)
+            if self.capacity > 1
+        ]
         self.trail = FlightTrail(cfg.trail_max_points)
         self.position = np.zeros(3)
         self.orientation = np.array([1.0, 0.0, 0.0, 0.0])
@@ -81,19 +115,37 @@ class FlightViserScene:
         )
         self._visual = visual
         self._mesh = None
+        self._glyphs = []
         if visual is None:
-            self._add_glyph()
+            self._glyphs.append(self._aircraft)
+            self._add_glyph("/aircraft")
+            for i in range(1, self.capacity):
+                name = f"/neighbors/{i}"
+                self._glyphs.append(server.scene.add_frame(name, show_axes=False))
+                self._add_glyph(name)
         else:
-            self._mesh = server.scene.add_glb(
-                "/aircraft/mesh",
-                load_visual_glb(visual),
-                scale=visual.scale * cfg.aircraft_scale,
-                wxyz=tuple(
-                    from_euler(
-                        torch.tensor(visual.rpy_rad, dtype=torch.float64)
-                    ).tolist()
-                ),
+            glb = load_visual_glb(visual)
+            self._rotation = from_euler(
+                torch.tensor(visual.rpy_rad, dtype=torch.float64)
             )
+            scale = visual.scale * cfg.aircraft_scale
+            if self.capacity == 1:
+                self._mesh = server.scene.add_glb(
+                    "/aircraft/mesh",
+                    glb,
+                    scale=scale,
+                    wxyz=tuple(self._rotation.tolist()),
+                )
+            else:
+                # A single shared GLB. Per-instance scale leaves world positions in metres.
+                self._mesh = server.scene.add_batched_glb(
+                    "/aircraft-instances",
+                    glb,
+                    batched_wxyzs=np.tile([1.0, 0.0, 0.0, 0.0], (self.capacity, 1)),
+                    batched_positions=self._slots,
+                    batched_scales=np.full(self.capacity, scale, dtype=np.float32),
+                    lod="off",
+                )
         server.scene.set_up_direction("+z")
         # Local navigation reference plane, not reconstructed terrain/MSL ground.
         self._grid = server.scene.add_grid(
@@ -112,7 +164,7 @@ class FlightViserScene:
         )
         self.set_mode(self.mode)
 
-    def _add_glyph(self):
+    def _add_glyph(self, path):
         scale = self.cfg.aircraft_scale
         for name, dimensions, position, color in (
             ("fuselage", (8.0, 0.8, 0.8), (0.0, 0.0, 0.0), (220, 220, 230)),
@@ -122,7 +174,7 @@ class FlightViserScene:
             ("fin", (1.0, 0.12, 1.5), (-3.2, 0.0, -0.75), (70, 140, 230)),
         ):
             self.server.scene.add_box(
-                f"/aircraft/{name}",
+                f"{path}/{name}",
                 dimensions=tuple(scale * v for v in dimensions),
                 position=tuple(scale * v for v in position),
                 color=color,
@@ -130,7 +182,55 @@ class FlightViserScene:
 
     @property
     def display_position(self):
-        return self.position if self.mode == "Trajectory" else np.zeros(3)
+        return (
+            self.position
+            if self.mode == "Trajectory"
+            else self._slots[self._selected_slot]
+        )
+
+    @property
+    def attitude_center(self):
+        return np.zeros(3) if self.show_only_selected else self._slots.max(axis=0) / 2
+
+    def set_show_only_selected(self, enabled):
+        self.show_only_selected = enabled
+        self._sample_key = None
+
+    def _draw(self):
+        if self._poses is None:
+            return
+        poses = self._poses
+        count = len(poses)
+        attitude = self.mode == "Attitude"
+        positions = self._slots[:count] if attitude else poses[:, :3]
+        for i, label in enumerate(self._labels):
+            selected = i == self._selected_slot
+            label.visible = count > 1 and (attitude or selected)
+            if label.visible:
+                label.position = positions[i] + [0, 0, 5 * self.cfg.aircraft_scale]
+                label.text = f"Env {self._ids[i]}" + (" (selected)" if selected else "")
+                label.font_screen_scale = 1.3 if selected else 1.0
+        if self._mesh is None:
+            for i, frame in enumerate(self._glyphs):
+                frame.visible = i < count
+                if i < count:
+                    frame.position = positions[i]
+                    frame.wxyz = poses[i, 3:7]
+            return
+        self._aircraft.position = self.display_position
+        self._aircraft.wxyz = self.orientation
+        if self.capacity == 1:
+            self._mesh.position = poses[0, 7:10]
+        else:
+            # The batched mesh has no per-instance parent frame. Compose the
+            # local visual transform with each body's world transform explicitly.
+            self._mesh.batched_positions = (positions + poses[:, 7:10]).astype(
+                np.float32
+            )
+            self._mesh.batched_wxyzs = poses[:, 10:14].astype(np.float32)
+            self._mesh.batched_scales = np.full(
+                count, self._visual.scale * self.cfg.aircraft_scale, dtype=np.float32
+            )
 
     def set_mode(self, mode):
         if mode not in ("Attitude", "Trajectory"):
@@ -138,7 +238,7 @@ class FlightViserScene:
         self.mode = mode
         trajectory = mode == "Trajectory"
         with self.server.atomic():
-            self._aircraft.position = self.display_position
+            self._draw()
             self._grid.visible = trajectory
             self._world_axes.visible = trajectory
             self._attitude_axes.visible = not trajectory
@@ -147,31 +247,44 @@ class FlightViserScene:
         self._trail_dirty = True
 
     def sample(self, env, env_idx):
-        episode = int(env.runtime.episodes[env_idx])
-        sample_key = (env_idx, episode, env.common_step_counter)
+        # Each ID owns a fixed slot. Selecting a hidden ID replaces just its
+        # slot occupant, leaving the other aircraft in place (VIS-017).
+        slot = env_idx % self.capacity
+        self._ids[slot] = env_idx
+        ids = [env_idx] if self.show_only_selected else self._ids.copy()
+        selected = 0 if self.show_only_selected else slot
+        episodes = env.runtime.episodes[ids].tolist()
+        sample_key = (env_idx, tuple(episodes), env.common_step_counter)
         if sample_key == self._sample_key:
             return
-        state = env.sim.read_state([env_idx])
-        position, orientation = ned_to_enu(state.position_ned[0], state.quaternion[0])
-        pose = torch.cat((position, orientation)).detach().cpu().numpy()
-        if not np.isfinite(pose).all():
-            raise ValueError("Cannot display a nonfinite flight pose")
-        self.position = pose[:3].copy()
-        self.orientation = pose[3:].copy()
-        mesh_position = None
+        state = env.sim.read_state(ids)
+        position, orientation = ned_to_enu(state.position_ned, state.quaternion)
+        fields = [position, orientation]
         if self._visual is not None:
-            cg = env.sim.read_mass_sample().cg_body[env_idx]
-            offset = cg.new_tensor(self._visual.origin_frd_m) - cg
-            mesh_position = (offset * self.cfg.aircraft_scale).detach().cpu().numpy()
-            if not np.isfinite(mesh_position).all():
-                raise ValueError("Cannot display a nonfinite aircraft mesh offset")
+            cg = env.sim.read_mass_sample().cg_body[ids]
+            offset = (
+                cg.new_tensor(self._visual.origin_frd_m) - cg
+            ) * self.cfg.aircraft_scale
+            if self.capacity == 1:
+                fields.append(offset)
+            else:
+                local = self._rotation.to(orientation).expand_as(orientation)
+                fields.extend(
+                    (rotate(orientation, offset), multiply(orientation, local))
+                )
+        poses = torch.cat(fields, dim=1).detach().cpu().numpy()
+        if not np.isfinite(poses).all():
+            raise ValueError("Cannot display a nonfinite flight pose or mesh offset")
+        self._poses = poses
+        self._selected_slot = selected
+        self.position = poses[selected, :3].copy()
+        self.orientation = poses[selected, 3:7].copy()
         with self.server.atomic():
-            self._aircraft.position = self.display_position
-            self._aircraft.wxyz = self.orientation
-            if self._mesh is not None:
-                self._mesh.position = mesh_position
+            self._draw()
         self.trail.append(
-            self.position, key=(env_idx, episode), step=env.common_step_counter
+            self.position,
+            key=(env_idx, episodes[selected]),
+            step=env.common_step_counter,
         )
         self._sample_key = sample_key
         self._trail_dirty = True

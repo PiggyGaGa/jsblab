@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import torch
 
 from ..math._checks import parameter, tensor
+from ..profiling import physics_phase
 from .mass import MassProperties
 from .propeller import Propeller
 from .state import Wrench
@@ -109,6 +110,7 @@ class DynamicPropeller:
         tensor(body_rate, p.axis.shape, p.axis)
         return p.spin * (absolute_speed - (body_rate * p.axis).sum(-1))
 
+    @physics_phase("Shaft dynamics", kernel=True)
     def evaluate(
         self,
         absolute_speed,

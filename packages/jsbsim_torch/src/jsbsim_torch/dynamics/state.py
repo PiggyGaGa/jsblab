@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from ..math.rotation import to_matrix
+
 
 @dataclass
 class FlightState:
@@ -53,6 +55,11 @@ class FlightState:
     @property
     def quaternion(self):
         return self.data[:, 6:10]
+
+    @property
+    def body_to_ned(self) -> Tensor:
+        """Mutable states can be edited in place, so always read the current attitude."""
+        return to_matrix(self.quaternion)
 
     @property
     def omega_body(self):

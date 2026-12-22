@@ -24,7 +24,7 @@ from ..dynamics.shaft import DynamicPropeller, TorqueSpeedDrive, carrier_mass_pr
 from ..dynamics.systems import DelayLine, LinearStateSpace, PIDController
 from ..dynamics.terrain import PlaneSurface
 from ..dynamics.wind import CosineGust, GaussianGust, WindField
-from ..math.rotation import rotate
+from ..math.rotation import apply_matrix
 from ..math.tables import Table1D
 from ..sim.composition import (
     ComponentOutput,
@@ -716,16 +716,22 @@ def build_simulation(
 
         def evaluate(context):
             state, cg = context.state, context.mass_properties.cg_body
-            point_position = state.position_ned + rotate(
-                state.quaternion, propeller.location - cg
+            flight = sample(context)
+            body_to_ned = flight.rotation_for(state)
+            point_position = state.position_ned + apply_matrix(
+                body_to_ned, propeller.location - cg
             )
             wind = environment.wind_at(point_position, context.time)
             for wind_name in wind_states:
                 wind = wind + context.system(wind_name)
             velocity = point_air_velocity(
-                state, propeller.location[:, None], cg, wind[:, None]
+                state,
+                propeller.location[:, None],
+                cg,
+                wind[:, None],
+                body_to_ned=body_to_ned,
             )[:, 0]
-            density = sample(context).atmosphere.density
+            density = flight.atmosphere.density
             relative = rotor.relative_speed(context.local_state[:, 0], state.omega_body)
             result = rotor.evaluate(
                 context.local_state[:, 0],

@@ -1,5 +1,31 @@
 import torch
+from jsbsim_torch import PhysicsMode, Simulation
 from packaging.version import parse
+
+
+def prepare_physics(sim: Simulation, controls, mode: PhysicsMode, *, prefix=""):
+    """Select and report the shared backend mode before a rollout starts."""
+    print(f"{prefix}Selecting physics mode ({mode})...", flush=True)
+    execution = sim.configure_physics(controls, mode=mode)
+    for failure in execution["fallbacks"]:
+        print(
+            f"{prefix}Physics fallback from {failure['mode']}: {failure['reason']}",
+            flush=True,
+        )
+    print(
+        f"{prefix}Physics: {execution['effective_mode']} "
+        f"(requested {mode}, startup {execution['warmup_seconds']:.2f} s)",
+        flush=True,
+    )
+    metadata = {
+        "physics_mode_requested": mode,
+        "physics_mode": execution["effective_mode"],
+        "physics_execution": execution,
+    }
+    compilation = sim.physics_compilation
+    if compilation is not None:
+        metadata["physics_compilation"] = compilation
+    return metadata
 
 
 def configure_torch_backends(allow_tf32: bool = True, deterministic: bool = False):

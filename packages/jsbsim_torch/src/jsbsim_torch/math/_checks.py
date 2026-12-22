@@ -4,6 +4,12 @@ import torch
 from torch import Tensor
 
 
+def finite_rows(*fields: Tensor) -> Tensor:
+    """Check small, same-batch physical fields with a single finite reduction."""
+    columns = [value.reshape(value.shape[0], -1) for value in fields]
+    return torch.isfinite(torch.cat(columns, dim=1)).all(dim=1)
+
+
 def tensor(value, shape, reference, label="Tensor"):
     if (
         not isinstance(value, Tensor)

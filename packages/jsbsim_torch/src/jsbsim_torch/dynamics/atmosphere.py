@@ -12,6 +12,7 @@ from torch import Tensor
 
 from ..math.rotation import inverse_rotate
 from ..math.units import FT_TO_M, LBF_TO_N
+from ..profiling import physics_phase
 
 
 @dataclass
@@ -94,6 +95,7 @@ class StandardAtmosphere:
             for x in (heights, lapse, temperatures, pressures)
         )
 
+    @physics_phase("Atmosphere", kernel=True)
     def __call__(self, altitude_m: Tensor) -> AtmosphereSample:
         if (
             altitude_m.device != self.heights.device
@@ -147,12 +149,26 @@ def air_data(
     minimum_speed: float = 1e-6,
 ) -> AirData:
     """Ground velocity minus wind velocity; alpha/beta=0 at low speed, flagged."""
+    relative = velocity_body - inverse_rotate(quaternion, wind_ned)
+    return air_data_from_relative(relative, density, minimum_speed=minimum_speed)
+
+
+def speed_and_alpha(relative: Tensor, *, minimum_speed: float = 1e-6):
+    """Compute speed, angle of attack and low-speed flag without atmosphere data."""
     if not math.isfinite(minimum_speed) or minimum_speed <= 0:
         raise ValueError("minimum_speed must be positive and finite")
-    relative = velocity_body - inverse_rotate(quaternion, wind_ned)
-    u, v, w = relative.unbind(-1)
+    u, _, w = relative.unbind(-1)
     speed = torch.linalg.vector_norm(relative, dim=-1)
     low = speed < minimum_speed
     alpha = torch.where(low, 0.0, torch.atan2(w, u))
+    return speed, alpha, low
+
+
+def air_data_from_relative(
+    relative: Tensor, density: Tensor, *, minimum_speed: float = 1e-6
+) -> AirData:
+    """Compute aerodynamic quantities from air-relative velocity in body axes."""
+    speed, alpha, low = speed_and_alpha(relative, minimum_speed=minimum_speed)
+    u, v, w = relative.unbind(-1)
     beta = torch.where(low, 0.0, torch.atan2(v, torch.sqrt(u * u + w * w)))
     return AirData(relative, speed, alpha, beta, 0.5 * density * speed.square(), low)

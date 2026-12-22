@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>jsblab · Live Analysis</title>
+  <style>__style.css__</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true">
+      <path d="M0 14H6L11 3L16 21L21 9L24 14H30" stroke="#54dcc8" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+    </svg>jsblab
+  </div>
+  <div id="tabs">
+    <button data-view="scene">Viser 3D</button>
+    <button data-view="analysis">Live Analysis</button>
+    <button data-view="split">Split</button>
+  </div>
+  <span class="push" id="session"></span><span id="status" role="status">Connecting</span>
+</nav>
+<div id="workspace">
+  <div id="divider" role="separator" aria-label="3D view width" aria-orientation="vertical"
+       tabindex="0" title="Drag to resize · Double-click to reset"></div>
+  <div id="app">
+    <div class="tools">
+      <button id="toggle">Signals</button>
+      <button id="add">+ Chart</button>
+      <button id="reset">Reset layout</button>
+      <span id="msg" role="status"></span>
+      <label class="push"><input type="checkbox" checked id="follow">Follow live</label>
+      <select id="span" aria-label="Time window">
+        <option value="5">5 s</option><option value="15" selected>15 s</option>
+        <option value="30">30 s</option><option value="0">All samples</option>
+      </select>
+      <button id="fit">Fit</button>
+      <button id="mode" aria-pressed="false">Lock cursor</button>
+    </div>
+    <main>
+      <aside>
+        <div class="heading">Signals <small id="total" class="push"></small></div>
+        <input id="search" type="search" placeholder="Search Roll, Pitch, Airspeed…" aria-label="Search signals">
+        <div id="tree"></div>
+        <div class="tips">Drag signals onto a chart or click to add. Different units open a new chart.</div>
+      </aside>
+      <section>
+        <div class="meta">
+          <b id="stamp"></b><span id="period"></span>
+          <span class="push extra">Scroll to zoom · Drag to pan · Click to lock · Double-click to fit</span>
+        </div>
+        <div id="stack"><button id="new">+ Drop a signal here or click to add a chart</button></div>
+      </section>
+    </main>
+    <div class="foot">
+      <span id="source">Waiting for samples</span>
+      <span>Use Playback in Viser 3D or Split to control the simulation.</span>
+    </div>
+  </div>
+</div>
+<script>__signals.js__</script>
+</body></html>

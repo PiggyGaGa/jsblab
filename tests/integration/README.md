@@ -155,7 +155,7 @@ now 18 methods and current-source acceptance must be rerun. Historical
 backend resources remain in the [milestone contract](../../requirements/23-generic-milestone.md#user-run-verification).
 
 Milestone 2 smoke runs the 32-method aircraft suite (including five
-[level trim checks](../../requirements/29-level-trim.md)) and 246-method CPU backend
+[level trim checks](../../requirements/29-level-trim.md)) and 256-method CPU backend
 regression, the port core checks, short task-first train/play/export and zero
 baseline rollouts, and agent-configured checkpoint continuation. Allow about
 1–5 minutes and up to 3 GiB RAM on CPU. Evidence goes under

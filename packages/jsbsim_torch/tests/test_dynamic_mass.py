@@ -127,6 +127,35 @@ class DynamicMassTests(TensorTest):
             rtol=0,
         )
 
+    def test_different_tank_offsets_keep_full_inertia_rate(self):
+        """PRF-003, TST-433. Check both arms about a moving, off-axis CG."""
+        for dtype in (torch.float32, torch.float64):
+            base, _ = self.setup_mass(2, dtype)
+            cap = self.tensor([[4.0, 3.0]] * 2, dtype)
+            positions = self.tensor([[[2.0, -1.0, 3.0], [-1.0, 4.0, 0.0]]] * 2, dtype)
+            eye = torch.eye(3, device=self.device, dtype=dtype)
+            specific = self.tensor([[0.25, 0.5]] * 2, dtype)[..., None, None] * eye
+            bank = FuelTankBank(cap, torch.zeros_like(cap), positions, specific)
+            rates = self.tensor([[0.5, 0.25], [0.0, 0.75]], dtype)
+            for fuel in (cap, cap * 0.5):
+                sample = bank.sample_mass(fuel, rates, base)
+                mass = base.mass + fuel.sum(1)
+                center = (fuel[..., None] * positions).sum(1) / mass[:, None]
+                arms = positions - center[:, None]
+                expected = torch.zeros_like(base.inertia)
+                for i in range(2):
+                    arm = arms[:, i]
+                    radius2 = (arm * arm).sum(-1)
+                    shift = radius2[:, None, None] * eye - arm.unsqueeze(
+                        2
+                    ) @ arm.unsqueeze(1)
+                    expected -= rates[:, i, None, None] * (specific[:, i] + shift)
+                torch.testing.assert_close(sample.cg_body, center)
+                torch.testing.assert_close(sample.inertia_dot, expected)
+                torch.testing.assert_close(
+                    sample.cg_dot, -(rates[..., None] * arms).sum(1) / mass[:, None]
+                )
+
     def test_invalid_samples_are_row_local_and_safe_fallback_is_explicit(self):
         base, bank = self.setup_mass(3)
         sample = bank.sample_mass(

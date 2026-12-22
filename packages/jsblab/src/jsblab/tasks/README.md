@@ -1,5 +1,15 @@
 # Flight task families
 
+Each registered ID has a [task guide](../../../../../docs/tasks/README.md).
+Add the guide and index entry with the registration using the
+[template](../../../../../docs/tasks/TEMPLATE.md) (SCP-024, TST-422).
+
+Register separate `env_cfg` and `play_env_cfg` instances for each task,
+using the same factory with `play=True` for playback. Give each mode a
+fresh termination dictionary. The default play horizon is `None`. Compare
+both configurations in the guide (ENV-020, TST-423). See the
+[basic-control registrations](basic_control/config/c172p/__init__.py).
+
 Classify tasks by their objective, using the copied mjlab registry and importer.
 Aircraft-specific registration lives in `config/<aircraft>/__init__.py`; common
 environment configuration and task terms remain independent of the aircraft.
@@ -7,7 +17,7 @@ Traceability: ENV-015–017, SCP-022/023, TST-393/394, CHG-082.
 
 | Directory | Objective | Contents |
 | --- | --- | --- |
-| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | C172P heading, trimmed heading and random-turn variants. |
+| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | C172P heading, turn, trim, recovery and cruise. |
 | `tracking/` | Follow a given position, geometric path or time-referenced trajectory. | Scaffold only; no registered tasks. |
 | `takeoff_landing/` | Control takeoff, approach, flare and landing phases. | Scaffold only; no registered tasks. |
 | `navigation/` | Choose destinations/routes or actions for search and obstacle-aware navigation. | Scaffold only; no registered tasks. |
@@ -49,6 +59,11 @@ has moved; internal imports should use `jsblab.tasks.basic_control`.
 `Jsblab-Heading-Trim-C172P` selects a [level trim](../../../../../requirements/29-level-trim.md)
 at initialization and records runs under `c172p_track_trim`. The three policy
 actions drive the normal surface channels around the solved trim commands.
+
+[Cruise](../../../../../docs/tasks/Jsblab-Cruise-C172P.md) uses
+`configure_cruise` on a fresh track configuration. It adds speed control,
+trim-relative throttle and rate feedback. Set `post_train_eval_steps` at
+registration for an automatic exported-policy evaluation (ENV-021–023).
 
 Use [contract 28](../../../../../requirements/28-task-organization.md) for the
 source mapping, user-run regression commands and evidence boundaries. No

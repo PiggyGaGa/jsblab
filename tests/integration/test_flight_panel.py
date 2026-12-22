@@ -1,5 +1,6 @@
 """VIS-005–007, TST-376–378. User-run common panel checks, no PPO updates."""
 
+import importlib.util
 import json
 import math
 import unittest
@@ -8,6 +9,7 @@ from dataclasses import asdict
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import torch
 from jsblab.envs import ManagerBasedRlEnv
 from jsblab.tasks.registry import load_env_cfg
@@ -39,6 +41,57 @@ class TelemetryTests(unittest.TestCase):
         env.reset()
         self.addCleanup(env.close)
         return env
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("viser") and importlib.util.find_spec("plotly"),
+        "Install jsblab[viewer] for the standalone panel fixture",
+    )
+    def test_standalone_panel_widgets_and_plots(self):
+        """Keep panel coverage independent of the playback-only viewer (VIS-018)."""
+        import viser
+        from jsblab.viewer.viser.term_plotter import ViserTermPlotter
+
+        env = self.environment()
+        server = viser.ViserServer(host="127.0.0.1", port=0, label="jsblab-panel-test")
+        self.addCleanup(server.stop)
+        panel = FlightPanel(server, env, 10)
+        self.addCleanup(panel.close)
+        panel.setup_tabs(server.gui.add_tab_group())
+        panel.update(0)
+        env.step(torch.zeros((2, env.num_actions)))
+        panel.update(0)
+        self.assertIsInstance(panel._plotter, ViserTermPlotter)
+        self.assertTrue(all(state.enabled for state in panel._plotter._terms.values()))
+        roll = panel._widgets[("Attitude", "Roll")]
+        self.assertIsInstance(roll.value_handle, viser.GuiNumberHandle)
+        self.assertTrue(roll.value_handle.disabled)
+        fuel = panel._widgets[("Energy", "Tank contents [1]")]
+        model = env.runtime.model
+        contents = model.layout.view(env.sim.read_state().systems, model.fuel_name)
+        self.assertAlmostEqual(
+            fuel.range_handle.value,
+            100 * float(contents[0, 0]) / float(model.tanks.capacity[0, 0]),
+            places=4,
+        )
+        self.assertIsInstance(panel._position_panel, viser.PanelHandle)
+        self.assertEqual(len(panel._spatial.panels), 2)
+        self.assertIs(panel._spatial.trail, panel._trail)
+        panel.refresh_trajectory(force=True)
+        plot2, plot3 = panel._spatial.plots
+        self.assertIsInstance(plot2, viser.GuiPlotlyHandle)
+        self.assertIsInstance(plot3, viser.GuiPlotlyHandle)
+        self.assertEqual(plot2.figure.data[0].type, "scatter")
+        self.assertEqual(plot3.figure.data[0].type, "scatter3d")
+        points = np.array(panel._trail.points)
+        np.testing.assert_allclose(plot2.figure.data[0].x, points[:, 0])
+        np.testing.assert_allclose(plot2.figure.data[0].y, points[:, 1])
+        np.testing.assert_allclose(plot3.figure.data[0].z, points[:, 2])
+        env.reset()
+        panel.update(0)
+        panel.refresh_trajectory(force=True)
+        self.assertEqual(len(plot2.figure.data[0].x), 1)
+        with self.assertRaises(ValueError):
+            panel._plotter.set_enabled(["unknown flight signal"])
 
     def test_pure_selected_readback_avoids_task_managers(self):
         env = self.environment()

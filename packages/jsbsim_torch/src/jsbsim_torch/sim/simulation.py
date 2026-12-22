@@ -1,17 +1,28 @@
 """Batch-first RK4 runtime; pure stage callbacks, no native simulator dependency."""
 
 import math
+import time
+from copy import copy, deepcopy
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Protocol
 
 import torch
 from torch import Tensor
 
+from ..compilation import (
+    PhysicsCompiler,
+    PhysicsMode,
+    candidate_physics_modes,
+    compiler_scope,
+)
 from ..dynamics.atmosphere import StandardAtmosphere, air_data
 from ..dynamics.mass import MassProperties, MassPropertiesSample
-from ..dynamics.rigid_body import derivative
+from ..dynamics.rigid_body import derivative, rigid_body_rates
 from ..dynamics.state import FlightState, ModelOutput, Wrench
-from ..math.rotation import normalize_quaternion, rotate
+from ..math.rotation import normalize_quaternion, rotate, to_matrix
+from ..profiling import PhysicsProfiler, physics_phase, physics_region
+from .composition import held_control_scope
 
 FAULT_STATE = 1
 FAULT_MODEL = 2
@@ -81,6 +92,28 @@ def _valid_state(data):
     )
 
 
+@physics_phase("Model validation and dynamics", kernel=True)
+def _validated_rates(
+    velocity, omega, quaternion, rotation, properties, output, gravity
+):
+    """Quarantine non-finite loads and evaluate all independent rows together."""
+    model_valid = (
+        torch.isfinite(output.wrench.force_body).all(-1)
+        & torch.isfinite(output.wrench.moment_body).all(-1)
+        & torch.isfinite(output.systems_dot).all(-1)
+    )
+    safe = ModelOutput(
+        Wrench(
+            torch.where(model_valid[:, None], output.wrench.force_body, 0.0),
+            torch.where(model_valid[:, None], output.wrench.moment_body, 0.0),
+        ),
+        torch.where(model_valid[:, None], output.systems_dot, 0.0),
+    )
+    return rigid_body_rates(
+        velocity, omega, quaternion, rotation, properties, safe, gravity
+    ), ~model_valid
+
+
 def _initial_data(state: FlightState):
     if not bool(_valid_state(state.data).all()):
         raise ValueError(
@@ -89,6 +122,82 @@ def _initial_data(state: FlightState):
     data = state.data.detach().clone()
     data[:, 6:10] = normalize_quaternion(data[:, 6:10])
     return data
+
+
+# Keep Python memoization outside the tensor graph. All models, including
+# zero-wrench and custom airframes, use this transform in the derivative.
+_stage_rotation = physics_phase("Stage rotation", kernel=True)(to_matrix)
+
+
+class _StageState(FlightState):
+    """Read-only RK input. The next stage gets a new instance and rotation."""
+
+    @cached_property
+    def body_to_ned(self) -> Tensor:
+        return _stage_rotation(self.quaternion)
+
+
+def _copy_step_inputs(source, target):
+    """Refresh scratch buffers in place, including resettable mass parameters."""
+    for a, b in (
+        (source._state.data, target._state.data),
+        (source._ticks, target._ticks),
+        (source._faults, target._faults),
+        (source._gravity, target._gravity),
+        (source._properties.mass, target._properties.mass),
+        (source._properties.cg_body, target._properties.cg_body),
+        (source._properties.inertia, target._properties.inertia),
+    ):
+        b.copy_(a)
+
+
+class _CudaStep:
+    """Capture one complete control step over owned, fixed-address buffers."""
+
+    def __init__(self, source, scratch, controls):
+        self.scratch = scratch
+        with torch.inference_mode(False):
+            self.controls = controls.detach().clone().contiguous()
+        with torch.cuda.device(source.device):
+            current = torch.cuda.current_stream(source.device)
+            stream = torch.cuda.Stream(device=source.device)
+            stream.wait_stream(current)
+            try:
+                # Warm the exact shapes, strides and callbacks before capture.
+                with torch.cuda.stream(stream):
+                    for _ in range(2):
+                        _copy_step_inputs(source, scratch)
+                        scratch._advance(self.controls)
+                    _copy_step_inputs(source, scratch)
+                current.wait_stream(stream)
+                self.graph = torch.cuda.CUDAGraph()
+                # Restore the caller's stream even if capture_begin/end fails.
+                with (
+                    torch.cuda.stream(stream),
+                    torch.cuda.graph(self.graph, stream=stream),
+                ):
+                    self.result = scratch._advance(self.controls)
+            finally:
+                # Finish any warmup work before temporary buffers can be
+                # released and a different automatic candidate is attempted.
+                current.wait_stream(stream)
+
+    def replay(self, simulation, controls):
+        if (
+            controls.shape != self.controls.shape
+            or simulation.config != self.scratch.config
+        ):
+            raise ValueError(
+                "CUDA graph control shape or integration settings changed; compile again."
+            )
+        with torch.cuda.device(simulation.device):
+            _copy_step_inputs(simulation, self.scratch)
+            self.controls.copy_(controls)
+            self.graph.replay()
+            simulation._state.data.copy_(self.scratch._state.data)
+            simulation._ticks.copy_(self.result.physics_steps)
+            simulation._faults.copy_(self.result.fault_codes)
+            return StepResult(simulation._faults.clone(), simulation._ticks.clone())
 
 
 class Simulation:
@@ -111,6 +220,10 @@ class Simulation:
         gravity_ned: Tensor | None = None,
     ):
         self.config = config or SimulationConfig()
+        self.profiler: PhysicsProfiler | None = None
+        self._compiler: PhysicsCompiler | None = None
+        self._cuda_step: _CudaStep | None = None
+        self._physics_execution: dict | None = None
         self._state = FlightState(_initial_data(initial_state))
         self._initial = self._state.data.clone()
         self.num_envs = self._state.data.shape[0]
@@ -174,6 +287,7 @@ class Simulation:
             if not bool(valid.all()):
                 raise ValueError("State is outside the model's fuel/mass domain")
 
+    @physics_phase("Mass properties")
     def _stage_mass(self, state):
         if self._sample_mass is None:
             return self._properties, torch.zeros(
@@ -272,6 +386,7 @@ class Simulation:
             (~invalid).clone(),
         )
 
+    @physics_phase("State preparation")
     def _prepare_stage(self, state, controls, time, ticks, flags):
         """Prepare held fuel flow and sampled memory once per physics tick."""
         original = state.data
@@ -297,6 +412,7 @@ class Simulation:
             data[:, 13:] = torch.where(valid_sample[:, None], systems, data[:, 13:])
         return data, flags
 
+    @physics_phase("Model evaluation")
     def _evaluate_model(self, state, controls, time, properties):
         if self._mass_evaluator is not None:
             output = self._mass_evaluator(state, controls, time, properties)
@@ -341,68 +457,201 @@ class Simulation:
         valid &= (flags == 0) & ~invalid & torch.isfinite(rates).all(-1)
         return prepared, torch.where(valid[:, None], rates, torch.nan)
 
-    @torch.no_grad()
-    def step(self, controls: Tensor | None = None) -> StepResult:
+    def _checked_controls(self, controls):
         if controls is None:
             controls = self._state.data.new_empty((self.num_envs, 0))
-        if controls.ndim != 2:
+        if not isinstance(controls, Tensor) or controls.ndim != 2:
             raise ValueError("Controls must have shape [N,A]")
         self._check_tensor(controls, (self.num_envs, controls.shape[1]))
+        return controls
+
+    def _physics_scratch(self, compiler, *, control_step=False):
+        """Copy runtime state while sharing the read-only model topology."""
+        scratch = copy(self)
+        if not control_step:
+            scratch.config = SimulationConfig(dt=self.config.dt, decimation=1)
+        with torch.inference_mode(False):
+            scratch._state = self._state.clone()
+            scratch._faults = self._faults.clone()
+            scratch._ticks = self._ticks.clone()
+            scratch._gravity = self._gravity.clone()
+            scratch._properties = self._copy_properties(self._properties)
+        scratch.profiler = None
+        scratch._compiler = compiler
+        scratch._cuda_step = None
+        scratch._physics_execution = None
+        return scratch
+
+    @torch.no_grad()
+    def compile_physics(
+        self, controls: Tensor | None = None, *, cuda_graph=False
+    ) -> dict:
+        """Warm up selected tensor regions on isolated state.
+
+        Call before stepping with representative controls. The scratch
+        simulation owns all mutable integration state. Publish the compiler
+        and optional CUDA graph only after success.
+        """
+        if cuda_graph and self.device.type != "cuda":
+            raise ValueError("CUDA graph execution requires a CUDA simulation.")
+        controls = self._checked_controls(controls)
+        compiler = PhysicsCompiler()
+        scratch = self._physics_scratch(compiler, control_step=cuda_graph)
+        start = time.perf_counter()
+        if cuda_graph:
+            graph = _CudaStep(self, scratch, controls)
+        else:
+            scratch.step(controls)
+            graph = None
+        if self.device.type == "cuda":
+            torch.cuda.current_stream(self.device).synchronize()
+        compiler.warmup_seconds = time.perf_counter() - start
+        compiler.cuda_graph = cuda_graph
+        self._compiler = compiler
+        self._cuda_step = graph
+        self._physics_execution = None
+        return compiler.summary()
+
+    @torch.no_grad()
+    def configure_physics(
+        self, controls: Tensor | None = None, *, mode: PhysicsMode = "auto"
+    ) -> dict:
+        """Select a mode once at startup, with isolated automatic fallback.
+
+        An error in the eager probe propagates to the caller. Explicit modes
+        propagate preparation errors. Live integration errors are never retried.
+        """
+        controls = self._checked_controls(controls)
+        candidates = candidate_physics_modes(self.device, mode)
+        failures = []
+        started = time.perf_counter()
+        selected = "eager"
+        for candidate in candidates:
+            if candidate == "eager":
+                if failures:
+                    # Ensure a compiler failure has not hidden an incompatible
+                    # model or an unusable device. Preserve current state/mode
+                    # if even the eager scratch step fails.
+                    self._physics_scratch(None).step(controls)
+                    if self.device.type == "cuda":
+                        torch.cuda.current_stream(self.device).synchronize()
+                self.use_eager_physics()
+                selected = candidate
+                break
+            try:
+                self.compile_physics(controls, cuda_graph=candidate == "cuda-graph")
+            except Exception as exc:
+                if mode != "auto":
+                    raise
+                message = str(exc).strip()
+                failures.append(
+                    {
+                        "mode": candidate,
+                        "reason": f"{type(exc).__name__}: {message[:1000]}",
+                    }
+                )
+            else:
+                selected = candidate
+                break
+        self._physics_execution = {
+            "requested_mode": mode,
+            "effective_mode": selected,
+            "warmup_seconds": time.perf_counter() - started,
+            "fallbacks": failures,
+        }
+        return deepcopy(self._physics_execution)
+
+    def use_eager_physics(self):
+        """Release this simulation's compiled dispatch without changing state."""
+        self._compiler = None
+        self._cuda_step = None
+        self._physics_execution = None
+
+    @property
+    def physics_mode(self):
+        if self._cuda_step is not None:
+            return "cuda-graph"
+        return "compiled" if self._compiler is not None else "eager"
+
+    @property
+    def physics_execution(self) -> dict | None:
+        return deepcopy(self._physics_execution)
+
+    @property
+    def physics_compilation(self) -> dict | None:
+        return self._compiler.summary() if self._compiler is not None else None
+
+    @torch.no_grad()
+    def step(self, controls: Tensor | None = None) -> StepResult:
+        if self.profiler is not None and self.profiler.active:
+            with self.profiler.measure_step(self):
+                return self._advance(controls)
+        return self._advance(controls)
+
+    def _advance(self, controls: Tensor | None) -> StepResult:
+        controls = self._checked_controls(controls)
+        if self._cuda_step is not None:
+            with physics_region("CUDA graph replay"):
+                return self._cuda_step.replay(self, controls)
         bad_control = ~torch.isfinite(controls).all(-1)
         controls = torch.where(bad_control[:, None], 0.0, controls)
+        with held_control_scope(controls), compiler_scope(self._compiler):
+            return self._integrate(controls, bad_control)
+
+    def _integrate(self, controls: Tensor, bad_control: Tensor) -> StepResult:
         dt = self.config.dt
         for _ in range(self.config.decimation):
             flags = bad_control.to(torch.long) * FAULT_CONTROL
 
             def stage(data, time):
                 nonlocal flags
-                valid = _valid_state(data)
-                flags = flags | (~valid).to(torch.long) * FAULT_STATE
-                # Quarantining numerical stage inputs also protects model lookups.
-                state = FlightState(torch.where(valid[:, None], data, self._state.data))
+                with physics_region("State validation"):
+                    valid = _valid_state(data)
+                    flags = flags | (~valid).to(torch.long) * FAULT_STATE
+                    # Quarantining numerical stage inputs also protects model lookups.
+                    state = _StageState(
+                        torch.where(valid[:, None], data, self._state.data)
+                    )
                 properties, invalid_mass = self._stage_mass(state)
                 flags = flags | invalid_mass.to(torch.long) * FAULT_MODEL
                 output = self._evaluate_model(state, controls, time, properties)
-                model_valid = (
-                    torch.isfinite(output.wrench.force_body).all(-1)
-                    & torch.isfinite(output.wrench.moment_body).all(-1)
-                    & torch.isfinite(output.systems_dot).all(-1)
+                rates, invalid_model = _validated_rates(
+                    state.velocity_body,
+                    state.omega_body,
+                    state.quaternion,
+                    state.body_to_ned,
+                    properties,
+                    output,
+                    self._gravity,
                 )
-                flags = flags | (~model_valid).to(torch.long) * FAULT_MODEL
-                safe = ModelOutput(
-                    Wrench(
-                        torch.where(
-                            model_valid[:, None], output.wrench.force_body, 0.0
-                        ),
-                        torch.where(
-                            model_valid[:, None], output.wrench.moment_body, 0.0
-                        ),
-                    ),
-                    torch.where(model_valid[:, None], output.systems_dot, 0.0),
-                )
-                return derivative(state, properties, safe, self._gravity)
+                flags = flags | invalid_model.to(torch.long) * FAULT_MODEL
+                return rates
 
             original, time = self._state.data, self.time
             data, flags = self._prepare_stage(
                 self._state, controls, time, self._ticks, flags
             )
-            k1 = stage(data, time)
-            k2 = stage(data + 0.5 * dt * k1, time + 0.5 * dt)
-            k3 = stage(data + 0.5 * dt * k2, time + 0.5 * dt)
-            k4 = stage(data + dt * k3, time + dt)
-            candidate = data + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
-            candidate[:, 6:10] = normalize_quaternion(candidate[:, 6:10])
+            with physics_region("RK4 integration"):
+                k1 = stage(data, time)
+                k2 = stage(data + 0.5 * dt * k1, time + 0.5 * dt)
+                k3 = stage(data + 0.5 * dt * k2, time + 0.5 * dt)
+                k4 = stage(data + dt * k3, time + dt)
+                candidate = data + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
+                candidate[:, 6:10] = normalize_quaternion(candidate[:, 6:10])
             if self._finalize_step is not None:
                 candidate = self._finalize_step(candidate, self._properties)
                 self._check_tensor(candidate, original.shape)
                 _, invalid_mass = self._stage_mass(FlightState(candidate))
                 flags = flags | invalid_mass.to(torch.long) * FAULT_MODEL
-            valid = _valid_state(candidate)
-            flags = flags | (~valid).to(torch.long) * FAULT_STATE
-            accepted = (flags == 0) & (self._faults == 0)
-            self._state.data.copy_(torch.where(accepted[:, None], candidate, original))
-            self._ticks.add_(accepted.to(torch.long))
-            self._faults.bitwise_or_(flags)
+            with physics_region("State commit"):
+                valid = _valid_state(candidate)
+                flags = flags | (~valid).to(torch.long) * FAULT_STATE
+                accepted = (flags == 0) & (self._faults == 0)
+                self._state.data.copy_(
+                    torch.where(accepted[:, None], candidate, original)
+                )
+                self._ticks.add_(accepted.to(torch.long))
+                self._faults.bitwise_or_(flags)
         return StepResult(self._faults.clone(), self._ticks.clone())
 
     def _indices(self, env_ids):

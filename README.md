@@ -18,219 +18,74 @@ Run these commands from the repository root with uv installed:
 uv sync --locked --all-packages
 ```
 
-### Quick workflow validation (CPU)
+### Choose a workflow
 
-Use this small budget to check training, checkpoint inference and continuation. It is a workflow example, not a policy-convergence experiment. No GPU is needed; allow a few minutes and up to roughly 3 GiB RAM as planning estimates, excluding dependency downloads.
-
-Train an rsl-rl PPO policy on the C172P altitude and ground-track example:
-
-```sh
-uv run --locked --package jsblab train Jsblab-Heading-C172P \
-  --agent.run-name quickstart --gpu-ids None --env.scene.num-envs 8 \
-  --agent.max-iterations 2 --agent.num-steps-per-env 4 --agent.seed 0
-```
-
-This small budget illustrates the headless workflow; it does not establish policy convergence. Following mjlab, training prints and creates `logs/rsl_rl/c172p_track/<timestamp>_quickstart/`, saving configuration snapshots, `model_<iteration>.pt` checkpoints, normal runner logs and `exported/policy.pt`. Use `--log-root`, `--agent.experiment-name` and `--agent.run-name` to configure the directory.
-
-Play the checkpoint. Replace `<timestamp>` below with the timestamp in the printed training directory:
-
-```sh
-JSBLAB_QUICK_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_quickstart"
-uv run --locked --package jsblab play Jsblab-Heading-C172P \
-  --checkpoint-file "$JSBLAB_QUICK_RUN_DIR/model_1.pt" \
-  --device cpu --num-envs 4 --steps 8 --seed 100 \
-  --output "$JSBLAB_QUICK_RUN_DIR/evaluation.json"
-```
-
-Play prints metrics and writes `evaluation.json`; flight execution is headless by default. Use `--policy-file "$JSBLAB_QUICK_RUN_DIR/exported/policy.pt"` instead of `--checkpoint-file` for exported-policy inference. Eight steps check execution, not full-episode tracking quality.
-
-Resume the quick run for **two additional updates**, using the same task, batch size, rollout length and seed. Replace `<timestamp>` in `--agent.load-run` with the source run's timestamp:
-
-```sh
-uv run --locked --package jsblab train Jsblab-Heading-C172P \
-  --gpu-ids None --env.scene.num-envs 8 \
-  --agent.resume True --agent.load-run '<timestamp>_quickstart' \
-  --agent.load-checkpoint 'model_1.pt' \
-  --agent.max-iterations 2 --agent.num-steps-per-env 4 \
-  --agent.seed 0 --agent.run-name quickstart_resumed
-```
-
-This creates a new timestamped run ending in `_quickstart_resumed`, leaving the source run intact. Its final checkpoint is `model_3.pt`.
-
-### Interactive flight viewer
-
-Preview the C172P in Viser with the zero-action agent on CPU. This example runs
-two environments and lets you switch between them in the browser.
-
-```bash
-uv run --locked --package jsblab --extra viewer \
-  play Jsblab-Heading-C172P \
-  --agent zero \
-  --viewer viser \
-  --device cpu \
-  --num-envs 2 \
-  --steps 2990
-```
-
-Open the URL printed by Viser. Playback starts paused. Click **Play** to run
-or **Step** to advance one control interval.
-
-#### Run a trained policy in Viser
-
-For the [300-update training example](#milestone-2-training-single-cuda-gpu),
-replace `<timestamp>` with the timestamp printed by training. Set the run
-directory in your terminal, then choose either command below.
-
-```bash
-JSBLAB_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_milestone2"
-```
-
-**Load the final PPO checkpoint** (`model_299.pt`).
-
-```bash
-uv run --locked --package jsblab --extra viewer \
-  play Jsblab-Heading-C172P \
-  --checkpoint-file "$JSBLAB_RUN_DIR/model_299.pt" \
-  --viewer viser \
-  --device cpu \
-  --num-envs 2 \
-  --steps 2990 \
-  --seed 100
-```
-
-**Load the exported TorchScript policy** (`exported/policy.pt`). Keep
-`run.json` in the run directory so `play` can verify the task and aircraft.
-
-```bash
-uv run --locked --package jsblab --extra viewer \
-  play Jsblab-Heading-C172P \
-  --policy-file "$JSBLAB_RUN_DIR/exported/policy.pt" \
-  --viewer viser \
-  --device cpu \
-  --num-envs 2 \
-  --steps 2990 \
-  --seed 100
-```
-
-For GPU inference, change `--device cpu` to `--device cuda:0`.
-See [flight viewer setup, controls and user-run verification](docs/flight-viewer.md).
-Keep `--viewer none` (the default) for matched JSON policy/baseline evaluation;
-interactive `--output` writes a separate session record.
-
-The common flight panel displays aircraft state, referenced heights, air/ground
-velocity, control processing, environment, mass and available subsystem readings.
-Flight-state history reuses mjlab's plotter. Task goals/rewards are outside this
-panel; unavailable physical feedback is shown as N/A.
-
-The 3D viewport defaults to a fixed-centre Attitude display. Independent Plotly
-panels show actual 2D East–North and 3D East–North–local-up flight paths; the
-viewer extra installs Viser and Plotly. Attribute time-series curves are on the
-auxiliary History page. Native read-only controls, bounded command sliders and
-known-capacity energy bars provide current readouts. See the viewer guide for
-native plot navigation, refresh limits and reset/clear behavior.
-
-### Preview straight and level trim
-
-Use `Jsblab-Heading-Trim-C172P` to start at 5,000 ft, 50 m/s true airspeed
-and 270° heading. The solver sets the initial attitude, throttle, shaft speed
-and trim commands. Zero actions leave those commands in effect.
-
-```bash
-uv run --locked --package jsblab --extra viewer \
-  play Jsblab-Heading-Trim-C172P \
-  --agent zero \
-  --viewer viser \
-  --device cpu \
-  --num-envs 2 \
-  --steps 299
-```
-
-For a headless report, use `--viewer none --output trim.json`. Inspect
-`trim.max_abs_residuals` and `trim.row_0` for the initial balance and controls.
-Train and replay this variant with the same task ID and the
-`c172p_track_trim` experiment directory. See the
-[level trim configuration and checks](requirements/29-level-trim.md).
-
-### Milestone 2 training (single CUDA GPU)
-
-Use a larger budget for learning altitude and ground-track control. This example requires one available CUDA GPU and collects 1,843,200 transitions: 256 environments × 24 rollout steps × 300 PPO updates. The budget is a starting point for a training experiment, not a guarantee of convergence or completion of all milestone acceptance criteria.
-
-```sh
-uv run --locked --package jsblab train Jsblab-Heading-C172P \
-  --gpu-ids '[0]' --env.scene.num-envs 256 \
-  --agent.max-iterations 300 --agent.num-steps-per-env 24 \
-  --agent.seed 42 --agent.run-name milestone2
-```
-
-Training prints `logs/rsl_rl/c172p_track/<timestamp>_milestone2/`. Check `run.json` for the actual device; GPU selection respects the shell's `CUDA_VISIBLE_DEVICES`. Initial planning allowances are tens of minutes to several hours, roughly 1–3 GiB VRAM and up to 4 GiB host RAM; these are estimates, not measured performance guarantees.
-
-After a fresh 300-update run completes, evaluate its final checkpoint over the task's full 299-step horizon. Replace `<timestamp>` with the printed training timestamp:
-
-```sh
-JSBLAB_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_milestone2"
-uv run --locked --package jsblab play Jsblab-Heading-C172P \
-  --checkpoint-file "$JSBLAB_RUN_DIR/model_299.pt" \
-  --device cuda:0 --num-envs 16 --steps 299 --seed 100 \
-  --output "$JSBLAB_RUN_DIR/evaluation.json"
-```
-
-The evaluation seed is held out from training. The report includes reward, numerical faults, altitude/track errors, tolerance fraction and altitude-limit terminations. Evaluate tracking quality against the milestone criteria and a matched baseline; a successful training process alone does not establish policy quality. Allow a few minutes for each evaluation as a planning estimate; it uses the selected CUDA device and a smaller batch than training.
-
-To infer with the exported TorchScript policy instead of a training checkpoint:
-
-```sh
-uv run --locked --package jsblab play Jsblab-Heading-C172P \
-  --policy-file "$JSBLAB_RUN_DIR/exported/policy.pt" \
-  --device cuda:0 --num-envs 16 --steps 299 --seed 100 \
-  --output "$JSBLAB_RUN_DIR/export-evaluation.json"
-```
-
-Keep `exported/policy.pt` under its original run directory with `run.json`; inference validates the task and backend model identity. Use one of `--checkpoint-file` or `--policy-file` per command.
-
-Resume the completed 300-update run for **300 additional updates**. Replace `<timestamp>` in `--agent.load-run` with the source run's timestamp:
-
-```sh
-uv run --locked --package jsblab train Jsblab-Heading-C172P \
-  --gpu-ids '[0]' --env.scene.num-envs 256 \
-  --agent.resume True --agent.load-run '<timestamp>_milestone2' \
-  --agent.load-checkpoint 'model_299.pt' \
-  --agent.max-iterations 300 --agent.num-steps-per-env 24 \
-  --agent.seed 42 --agent.run-name milestone2_resumed
-```
-
-`--agent.max-iterations` is the number of additional updates when resuming. This example starts at iteration 300 and finishes at 599, saving `model_599.pt` and a fresh `exported/policy.pt` in the new `_milestone2_resumed` run. For an interrupted run, select an actual saved checkpoint and adjust the expected final iteration accordingly. A resumed run with this budget has approximately the same resource allowance as the initial run.
-
-Resume restores policy/value networks, optimizer, observation normalization, learning iteration and the environment common step counter. It starts fresh simulation episodes; it does not restore an exact simulator/RNG trajectory. Keep the task, aircraft/model configuration and agent architecture compatible. Run matching uses the same log root and experiment group as the source run; repeat custom `--log-root` and `--agent.experiment-name` values if used.
-
-### Run outputs and task selection
-
-| Output inside each timestamped run | Purpose |
+| Guide | Contents |
 | --- | --- |
-| `model_<iteration>.pt` | Periodic and final training checkpoints; the default save interval is 50 updates. |
-| `exported/policy.pt` | Deterministic TorchScript policy exported after training finishes. |
-| `params/env.yaml`, `params/agent.yaml`, `run.json` | Configuration, task/model identity, versions, seed, device and recovery metadata. |
-| TensorBoard event files | Training and episode metrics from the task's local logger. |
-| Evaluation JSON files | Reports written by the inference commands above. |
+| [Getting started](docs/get-started.md) | CPU quickstart, policy evaluation, exports and checkpoint continuation. |
+| [Registered task guides](docs/tasks/README.md) | Task-specific training and playback commands, configuration and evaluation criteria. |
+| [Flight viewer](docs/flight-viewer.md) | 3D aircraft display, parallel environments, online signal analysis and playback controls. |
+| [Physics execution modes](docs/flight-viewer.md#compiled-physics) | Automatic CPU/CUDA selection, compiler warmup and performance profiling. |
+| [Tracking metrics](docs/tracking-metrics.md) | Error, settling, drift, sustained tracking and evaluation reports. |
 
-To use the registered random-turn task, replace the task ID in all commands with `Jsblab-Turn-C172P` and use the `c172p_turn` experiment directory. Keep the same task ID for training, inference and resume. Aircraft differences remain example data over shared components and the task registry. See the [full guide](docs/get-started.md) and [Milestone 2 acceptance workflow](requirements/23-generic-milestone.md#unified-milestone-2-acceptance) for baseline comparisons and complete validation.
-
-Documentation traceability for these examples: SCP-006/011/013/016/021–023, RL-001/006/007/009, TST-232/233/359–363/367 and CHG-057–060/065. Runtime acceptance remains separate from usage examples.
+Training writes checkpoints, exported policies, configuration snapshots and
+TensorBoard logs to a timestamped directory under `logs/rsl_rl/`. See the
+[run output guide](docs/get-started.md#train) for file names and continuation.
 
 ## Flight episodes
+
+See the [task guide index](docs/tasks/README.md) for each task's objective,
+observations, actions, domain randomization, reward, PPO loss, episode
+termination conditions, training budget and commands.
 
 ### Which flight phase does an episode start in?
 
 The task defines the starting phase through the aircraft's physical state and
-the command it must follow. All three C172P examples start airborne at 5,000 ft
+the command it must follow. The C172P examples start airborne near 5,000 ft
 with the engine running. The aircraft XML supplies the physical model. The
 [task configuration](packages/jsblab/src/jsblab/tasks/basic_control/config/c172p/env_cfgs.py)
 sets position, body velocity, attitude, engine speed, controls and optional trim.
 
-| Task | Initial state | Command |
-| --- | --- | --- |
-| `Jsblab-Heading-C172P` | Level attitude, 202.536 ft/s forward, 270° heading, 2,400 RPM | Hold 5,000 ft and 270° ground track |
-| `Jsblab-Turn-C172P` | Same speed and altitude, randomized heading | Hold 5,000 ft and follow an independently sampled ground track |
-| `Jsblab-Heading-Trim-C172P` | Still-air level trim at 50 m/s true airspeed and 270° heading | Hold 5,000 ft and 270° ground track |
+| Task guide | Initial state | Command | Experiment |
+| --- | --- | --- | --- |
+| [Jsblab-Heading-C172P](docs/tasks/Jsblab-Heading-C172P.md) | Level attitude, 202.536 ft/s forward, 270° heading, 2,400 RPM | Hold 5,000 ft and 270° ground track | `c172p_track` |
+| [Jsblab-Turn-C172P](docs/tasks/Jsblab-Turn-C172P.md) | Same speed and altitude, randomized heading | Hold 5,000 ft and follow an independently sampled ground track | `c172p_turn` |
+| [Jsblab-Heading-Trim-C172P](docs/tasks/Jsblab-Heading-Trim-C172P.md) | Still-air level trim at 50 m/s true airspeed and 270° heading | Hold 5,000 ft and 270° ground track | `c172p_track_trim` |
+| [Jsblab-Heading-Random-C172P](docs/tasks/Jsblab-Heading-Random-C172P.md) | Offsets around trim, altitude ±30 m, roll ±10°, pitch ±3°, heading ±15°, still-air speed 48–52 m/s | Recover to 5,000 ft and 270° ground track | `c172p_track_random` |
+| [Jsblab-Cruise-C172P](docs/tasks/Jsblab-Cruise-C172P.md) | Same disturbances plus an independent ±1 m/s climb offset | Recover to 5,000 ft, 270° ground track and 50 m/s true airspeed | `c172p_cruise` |
+
+Use the linked guide for each task's train, play and evaluation commands.
+Cruise includes throttle control and automatically evaluates the exported
+policy after training. Keep checkpoints associated with their original tasks.
+
+### Continuous flight in Viser
+
+Play has no default episode timeout. The viewer supports continuous
+flight, manual resets, multiple environments and real-time signal analysis.
+See the [episode and session limits](docs/flight-viewer.md#episode-and-session-limits)
+and [physics breakdown](docs/flight-viewer.md#physics-breakdown) for
+playback settings and performance diagnostics. Automatic physics execution
+selects an optimized mode for the current device. See
+[physics execution modes](docs/flight-viewer.md#compiled-physics).
+
+### Which initial conditions should vary?
+
+For altitude and ground-track control in uniform still air, moving the aircraft
+north or east leaves the observation and reward unchanged. Vary the initial
+tracking errors, attitude and speed to train recovery. Fixed starts provide a
+repeatable baseline. For waypoint or approach tasks, position relative to the
+waypoint or runway also matters.
+
+The [shared reset event](packages/jsblab/src/jsblab/envs/mdp/events.py)
+accepts `pose_range` offsets in north/east/down metres (`x`, `y`, `z`) and
+roll/pitch/yaw radians. `speed_scale_range` scales body velocity while preserving
+its direction. Optional `climb_offset_range_m_s` adds a positive-up velocity
+offset after scaling. The [C172P configuration](packages/jsblab/src/jsblab/tasks/basic_control/config/c172p/env_cfgs.py)
+leaves horizontal position unchanged. Each ordinary reset samples from the
+original trim using the seed, environment ID and episode number. The perturbed
+state retains the trim controls and engine state and can be out of equilibrium.
+
+### How can I set a fixed starting altitude?
 
 For example, start 200 ft below the target and let the policy recover. Apply
 these settings before constructing the environment. The local NED down axis
@@ -253,20 +108,30 @@ phase-specific commands and termination rules.
 
 ### How much deviation ends an episode?
 
+Each [task registration](packages/jsblab/src/jsblab/tasks/basic_control/config/c172p/__init__.py)
+configures `env_cfg` for training and `play_env_cfg` for playback separately.
+Edit the corresponding `track_terminations(altitude_limit_ft=1000.0)` to
+change a single threshold. Pass `terminations={}` for that mode to omit
+task terms. The [task guides](docs/tasks/README.md) compare both modes.
+For one play session, `--no-terminations` disables the configured task terms.
+Explicit episode limits and fault checks remain active.
+
 At each 0.2 s control step, the C172P tasks compare altitude and ground track
 with the current command. Ground track comes from horizontal NED velocity.
 The angular error uses the shortest signed difference, so 359° and 1° are
 2° apart. A crosswind can make ground track differ from nose heading.
 
-| Decision | C172P rule |
+| Decision | Heading and Turn rules |
 | --- | --- |
 | [Reward](packages/jsblab/src/jsblab/tasks/basic_control/mdp/rewards.py) | Each error reduces its reward component continuously. The altitude component halves at 150 ft and the track component halves at 8°. The two components have equal weight. |
 | [Evaluation](packages/jsblab/src/jsblab/tasks/basic_control/mdp/metrics.py) | A sample counts as on target when both absolute errors are at most 150 ft and 8°. |
 | [Early termination](packages/jsblab/src/jsblab/tasks/basic_control/mdp/terminations.py) | Absolute altitude error must exceed 1,000 ft. With a 5,000 ft target, this means below 4,000 ft or above 6,000 ft. Any track error alone allows recovery. |
 
 The 4,800 ft example starts outside the evaluation tolerance and inside the
-recovery range. Physics or observation faults also end an episode. The normal
-episode limit is 299 control steps (59.8 s). Training staggers the initial
+recovery range. Physics or observation faults also end an episode. The training
+episode limit is 299 control steps (59.8 s) for Heading and Turn. Cruise
+uses 900 steps (180 s) with additional speed, rate and action terms.
+Training staggers the initial
 episode counters, so the first episode in a row can be shorter.
 
 ### What state does a reset restore?

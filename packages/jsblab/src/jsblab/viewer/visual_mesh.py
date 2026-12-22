@@ -80,7 +80,6 @@ def load_visual_glb(visual: VisualMesh) -> bytes:
         normals = (
             None if mesh.normals is None else np.asarray(mesh.normals).reshape(-1, 3)
         )
-        uv = None
         if mesh.texcoords:
             uv = np.asarray(mesh.texcoords[0]).reshape(-1, mesh.num_uv_components[0])
             if uv.shape[1] < 2:
@@ -88,6 +87,10 @@ def load_visual_glb(visual: VisualMesh) -> bytes:
                     f"Visual mesh {mesh.name!r} requires two-dimensional texture UVs."
                 )
             uv = uv[:, :2]
+        else:
+            # Viser merges GLB primitives for instancing. Untextured parts
+            # need the same vertex attributes as textured parts (VIS-016).
+            uv = np.zeros((len(vertices), 2), dtype=np.float32)
         geometry = trimesh.Trimesh(
             vertices=vertices,
             faces=faces.reshape(-1, 3),

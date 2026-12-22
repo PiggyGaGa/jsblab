@@ -1,5 +1,5 @@
 import enum
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 
@@ -86,9 +86,15 @@ class ViewerConfig:
     trail_max_points: int = 2000
     """Bounded history for the selected environment's current episode."""
     flight_history_length: int = 300
-    """Control-sample history for reused mjlab flight-state plots."""
+    """Rolling live samples for the selected environment across episodes."""
+    signal_names: dict[str, tuple[tuple[str, str], ...]] = field(default_factory=dict)
+    """Optional ordered (English label, unit) pairs by observation or target path."""
+    signal_comparisons: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    """Chart title to target, feedback and optional error paths (group/name)."""
     flight_scene_mode: Literal["Attitude", "Trajectory"] = "Attitude"
     attitude_distance: float = 20.0
     """Attitude-only camera distance, independent of world trajectory extent."""
+    attitude_spacing: float = 16.0
+    """Display-only slot spacing in metres before aircraft_scale. Allow for wingspan."""
     trajectory_plot_hz: float = 2.0
     """Maximum Plotly spatial-plot updates per wall-clock second; physics unchanged."""

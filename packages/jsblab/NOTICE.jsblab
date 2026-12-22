@@ -74,3 +74,19 @@ requirements/references/mjlab-copied-source-2026-12-13.sha256 and
 requirements/25-copied-mjlab-flight-adaptation.md in the source repository.
 Cleanup and retention are mapped in requirements/26-upstream-content-cleanup.md
 (SCP-008/011/012/014/022/023, TST-330–332/364–366, CHG-062–064).
+
+Online analysis adapts the selected-environment manager readback and bounded
+history lifecycle of mjlab viewer/viser/{overlays,term_plotter}.py for shared
+control-step samples. Browser charts use the jsblab live workspace. Sources
+and adaptation rationale are in requirements/27-flight-viewer.md
+(VIS-019/020, TST-410–412, CHG-096).
+
+Cruise control reuses mjlab's envs/mdp/rewards.py::action_rate_l2,
+manager lifecycle and task registration. The bounded flight recovery rates
+adapt the exponential velocity tracking kernel from tasks/velocity/mdp/rewards.py.
+See requirements/30-cruise-control.md (ENV-021–023, CHG-107).
+
+The Physics Breakdown panel adapts the main-thread controls and bounded
+capture lifecycle from the adjacent mjlab viewer/viser/{viewer,timing}.py.
+The standalone backend measures nested physics operations. See
+requirements/31-physics-profiling.md (VIS-029, PRF-001, CHG-108).

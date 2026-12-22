@@ -38,6 +38,8 @@ Viser adaptation and user-run acceptance (VIS-001–004, TST-372–375, CHG-072)
 | [26-upstream-content-cleanup.md](26-upstream-content-cleanup.md) | Remove unrelated robot/MuJoCo simulation content; preserve native flight physics and the user's selected sensor/viewer port references; source inventory and validation boundaries; TST-330–332/364–369, CHG-062–066. |
 | [28-task-organization.md](28-task-organization.md) | Objective-based task families, merged basic_control, mjlab per-aircraft configuration pattern and preserved task contracts; ENV-015–017, TST-393/394, CHG-082. |
 | [29-level-trim.md](29-level-trim.md) | Batched level trim, aircraft configuration, reset and reporting. TRM-001–003, TST-402/403, CHG-090. |
+| [30-cruise-control.md](30-cruise-control.md) | Trimmed cruise, generic tracking statistics and post-training evaluation. ENV-021–023, TST-424–427, CHG-107. |
+| [31-physics-profiling.md](31-physics-profiling.md) | Batched profiling, Viser capture, fused regional compilation, CUDA graph and automatic mode selection. PRF-001–008, VIS-029–032, TST-428–444, CHG-108–112. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

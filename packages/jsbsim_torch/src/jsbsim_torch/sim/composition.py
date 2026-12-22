@@ -7,6 +7,8 @@ same pre-step state once when due; their explicit memory is then held during RK.
 import hashlib
 import json
 from collections.abc import Callable, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
@@ -15,6 +17,21 @@ from torch import Tensor
 
 from ..dynamics.mass import MassProperties, MassPropertiesSample
 from ..dynamics.state import FlightState, ModelOutput, Wrench
+from ..profiling import physics_region
+
+_HELD_CONTROLS: ContextVar[tuple[Tensor, dict] | None] = ContextVar(
+    "jsbsim_torch_held_controls", default=None
+)
+
+
+@contextmanager
+def held_control_scope(controls: Tensor):
+    """Share pure command transforms only within one synchronous control step."""
+    token = _HELD_CONTROLS.set((controls, {}))
+    try:
+        yield
+    finally:
+        _HELD_CONTROLS.reset(token)
 
 
 def _field(name, width):
@@ -96,6 +113,21 @@ class StageContext:
 
     def system(self, name: str) -> Tensor:
         return self.layout.view(self.state.systems, name)
+
+    def map_controls(self, transform: Callable, layout: StateLayout):
+        """Evaluate a pure transform of held commands and their fixed layout.
+
+        Results are read-only. A transform must not depend on time, state,
+        mass or any sampled memory. Direct model calls have no shared scope.
+        """
+        scope = _HELD_CONTROLS.get()
+        if scope is None or scope[0] is not self.controls:
+            return transform(self.controls, layout)
+        values = scope[1]
+        key = (transform, layout)
+        if key not in values:
+            values[key] = transform(self.controls, layout)
+        return values[key]
 
     @property
     def mass_properties(self) -> MassProperties | MassPropertiesSample:
@@ -248,7 +280,8 @@ class CompositeDynamics:
                     ticks=ticks,
                     interval=physics_dt * component.period_steps,
                 )
-                value = component.evaluate(context)
+                with physics_region(f"Sampled / {component.name}"):
+                    value = component.evaluate(context)
                 self._tensor(
                     value, old.shape, state.data, f"{component.name}.sampled_state"
                 )
@@ -292,7 +325,8 @@ class CompositeDynamics:
             if isinstance(component, SampledComponent):
                 derivatives.append(torch.zeros_like(context.local_state))
                 continue
-            result = component.evaluate(context)
+            with physics_region(f"Component / {component.name}"):
+                result = component.evaluate(context)
             if not isinstance(result, ComponentOutput):
                 raise TypeError(f"{component.name}: expected ComponentOutput")
             local_dot = result.derivative

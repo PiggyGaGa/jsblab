@@ -66,6 +66,48 @@ class CompositionTests(TensorTest):
         model.layout.view(state.systems, "drive").fill_(1.0)
         return model, state
 
+    def test_held_mapping_lifetime_and_stage_evaluation(self):
+        """PRF-003, TST-433. Reuse only pure control work, never state derivatives."""
+        commands = StateLayout([("drive", 1)])
+        inputs, stages, rotations = [], [], []
+
+        def project(controls, layout):
+            inputs.append(controls.clone())
+            return layout.view(controls, "drive") * 2
+
+        def evaluate(context):
+            force = context.map_controls(project, commands)
+            stages.append(context.local_state.clone())
+            rotations.append((context.state.body_to_ned, context.state.body_to_ned))
+            return ComponentOutput(derivative=force - context.local_state)
+
+        model = CompositeDynamics(
+            [ContinuousComponent("filter", 1, evaluate)], model_id="held-test"
+        )
+        state = model.layout.new_state(2, device=self.device, dtype=torch.float64)
+        state.omega_body[:, 2] = 0.5
+        sim = self.simulation(model, state, decimation=3)
+        controls = self.tensor([[1.0], [2.0]])
+        sim.step(controls)
+        self.assertEqual(len(inputs), 1)
+        self.assertEqual(len(stages), 12)
+        self.assertFalse(torch.equal(stages[0], stages[1]))
+        self.assertTrue(all(a is b for a, b in rotations))
+        self.assertFalse(torch.equal(rotations[0][0], rotations[1][0]))
+        self.assertEqual(len({id(matrix) for matrix, _ in rotations}), 12)
+        controls[:] = self.tensor([[3.0], [torch.nan]])
+        sim.step(controls)
+        self.assertEqual(len(inputs), 2)
+        self.close(inputs[1], [[3.0], [0.0]])
+        self.assertEqual(len(stages), 24)
+        # Calls outside step, including trim, must observe fresh input.
+        controls.fill_(1.0)
+        sim.initial_rates(state, controls)
+        controls.fill_(4.0)
+        sim.initial_rates(state, controls)
+        self.assertEqual(len(inputs), 4)
+        self.close(inputs[-1], [[4.0], [4.0]])
+
     def test_layout_names_widths_views_and_immutability(self):
         layout = StateLayout({"actuator": 2, "force_only": 0, "shaft": 1})
         self.assertEqual(layout.size, 3)

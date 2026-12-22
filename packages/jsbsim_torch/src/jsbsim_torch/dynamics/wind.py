@@ -44,15 +44,32 @@ class WindField:
     def __call__(self, height_agl, time):
         tensor(height_agl, (self.velocity.shape[0],), self.velocity)
         tensor(time, height_agl.shape, self.velocity)
-        velocity = self.velocity
+        return self._evaluate(height_agl, time)
+
+    def sample_points(self, height_agl, time):
+        """Evaluate a batch of spatial samples per environment, [N,K,3]."""
+        if height_agl.ndim != 2 or height_agl.shape[0] != self.velocity.shape[0]:
+            raise ValueError("Wind point heights require [N,K]")
+        tensor(height_agl, height_agl.shape, self.velocity)
+        tensor(time, (self.velocity.shape[0],), self.velocity)
+        return self._evaluate(height_agl, time[:, None])
+
+    def _evaluate(self, height_agl, time):
+        velocity = self.velocity if height_agl.ndim == 1 else self.velocity[:, None]
         if self._profile is not None:
             height, power, floor = self._profile
+            if height_agl.ndim == 2:
+                height, power, floor = height[:, None], power[:, None], floor[:, None]
             factor = (torch.maximum(height_agl, floor) / height).pow(power)
             velocity = torch.cat(
-                (velocity[:, :2] * factor[:, None], velocity[:, 2:]), -1
+                (
+                    velocity[..., :2] * factor[..., None],
+                    velocity[..., 2:].expand(*height_agl.shape, 1),
+                ),
+                -1,
             )
         valid = torch.isfinite(height_agl) & (height_agl >= 0) & torch.isfinite(time)
-        return torch.where(valid[:, None], velocity, torch.nan)
+        return torch.where(valid[..., None], velocity, torch.nan)
 
 
 class CosineGust:

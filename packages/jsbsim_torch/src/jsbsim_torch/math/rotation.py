@@ -56,28 +56,32 @@ def from_euler(euler: Tensor) -> Tensor:
 
 def to_matrix(q: Tensor) -> Tensor:
     w, x, y, z = normalize_quaternion(q).unbind(-1)
+    # Evaluate each triple together. Opposite off-diagonal entries use the
+    # same two products with opposite signs, even for non-unit inputs.
+    xx, yy, zz = x * x, y * y, z * z
+    diagonal = 1 - 2 * torch.stack((yy + zz, xx + zz, xx + yy), -1)
+    products = torch.stack((x * y, x * z, y * z), -1)
+    cross = w.unsqueeze(-1) * torch.stack((z, y, x), -1)
+    r00, r11, r22 = diagonal.unbind(-1)
+    r01, r20, r12 = (2 * (products - cross)).unbind(-1)
+    r10, r02, r21 = (2 * (products + cross)).unbind(-1)
     return torch.stack(
-        (
-            1 - 2 * (y * y + z * z),
-            2 * (x * y - w * z),
-            2 * (x * z + w * y),
-            2 * (x * y + w * z),
-            1 - 2 * (x * x + z * z),
-            2 * (y * z - w * x),
-            2 * (x * z - w * y),
-            2 * (y * z + w * x),
-            1 - 2 * (x * x + y * y),
-        ),
+        (r00, r01, r02, r10, r11, r12, r20, r21, r22),
         -1,
     ).reshape(*q.shape[:-1], 3, 3)
 
 
+def apply_matrix(matrix: Tensor, vector: Tensor) -> Tensor:
+    """Apply an already computed rotation to a batch of column vectors."""
+    return (matrix @ vector.unsqueeze(-1)).squeeze(-1)
+
+
 def rotate(q: Tensor, vector_body: Tensor) -> Tensor:
-    return (to_matrix(q) @ vector_body.unsqueeze(-1)).squeeze(-1)
+    return apply_matrix(to_matrix(q), vector_body)
 
 
 def inverse_rotate(q: Tensor, vector_ned: Tensor) -> Tensor:
-    return (to_matrix(q).transpose(-1, -2) @ vector_ned.unsqueeze(-1)).squeeze(-1)
+    return apply_matrix(to_matrix(q).transpose(-1, -2), vector_ned)
 
 
 def to_euler(q: Tensor) -> Tensor:

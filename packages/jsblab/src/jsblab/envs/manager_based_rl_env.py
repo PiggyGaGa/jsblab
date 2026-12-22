@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 import torch
 from jsbsim_torch.sim import CounterRandom
 
+from jsblab.envs.mdp.terminations import time_out
 from jsblab.managers import (
     ActionManager,
     ActionTermCfg,
@@ -51,7 +54,8 @@ class ManagerBasedRlEnvCfg:
     events: dict[str, EventTermCfg] = field(default_factory=dict)
     seed: int | None = None
     sim: SimulationCfg = field(default_factory=SimulationCfg)
-    episode_length_s: float = 0.0
+    episode_length_s: float | None = 0.0
+    """Optional control horizon in seconds. None disables the time limit in play."""
     rewards: dict[str, RewardTermCfg] = field(default_factory=dict)
     terminations: dict[str, TerminationTermCfg] = field(default_factory=dict)
     commands: dict[str, CommandTermCfg] = field(default_factory=dict)
@@ -75,7 +79,7 @@ def _snapshot(observations):
 
 class ManagerBasedRlEnv:
     is_vector_env = True
-    metadata = {"render_modes": [None]}
+    metadata: ClassVar[dict[str, list[None]]] = {"render_modes": [None]}
 
     def __init__(
         self,
@@ -89,7 +93,9 @@ class ManagerBasedRlEnv:
             raise NotImplementedError(
                 "The flight backend currently provides headless execution."
             )
-        if not math.isfinite(cfg.episode_length_s) or cfg.episode_length_s <= 0:
+        if cfg.episode_length_s is not None and (
+            not math.isfinite(cfg.episode_length_s) or cfg.episode_length_s <= 0
+        ):
             raise ValueError("episode_length_s must be positive and finite.")
         if cfg.terminations.keys() & {
             "physics_fault",
@@ -120,6 +126,8 @@ class ManagerBasedRlEnv:
         self.dtype = self.sim.dtype
         self.render_mode = render_mode
         self.common_step_counter = self._sim_step_counter = 0
+        # Only interactive viewers opt into elapsed host timing.
+        self.last_physics_seconds: float | None = None
         self.episode_length_buf = torch.zeros(
             self.num_envs, dtype=torch.long, device=self.device
         )
@@ -156,6 +164,8 @@ class ManagerBasedRlEnv:
 
     @property
     def max_episode_length(self):
+        if self.max_episode_length_s is None:
+            return None
         return math.ceil(self.max_episode_length_s / self.step_dt)
 
     @property
@@ -262,7 +272,12 @@ class ManagerBasedRlEnv:
         self.action_manager.apply_action()
         command = self.scene.controls.clone()
         # ConfiguredSimulation owns held controls and all RK4 physics substeps.
+        physics_start = (
+            time.perf_counter() if self.last_physics_seconds is not None else None
+        )
         result = self.runtime.step(command)
+        if physics_start is not None:
+            self.last_physics_seconds = time.perf_counter() - physics_start
         self._sim_step_counter += self.cfg.decimation
         self.episode_length_buf += 1
         self.common_step_counter += 1
@@ -276,7 +291,7 @@ class ManagerBasedRlEnv:
         }
         fault_codes = result.fault_codes.clone()
         physics_fault = fault_codes != 0
-        limit = self.episode_length_buf >= self.max_episode_length
+        limit = time_out(self)
         reasons.update(
             physics_fault=physics_fault,
             observation_fault=observation_fault,
@@ -427,7 +442,10 @@ class ManagerBasedRlEnv:
         return None
 
     def close(self):
-        self.recorder_manager.close()
+        try:
+            self.recorder_manager.close()
+        finally:
+            self.sim.use_eager_physics()
 
     @staticmethod
     def seed(seed=-1):

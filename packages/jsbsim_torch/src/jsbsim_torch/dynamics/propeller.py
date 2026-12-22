@@ -6,7 +6,9 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from ..math.tables import Table1D
+from ..math._checks import finite_rows
+from ..math.tables import PackedTables, Table1D
+from ..profiling import physics_phase
 from .state import Wrench
 
 
@@ -116,12 +118,19 @@ class Propeller:
         )
         self.ct, self.cp = thrust_coefficient, power_coefficient
         self.thrust_mach, self.power_mach = thrust_mach, power_mach
+        # Group the fixed advance-ratio and optional Mach curves. Each has
+        # its own knots, and the two Mach corrections are independently optional.
+        mach_curves = tuple(t for t in (thrust_mach, power_mach) if t is not None)
+        self._curves = (
+            PackedTables((self.ct, self.cp, *mach_curves)) if mach_curves else None
+        )
         self.allow_signed_thrust = allow_signed_thrust
         self.p_factor = None if p_factor is None else p_factor.detach().clone()
         self.disk_frame = (
             None if disk_frame_body is None else disk_frame_body.detach().clone()
         )
 
+    @physics_phase("Propeller", kernel=True)
     def evaluate(
         self,
         omega: Tensor,
@@ -155,11 +164,12 @@ class Propeller:
         axial = (air_velocity_body * self.axis).sum(-1)
         turns = omega / (2 * math.pi)
         j = axial / torch.where(turns > 0, turns * self.diameter, 1.0)
-        ct, cp = self.ct(j), self.cp(j)
         valid = (
             (omega >= 0) & (density > 0) & (axial >= 0) & ((omega > 0) | (axial == 0))
         )
-        if self.thrust_mach is not None or self.power_mach is not None:
+        if self._curves is None:
+            ct, cp = self.ct(j), self.cp(j)
+        else:
             if (
                 speed_of_sound is None
                 or speed_of_sound.shape != omega.shape
@@ -171,12 +181,19 @@ class Propeller:
                 )
             valid &= (speed_of_sound > 0) & torch.isfinite(speed_of_sound)
             tip_mach = torch.hypot(0.5 * self.diameter * omega, axial) / speed_of_sound
+            queries = [j, j]
             if self.thrust_mach is not None:
-                ct = ct * self.thrust_mach(tip_mach)
+                queries.append(tip_mach)
             if self.power_mach is not None:
-                cp = cp * self.power_mach(tip_mach)
-        thrust = density * turns.square() * self.diameter**4 * ct
-        torque = density * turns.square() * self.diameter**5 * cp / (2 * math.pi)
+                queries.append(tip_mach)
+            ct, cp, *factors = self._curves(torch.stack(queries)).unbind(0)
+            if self.thrust_mach is not None:
+                ct = ct * factors[0]
+            if self.power_mach is not None:
+                cp = cp * factors[-1]
+        load_scale = density * turns.square()
+        thrust = load_scale * self.diameter**4 * ct
+        torque = load_scale * self.diameter**5 * cp / (2 * math.pi)
         power = torque * omega
         momentum = self.axis * (self.spin * self.inertia * omega)[:, None]
         moment = -self.axis * (self.spin * torque)[:, None] - torch.linalg.cross(
@@ -192,18 +209,18 @@ class Propeller:
             induced = induced + disk_term.sqrt()
         location = self._acting_location(air_velocity_body, axial, induced)
         wrench = Wrench.at_point(force, location, cg_body, moment)
-        valid &= (
-            torch.isfinite(omega)
-            & torch.isfinite(density)
-            & torch.isfinite(air_velocity_body).all(-1)
+        valid &= finite_rows(
+            omega,
+            density,
+            air_velocity_body,
+            cg_body,
+            body_rate,
+            induced,
+            power,
+            torque,
+            wrench.force_body,
+            wrench.moment_body,
         )
-        valid &= torch.isfinite(cg_body).all(-1) & torch.isfinite(body_rate).all(-1)
-        valid &= (
-            torch.isfinite(induced) & torch.isfinite(power) & torch.isfinite(torque)
-        )
-        valid &= torch.isfinite(wrench.force_body).all(-1) & torch.isfinite(
-            wrench.moment_body
-        ).all(-1)
         mask = valid[:, None]
         return PropellerResult(
             Wrench(

@@ -7,6 +7,7 @@ import torch
 from ..dynamics.fuel import FuelTankBank
 from ..dynamics.state import FlightState
 from ..math._checks import tensor
+from ..profiling import physics_phase
 from .composition import (
     ComponentOutput,
     CompositeDynamics,
@@ -58,6 +59,7 @@ class FuelMassDynamics(CompositeDynamics):
         flow = self.tanks.limit_flow(contents, self.demand(context), dt)
         return torch.where((flow.valid & mass_valid)[:, None], flow.rate, torch.nan)
 
+    @physics_phase("Fuel delivery")
     def prepare_step(self, state, controls, time, base, dt):
         properties = self.sample_mass(state, base)
         context = StageContext(
@@ -71,6 +73,7 @@ class FuelMassDynamics(CompositeDynamics):
         )
         return candidate.data
 
+    @physics_phase("Fuel finalization")
     def finalize_step(self, data, base):
         # Correct only integration roundoff at capacity/zero/reserve. Invalid
         # excursions remain NaN for the runtime's row-local fault transaction.

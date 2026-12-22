@@ -38,6 +38,26 @@ class RotationTests(TensorTest):
         q = rot.from_euler(self.tensor([[0.1, 0.2, 0.3]]))
         self.close(rot.to_matrix(q), rot.to_matrix(-q))
         self.close(rot.normalize_quaternion(3 * q), q)
+        # PRF-004, TST-433. Check the grouped entries against the original
+        # scalar formulas, including non-unit inputs and leading dimensions.
+        for dtype in (torch.float32, torch.float64):
+            raw = self.tensor([[[1, -3, 2, 0.5], [0.1, 1, 0.4, -0.7]]], dtype)
+            w, x, y, z = rot.normalize_quaternion(raw).unbind(-1)
+            expected = torch.stack(
+                (
+                    1 - 2 * (y * y + z * z),
+                    2 * (x * y - w * z),
+                    2 * (x * z + w * y),
+                    2 * (x * y + w * z),
+                    1 - 2 * (x * x + z * z),
+                    2 * (y * z - w * x),
+                    2 * (x * z - w * y),
+                    2 * (y * z + w * x),
+                    1 - 2 * (x * x + y * y),
+                ),
+                -1,
+            ).reshape(1, 2, 3, 3)
+            self.close(rot.to_matrix(raw), expected, atol=0, rtol=0)
         self.assertTrue(
             bool(
                 torch.isnan(

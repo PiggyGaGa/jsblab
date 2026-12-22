@@ -15,8 +15,8 @@ uv sync --locked --all-packages
 uv run --locked --package jsblab list-envs
 ```
 
-The workspace shares one `.venv` and lockfile. The example task IDs are
-`Jsblab-Heading-C172P` and `Jsblab-Turn-C172P`. Training and play use the
+The workspace shares one `.venv` and lockfile. See the [registered task
+guides](tasks/README.md) for each example and its exact ID. Training and play use the
 same task registry, with separate train/play configurations. Change aircraft
 parameters in task configuration; the common CLI does not select a hardcoded
 C172P model. For dependency operations see [environment conventions](environment.md).
@@ -89,7 +89,7 @@ starts at iteration zero and writes `model_1.pt` as its final checkpoint.
 JSBLAB_RUN_DIR="logs/rsl_rl/c172p_track/<timestamp>_quickstart"
 uv run --locked --package jsblab play Jsblab-Heading-C172P \
   --checkpoint-file "$JSBLAB_RUN_DIR/model_1.pt" \
-  --device cpu --num-envs 4 --steps 8 \
+  --device cpu --num-envs 4 --steps 8 --seed 100 \
   --output "$JSBLAB_RUN_DIR/evaluation.json"
 ```
 
@@ -115,7 +115,10 @@ uv run --locked --package jsblab play Jsblab-Heading-C172P \
 
 Keep the export under its run directory so `run.json` can check its identity.
 The flight-specific `--policy-file` path serves the standalone-export contract.
-For a full task horizon, use `--steps 299`; increase evaluation environments
+For a full Heading or Turn training horizon, use `--steps 299 --episode-length-s 59.8`.
+For throttle control and a longer horizon see [Cruise](tasks/Jsblab-Cruise-C172P.md).
+Play has no timeout by default. See [task guides](tasks/README.md) and
+[continuous flight](flight-viewer.md#episode-and-session-limits). Increase evaluation environments
 and select CUDA as needed. Use `--agent zero` or `--agent random` for the
 copied play workflow's baseline policies. Flight task metrics include altitude
 and track errors, tolerance fraction and altitude-limit terminations. Simulation
@@ -130,9 +133,9 @@ Resume selection uses mjlab's agent fields and checkpoint resolver:
 uv run --locked --package jsblab train Jsblab-Heading-C172P \
   --gpu-ids None --env.scene.num-envs 8 \
   --agent.resume True --agent.load-run '<timestamp>_quickstart' \
-  --agent.load-checkpoint 'model_.*.pt' \
+  --agent.load-checkpoint 'model_1.pt' \
   --agent.max-iterations 2 --agent.num-steps-per-env 4 \
-  --agent.seed 0 --agent.run-name continued
+  --agent.seed 0 --agent.run-name quickstart_resumed
 ```
 
 Replace `<timestamp>` above. `load-run` is matched within the selected
@@ -142,7 +145,10 @@ the restored progress. Resume restores model, optimizer, normalization,
 iteration and the environment common step counter. It starts fresh flight
 episodes; exact simulation/RNG continuation is not claimed. Backend model and
 task fingerprints must match. Use the same model and agent architecture as
-the source run.
+the source run. This two-update continuation creates a new timestamped
+`_quickstart_resumed` run with `model_3.pt`. Use an actual saved checkpoint
+or a matching expression for other runs. For the larger experiment and
+its evaluation and continuation commands, see the [Heading task guide](tasks/Jsblab-Heading-C172P.md#milestone-2-training-single-cuda-gpu).
 
 ## Verify and extend
 

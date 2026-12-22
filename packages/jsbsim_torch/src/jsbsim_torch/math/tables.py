@@ -3,6 +3,8 @@
 import torch
 from torch import Tensor
 
+from ..profiling import physics_phase
+
 
 def _axis(axis: Tensor) -> Tensor:
     if (
@@ -28,7 +30,8 @@ def _interval(axis: Tensor, query: Tensor):
         return index, index, torch.zeros_like(query)
     upper = torch.searchsorted(axis, query.contiguous()).clamp(1, axis.numel() - 1)
     lower = upper - 1
-    fraction = ((query - axis[lower]) / (axis[upper] - axis[lower])).clamp(0, 1)
+    start = axis[lower]
+    fraction = ((query - start) / (axis[upper] - start)).clamp(0, 1)
     return lower, upper, fraction
 
 
@@ -40,6 +43,7 @@ class Table1D:
             raise ValueError("1D table values must be finite with shape [rows]")
         self.values = values.detach().clone()
 
+    @physics_phase("Table lookup")
     def __call__(self, query: Tensor) -> Tensor:
         lo, hi, f = _interval(self.rows, query)
         result = torch.lerp(self.values[lo], self.values[hi], f)
@@ -59,6 +63,7 @@ class Table2D:
             )
         self.values = values.detach().clone()
 
+    @physics_phase("Table lookup")
     def __call__(self, row_query: Tensor, column_query: Tensor) -> Tensor:
         row_query, column_query = torch.broadcast_tensors(row_query, column_query)
         r0, r1, rf = _interval(self.rows, row_query)
@@ -69,6 +74,80 @@ class Table2D:
         return torch.where(
             torch.isfinite(row_query) & torch.isfinite(column_query), result, torch.nan
         )
+
+
+class _PackedAxis:
+    """Search different fixed breakpoint grids with one batched searchsorted."""
+
+    def __init__(self, axes):
+        self.grid = torch.nn.utils.rnn.pad_sequence(
+            axes, batch_first=True, padding_value=torch.inf
+        )
+        self.last = torch.tensor(
+            [a.numel() - 1 for a in axes], device=self.grid.device, dtype=torch.long
+        )[:, None]
+        self.nonconstant = self.last > 0 if any(a.numel() == 1 for a in axes) else None
+
+    def interval(self, query):
+        upper = torch.minimum(
+            torch.searchsorted(self.grid, query).clamp_min(1), self.last
+        )
+        lower = upper - 1
+        if self.nonconstant is not None:
+            lower = lower.clamp_min(0)
+        start = self.grid.gather(1, lower)
+        stop = self.grid.gather(1, upper)
+        # Singleton axes are constant even for queries outside their sole knot.
+        span = stop - start
+        if self.nonconstant is not None:
+            span = torch.where(self.nonconstant, span, 1.0)
+        fraction = ((query - start) / span).clamp(0, 1)
+        if self.nonconstant is not None:
+            fraction = torch.where(self.nonconstant, fraction, 0.0)
+        return lower, upper, fraction
+
+
+class PackedTables:
+    """Evaluate independent 1D or 2D XML tables over [table, environment].
+
+    Only the axes are padded. Flat offsets preserve each table's original
+    knots and avoid allocating the cross product of the largest grids.
+    """
+
+    def __init__(self, tables):
+        self.rows = _PackedAxis([t.rows for t in tables])
+        self.columns = (
+            _PackedAxis([t.columns for t in tables])
+            if isinstance(tables[0], Table2D)
+            else None
+        )
+        self.values = torch.cat([t.values.reshape(-1) for t in tables])
+        sizes = torch.tensor(
+            [t.values.numel() for t in tables],
+            device=self.values.device,
+            dtype=torch.long,
+        )
+        self.offsets = (sizes.cumsum(0) - sizes)[:, None]
+        if self.columns is not None:
+            self.strides = self.columns.last + 1
+
+    @physics_phase("Table lookup", kernel=True)
+    def __call__(self, rows, columns=None):
+        r0, r1, rf = self.rows.interval(rows)
+        valid = torch.isfinite(rows)
+        if self.columns is None:
+            result = torch.lerp(
+                self.values[self.offsets + r0], self.values[self.offsets + r1], rf
+            )
+        else:
+            c0, c1, cf = self.columns.interval(columns)
+            start = self.offsets + r0 * self.strides
+            end = self.offsets + r1 * self.strides
+            left = torch.lerp(self.values[start + c0], self.values[end + c0], rf)
+            right = torch.lerp(self.values[start + c1], self.values[end + c1], rf)
+            result = torch.lerp(left, right, cf)
+            valid = valid & torch.isfinite(columns)
+        return torch.where(valid, result, torch.nan)
 
 
 class Table3D:
@@ -146,6 +225,7 @@ class Table3D:
         right = torch.lerp(self._values[plane, r0, c1], self._values[plane, r1, c1], rf)
         return torch.lerp(left, right, cf)
 
+    @physics_phase("Table lookup")
     def __call__(
         self, row_query: Tensor, column_query: Tensor, table_query: Tensor
     ) -> Tensor:

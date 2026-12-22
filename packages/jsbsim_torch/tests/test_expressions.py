@@ -55,6 +55,85 @@ class ExpressionTests(TensorTest):
         self.assertTrue(bool(torch.isposinf(result["ratio"][0])))
         self.assertTrue(bool(torch.isneginf(result["root"][1])))
 
+    def test_grouped_lookup_matches_independent_grids(self):
+        """PRF-002, TST-431. Compare each packed result with its single-table graph."""
+        expressions = {
+            "one": """<table><independentVar>-x</independentVar>
+                <tableData>-2 4
+                           0 2
+                           3 -1</tableData></table>""",
+            "constant": """<table><independentVar>x</independentVar>
+                <tableData>5 8</tableData></table>""",
+            "surface": """<product><property>y</property><table>
+                <independentVar lookup="column">y</independentVar>
+                <independentVar lookup="row">x</independentVar>
+                <tableData>0 3
+                           0 1 10
+                           2 5 20</tableData></table></product>""",
+            "line": """<table><independentVar lookup="row">y</independentVar>
+                <independentVar lookup="column">-x</independentVar>
+                <tableData>-2 0 3
+                           1 -1 3 2</tableData></table>""",
+            "column": """<table><independentVar lookup="row">x</independentVar>
+                <independentVar lookup="column">y</independentVar>
+                <tableData>0
+                           0 1
+                           1 2
+                           2 6</tableData></table>""",
+        }
+        functions = {
+            key: f'<function name="{key}">{xml}</function>'
+            for key, xml in expressions.items()
+        }
+        for dtype in (torch.float32, torch.float64):
+
+            def graph(body, dtype=dtype):
+                return FunctionGraph.from_xml(
+                    f"<functions>{body}</functions>", device=self.device, dtype=dtype
+                )
+
+            combined = graph("".join(functions.values()))
+            single = {name: graph(body) for name, body in functions.items()}
+            x = self.tensor([-6, 0, 0.5, 1, 2, 8, torch.nan, torch.inf, 1], dtype)
+            y = self.tensor([4, 1, 1.5, 3, 0, -1, 0, 2, -torch.inf], dtype)
+            for queries in ({"x": x, "y": y}, {"x": y[:3], "y": x[:3]}):
+                prototype = queries["x"]
+                result = combined.evaluate(queries, prototype)
+                for name, reference in single.items():
+                    torch.testing.assert_close(
+                        result[name],
+                        reference.evaluate(queries, prototype)[name],
+                        equal_nan=True,
+                        rtol=0,
+                        atol=0,
+                    )
+            x = self.tensor([0.5], dtype).requires_grad_()
+            y = self.tensor([1.5], dtype).requires_grad_()
+            inputs = {"x": x, "y": y}
+            packed = sum(combined.evaluate(inputs, x).values())
+            separate = sum(g.evaluate(inputs, x)[k] for k, g in single.items())
+            torch.testing.assert_close(
+                torch.autograd.grad(packed.sum(), (x, y)),
+                torch.autograd.grad(separate.sum(), (x, y)),
+            )
+
+    def test_dependent_table_reads_current_named_value_and_preserves_inputs(self):
+        graph = self.graph("""<functions>
+            <function name="result"><table><independentVar>copy</independentVar>
+                <tableData>0 0
+                           2 4</tableData></table></function>
+            <function name="copy"><sum><property>x</property></sum></function>
+            <function name="a"><table><independentVar>x</independentVar>
+                <tableData>0 1</tableData></table></function>
+            <function name="b"><table><independentVar>x</independentVar>
+                <tableData>0 2</tableData></table></function>
+        </functions>""")
+        original = self.tensor([0.5, 1.5])
+        outputs = graph.evaluate({"x": original, "copy": -original}, original)
+        self.close(outputs["result"], [1.0, 3.0])
+        outputs["copy"].zero_()
+        self.close(original, [0.5, 1.5])
+
     def test_unknown_fields_cycles_and_full_aircraft_are_rejected(self):
         for text in (
             '<functions><function name="a"><unrecognized><value>1</value></unrecognized></function></functions>',

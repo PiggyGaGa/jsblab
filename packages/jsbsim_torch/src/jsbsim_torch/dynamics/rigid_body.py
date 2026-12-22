@@ -7,7 +7,8 @@ native variable-mass equivalence. No inverse matrix or per-environment loop.
 
 import torch
 
-from ..math.rotation import inverse_rotate, quaternion_derivative, rotate
+from ..math.rotation import apply_matrix, quaternion_derivative
+from ..profiling import physics_phase
 from .mass import MassProperties, MassPropertiesSample
 from .state import FlightState, ModelOutput
 
@@ -18,7 +19,21 @@ def derivative(
     output: ModelOutput,
     gravity_ned: torch.Tensor,
 ) -> torch.Tensor:
-    velocity, omega = state.velocity_body, state.omega_body
+    return rigid_body_rates(
+        state.velocity_body,
+        state.omega_body,
+        state.quaternion,
+        state.body_to_ned,
+        properties,
+        output,
+        gravity_ned,
+    )
+
+
+@physics_phase("Rigid body dynamics", kernel=True)
+def rigid_body_rates(
+    velocity, omega, quaternion, body_to_ned, properties, output, gravity_ned
+):
     angular_momentum = (properties.inertia @ omega.unsqueeze(-1)).squeeze(-1)
     rhs = output.wrench.moment_body - torch.linalg.cross(omega, angular_momentum)
     # check_errors=False avoids a device->host error check in the hot path.
@@ -27,7 +42,7 @@ def derivative(
     ).result.squeeze(-1)
     linear_accel = (
         output.wrench.force_body / properties.mass[:, None]
-        + inverse_rotate(state.quaternion, gravity_ned)
+        + apply_matrix(body_to_ned.transpose(-1, -2), gravity_ned)
         - torch.linalg.cross(omega, velocity)
     )
     position_velocity = velocity
@@ -39,9 +54,9 @@ def derivative(
         linear_accel = linear_accel + torch.linalg.cross(omega, properties.cg_dot)
     return torch.cat(
         (
-            rotate(state.quaternion, position_velocity),
+            apply_matrix(body_to_ned, position_velocity),
             linear_accel,
-            quaternion_derivative(state.quaternion, omega),
+            quaternion_derivative(quaternion, omega),
             angular_accel,
             output.systems_dot,
         ),

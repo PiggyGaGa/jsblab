@@ -9,12 +9,14 @@ import hashlib
 import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 
 import torch
 from torch import Tensor
 
-from ..math.tables import Table1D, Table2D, Table3D
+from ..math.tables import PackedTables, Table1D, Table2D, Table3D
+from ..profiling import physics_phase
 
 
 class UnsupportedModelError(ValueError):
@@ -40,31 +42,28 @@ class _Node:
     value: float = 0.0
     name: str = ""
     table: object = None
+    lookup_key: int | None = None
 
     def references(self):
         if self.kind == "property":
             return {self.name}
         return set().union(*(arg.references() for arg in self.args))
 
-    def evaluate(self, properties, prototype):
+    def tables(self):
+        if self.kind == "table":
+            yield self
+        for arg in self.args:
+            yield from arg.tables()
+
+    def evaluate(self, properties, prototype, lookups):
         if self.kind == "value":
             return torch.full_like(prototype, self.value)
         if self.kind == "property":
-            try:
-                value = properties[self.name]
-            except KeyError as exc:
-                raise KeyError(f"Missing model property: {self.name}") from exc
-            if (
-                not isinstance(value, Tensor)
-                or value.shape != prototype.shape
-                or value.device != prototype.device
-                or value.dtype != prototype.dtype
-            ):
-                raise ValueError(
-                    f"Property {self.name!r} must share prototype [N], device and dtype"
-                )
-            return value * self.value
-        args = [arg.evaluate(properties, prototype) for arg in self.args]
+            value = properties[self.name]
+            return value if self.value > 0 else -value
+        if self.kind == "table" and self.lookup_key in lookups:
+            return lookups[self.lookup_key]
+        args = [arg.evaluate(properties, prototype, lookups) for arg in self.args]
         if self.kind == "table":
             return self.table(*args)
         if self.kind in ("sum", "product", "difference", "min", "max"):
@@ -128,7 +127,7 @@ def _table_2d(element, device, dtype):
     )
 
 
-def _compile_table(element, device, dtype):
+def _compile_table(element, device, dtype, table_keys):
     variables, data = element.findall("independentVar"), element.findall("tableData")
     dimension = len(variables)
     if dimension not in (1, 2, 3) or len(_children(element)) != dimension + len(data):
@@ -158,7 +157,7 @@ def _compile_table(element, device, dtype):
     for variable in variables:
         prop = ET.Element("property")
         prop.text = variable.text
-        args.append(_compile(prop, device, dtype))
+        args.append(_compile(prop, device, dtype, table_keys))
     make = lambda value: torch.tensor(value, device=device, dtype=dtype)
     if dimension == 1:
         _attributes(data[0])
@@ -188,10 +187,10 @@ def _compile_table(element, device, dtype):
             breakpoints.append(breakpoint)
             slices.append(plane)
         table = Table3D(make(breakpoints), slices)
-    return _Node("table", tuple(args), table=table)
+    return _Node("table", tuple(args), table=table, lookup_key=next(table_keys))
 
 
-def _compile(element, device, dtype):
+def _compile(element, device, dtype, table_keys):
     kind = element.tag
     _attributes(element)
     children = _children(element)
@@ -210,7 +209,7 @@ def _compile(element, device, dtype):
             raise ValueError("Property name cannot be empty")
         return _Node(kind, name=name, value=sign)
     if kind == "table":
-        return _compile_table(element, device, dtype)
+        return _compile_table(element, device, dtype, table_keys)
     variadic = {"sum", "product", "difference", "min", "max"}
     unary = {"abs", "sin", "cos", "tan", "sqrt", "toradians", "todegrees"}
     binary = {"quotient", "pow", "atan2"}
@@ -221,7 +220,32 @@ def _compile(element, device, dtype):
         kind not in variadic and len(children) != expected
     ):
         raise ValueError(f"Incorrect argument count for <{kind}>")
-    return _Node(kind, tuple(_compile(child, device, dtype) for child in children))
+    if kind in variadic and len(children) == 1:
+        return _compile(children[0], device, dtype, table_keys)
+    return _Node(
+        kind, tuple(_compile(child, device, dtype, table_keys) for child in children)
+    )
+
+
+def _table_groups(nodes, external):
+    """Only external inputs are available before the topological evaluation."""
+    groups = {1: [], 2: []}
+    for root in nodes:
+        for node in root.tables():
+            if len(node.args) in groups and node.references() <= external:
+                groups[len(node.args)].append(node)
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        tables = tuple(node.table for node in group)
+        # Avoid excessive axis padding for graphs with very uneven grid sizes.
+        axes = [t.rows for t in tables]
+        if isinstance(tables[0], Table2D):
+            axes.extend(t.columns for t in tables)
+        if max(a.numel() for a in axes) * len(axes) > 8 * sum(a.numel() for a in axes):
+            continue
+        queries = tuple(zip(*(node.args for node in group), strict=True))
+        yield tuple(node.lookup_key for node in group), queries, PackedTables(tables)
 
 
 class FunctionGraph:
@@ -250,6 +274,7 @@ class FunctionGraph:
         self._digest_kind = "serialized-function-elements"
         digest = hashlib.sha256()
         nodes = {}
+        table_keys = count()
         for function in functions:
             digest.update(ET.tostring(function, encoding="utf-8"))
             if function.tag != "function":
@@ -265,7 +290,7 @@ class FunctionGraph:
                 raise UnsupportedModelError(
                     f"Function {name!r} requires exactly one expression"
                 )
-            nodes[name] = _compile(children[0], self.device, dtype)
+            nodes[name] = _compile(children[0], self.device, dtype, table_keys)
         self._source_digest = digest.hexdigest()
         self._ordered = []
         visiting, complete = set(), set()
@@ -287,6 +312,8 @@ class FunctionGraph:
         self.required_properties = frozenset(
             set().union(*(n.references() for n in nodes.values())) - nodes.keys()
         )
+        self._inputs = sorted(self.required_properties)
+        self._groups = tuple(_table_groups(nodes.values(), self.required_properties))
 
     @classmethod
     def from_xml(cls, xml: str, **kwargs):
@@ -328,6 +355,7 @@ class FunctionGraph:
             "unsupported_fields": "reject",
         }
 
+    @physics_phase("XML expressions", kernel=True)
     def evaluate(
         self, properties: dict[str, Tensor], prototype: Tensor
     ) -> dict[str, Tensor]:
@@ -338,7 +366,37 @@ class FunctionGraph:
         ):
             raise ValueError("Prototype must be [N] on graph device/dtype")
         context = dict(properties)
+        # All operations preserve the prototype shape, dtype and device. Validate
+        # each external input once even when many functions read the same signal.
+        for name in self._inputs:
+            if name not in context:
+                raise KeyError(f"Missing model property: {name}")
+            value = context[name]
+            if (
+                not isinstance(value, Tensor)
+                or value.shape != prototype.shape
+                or value.device != self.device
+                or value.dtype != self.dtype
+            ):
+                raise ValueError(
+                    f"Property {name!r} must share prototype [N], device and dtype"
+                )
+        lookups = {}
+        for keys, queries, packed in self._groups:
+            inputs = [
+                torch.stack([arg.evaluate(context, prototype, lookups) for arg in axis])
+                for axis in queries
+            ]
+            for key, value in zip(keys, packed(*inputs).unbind(0), strict=True):
+                lookups[key] = value
         result = {}
         for name, node in self._ordered:
-            context[name] = result[name] = node.evaluate(context, prototype)
+            value = node.evaluate(context, prototype, lookups)
+            # Direct property outputs must still be independent of the input,
+            # and unbound table views must not escape into caller-owned results.
+            if (
+                node.kind == "property" and node.value > 0
+            ) or node.lookup_key in lookups:
+                value = value.clone()
+            context[name] = result[name] = value
         return result

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from ..profiling import physics_phase
+
 
 def aggregate_components(masses, locations, inertias):
     """Pure parallel-axis kernel; caller validates domains/metadata (BKE-031).
@@ -17,16 +19,22 @@ def aggregate_components(masses, locations, inertias):
     Used by cold MassProperties construction and validated stage providers.
     No cloning, host checks, eigensolve or silent projection occurs here.
     """
+    return aggregate_with_offsets(masses, locations, inertias)[:3]
+
+
+def aggregate_with_offsets(masses, locations, inertias, *, identity=None):
+    """Also return the current CG arms and unit-mass parallel-axis tensors."""
     mass = masses.sum(-1)
     cg = (masses[..., None] * locations).sum(1) / mass[:, None]
     arm = locations - cg[:, None, :]
-    identity = torch.eye(3, device=masses.device, dtype=masses.dtype)
+    if identity is None:
+        identity = torch.eye(3, device=masses.device, dtype=masses.dtype)
     shift = (
         arm.square().sum(-1)[..., None, None] * identity
         - arm[..., :, None] * arm[..., None, :]
     )
     inertia = (inertias + masses[..., None, None] * shift).sum(1)
-    return mass, cg, inertia
+    return mass, cg, inertia, arm, shift
 
 
 @dataclass
@@ -47,6 +55,7 @@ class MassPropertiesSample:
     inertia_dot: Tensor
     valid: Tensor
 
+    @physics_phase("Mass fallback", kernel=True)
     def safe(self, base):
         """Finite fallback per invalid row for runtime quarantine, not repair."""
         return MassPropertiesSample(

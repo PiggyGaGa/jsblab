@@ -8,6 +8,7 @@ from xml.etree.ElementTree import Element
 import torch
 from torch import Tensor
 
+from ..profiling import physics_phase
 from ._jsbsim_values import _child, _number, _required, _value
 from .expressions import UnsupportedModelError
 
@@ -164,6 +165,7 @@ class FlightControls:
             zero_centered=zero,
         )
 
+    @physics_phase("Flight controls")
     def evaluate(
         self, properties: dict[str, Tensor], prototype: Tensor
     ) -> dict[str, Tensor]:

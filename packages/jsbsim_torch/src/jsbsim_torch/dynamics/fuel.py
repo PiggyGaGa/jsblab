@@ -5,8 +5,9 @@ from dataclasses import dataclass
 
 import torch
 
-from ..math._checks import parameter, tensor
-from .mass import MassPropertiesSample, aggregate_components
+from ..math._checks import finite_rows, parameter, tensor
+from ..profiling import physics_phase
+from .mass import MassPropertiesSample, aggregate_with_offsets
 
 
 @dataclass
@@ -38,6 +39,10 @@ class FuelTankBank:
         if self._capacity.ndim != 2 or min(self._capacity.shape) < 1:
             raise ValueError("Fuel capacity requires [N,K], N,K >= 1")
         self.num_envs, self.num_tanks = self._capacity.shape
+        self._identity = torch.eye(3, device=capacity.device, dtype=capacity.dtype)
+        tolerance = 16 * torch.finfo(capacity.dtype).eps * self._capacity
+        self._lower = -tolerance
+        self._upper = self._capacity + tolerance
         self._unusable = parameter(
             unusable, shape=self._capacity.shape, reference=self._capacity
         )
@@ -88,13 +93,9 @@ class FuelTankBank:
 
     def valid_contents(self, contents, *, roundoff=False):
         tensor(contents, self._capacity.shape, self._capacity, "Fuel contents")
-        tolerance = (
-            16 * torch.finfo(contents.dtype).eps * self._capacity if roundoff else 0.0
-        )
+        lower, upper = (self._lower, self._upper) if roundoff else (0.0, self._capacity)
         return (
-            torch.isfinite(contents)
-            & (contents >= -tolerance)
-            & (contents <= self._capacity + tolerance)
+            torch.isfinite(contents) & (contents >= lower) & (contents <= upper)
         ).all(-1)
 
     def canonical_contents(self, contents):
@@ -139,6 +140,7 @@ class FuelTankBank:
             valid,
         )
 
+    @physics_phase("Fuel mass", kernel=True)
     def sample_mass(self, contents, rate, base):
         """Pure gross mass/CG/inertia and their rates; no host validation in RK.
 
@@ -161,27 +163,15 @@ class FuelTankBank:
         inertias = torch.cat(
             (base.inertia[:, None], fuel[..., None, None] * self._specific), 1
         )
-        mass, cg, inertia = aggregate_components(masses, locations, inertias)
+        mass, cg, inertia, arms, shifts = aggregate_with_offsets(
+            masses, locations, inertias, identity=self._identity
+        )
         mass_dot = -rate.sum(-1)
-        arm = self._locations - cg[:, None]
-        cg_dot = -(rate[..., None] * arm).sum(1) / mass[:, None]
-        identity = torch.eye(3, device=fuel.device, dtype=fuel.dtype)
-        shift = (
-            arm.square().sum(-1)[..., None, None] * identity
-            - arm[..., :, None] * arm[..., None, :]
-        )
-        inertia_dot = -(rate[..., None, None] * (self._specific + shift)).sum(1)
-        valid = valid & torch.isfinite(mass) & (mass > 0) & torch.isfinite(cg).all(-1)
-        valid = (
-            valid
-            & torch.isfinite(inertia).all(dim=(-1, -2))
-            & torch.isfinite(cg_dot).all(-1)
-        )
-        valid = (
-            valid
-            & torch.isfinite(mass_dot)
-            & torch.isfinite(inertia_dot).all(dim=(-1, -2))
-        )
+        # Index zero is the dry carrier. Only fuel contributes to the rates.
+        cg_dot = -(rate[..., None] * arms[:, 1:]).sum(1) / mass[:, None]
+        inertia_dot = -(rate[..., None, None] * (self._specific + shifts[:, 1:])).sum(1)
+        fields = mass, cg, inertia, cg_dot, mass_dot, inertia_dot
+        valid = valid & (mass > 0) & finite_rows(*fields)
 
         def mask(value):
             return torch.where(
@@ -190,10 +180,4 @@ class FuelTankBank:
                 torch.nan,
             )
 
-        return MassPropertiesSample(
-            *(
-                mask(value)
-                for value in (mass, cg, inertia, cg_dot, mass_dot, inertia_dot)
-            ),
-            valid,
-        )
+        return MassPropertiesSample(*(mask(value) for value in fields), valid)

@@ -8,13 +8,14 @@ from dataclasses import replace
 import torch
 from torch import Tensor
 
-from ..dynamics.auxiliary import FlightEnvironment, FlightSample, point_air_velocity
+from ..dynamics.auxiliary import FlightEnvironment, FlightSample, point_flow
 from ..dynamics.piston import PistonDemand, PistonEngine
 from ..dynamics.shaft import DynamicPropeller, carrier_mass_properties
 from ..dynamics.state import FlightState, Wrench
 from ..dynamics.wind import WindField
 from ..math._checks import tensor
-from ..math.rotation import rotate
+from ..math.rotation import apply_matrix
+from ..profiling import physics_phase
 from ..sim.composition import (
     ComponentOutput,
     ContinuousComponent,
@@ -85,37 +86,101 @@ class _PistonPowertrain:
             [demand.fuel_rate for demand in self._engine_demands(context, flight)], -1
         )
 
+    @staticmethod
+    @physics_phase("Propulsion loads", kernel=True)
+    def _shaft_load(
+        engine,
+        rotor,
+        speed,
+        throttle,
+        mixture,
+        delivery,
+        atmosphere,
+        mach,
+        velocity_body,
+        omega_body,
+        cg,
+        wind,
+        body_to_ned,
+        point_velocity=None,
+    ):
+        demand = engine.demand(
+            rotor.relative_speed(speed, omega_body),
+            throttle,
+            mixture,
+            atmosphere.pressure,
+            atmosphere.temperature,
+            mach,
+        )
+        output = engine.evaluate(demand, fuel_delivery=delivery)
+        velocity = point_velocity
+        if velocity is None:
+            velocity = point_flow(
+                velocity_body,
+                omega_body,
+                rotor.propeller.location[:, None],
+                cg,
+                wind[:, None],
+                body_to_ned,
+            )[:, 0]
+        return rotor.evaluate(
+            speed,
+            output.shaft_torque,
+            velocity,
+            atmosphere.density,
+            cg,
+            omega_body,
+            speed_of_sound=atmosphere.speed_of_sound,
+        )
+
     def evaluate(self, context: StageContext) -> ComponentOutput:
         state = context.state
         flight = self.environment.sample(state, context.time)
+        body_to_ned = flight.rotation_for(state)
         cg = context.mass_properties.cg_body
         delivery = context.system(self.fuel_delivery_name)
+        throttle = self.controls.view(context.controls, "throttle")
+        mixture = self.controls.view(context.controls, "mixture")
+        speed = context.local_state
         wrench = Wrench.zeros_like(state)
         shaft_rates = []
         induced = []
-        for i, (engine, rotor, demand) in enumerate(
-            zip(
-                self.engines,
-                self.rotors,
-                self._engine_demands(context, flight),
-                strict=True,
+        point_velocities = winds = None
+        if len(self.rotors) > 1:
+            locations = torch.stack(
+                [rotor.propeller.location for rotor in self.rotors], 1
             )
+            points = state.position_ned[:, None] + apply_matrix(
+                body_to_ned[:, None], locations - cg[:, None]
+            )
+            winds = self.environment.wind_at_points(points, context.time)
+            point_velocities = point_flow(
+                state.velocity_body, state.omega_body, locations, cg, winds, body_to_ned
+            )
+        for i, (engine, rotor) in enumerate(
+            zip(self.engines, self.rotors, strict=True)
         ):
-            output = engine.evaluate(demand, fuel_delivery=delivery[:, i])
-            location = rotor.propeller.location
-            point = state.position_ned + rotate(state.quaternion, location - cg)
-            wind = self.environment.wind_at(point, context.time)
-            velocity = point_air_velocity(state, location[:, None], cg, wind[:, None])[
-                :, 0
-            ]
-            shaft = rotor.evaluate(
-                context.local_state[:, i],
-                output.shaft_torque,
-                velocity,
-                flight.atmosphere.density,
-                cg,
+            if winds is None:
+                location = rotor.propeller.location
+                point = state.position_ned + apply_matrix(body_to_ned, location - cg)
+                wind = self.environment.wind_at(point, context.time)
+            else:
+                wind = winds[:, i]
+            shaft = self._shaft_load(
+                engine,
+                rotor,
+                speed[:, i],
+                throttle[:, i],
+                mixture[:, i],
+                delivery[:, i],
+                flight.atmosphere,
+                flight.mach,
+                state.velocity_body,
                 state.omega_body,
-                speed_of_sound=flight.atmosphere.speed_of_sound,
+                cg,
+                wind,
+                body_to_ned,
+                None if point_velocities is None else point_velocities[:, i],
             )
             shaft_rates.append(shaft.absolute_speed_dot)
             induced.append(shaft.induced_velocity)

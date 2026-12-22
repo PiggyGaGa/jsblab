@@ -62,17 +62,17 @@ case "$device" in
     cuda|cuda:*) gpu_index=${device#cuda:}; [[ $gpu_index == cuda ]] && gpu_index=0; gpu_ids="[$gpu_index]" ;;
     *) printf 'Unsupported device %s\n' "$device" >&2; exit 2 ;;
 esac
-settings=(--gpu-ids "$gpu_ids" --env.scene.num-envs "$num_envs" --agent.num-steps-per-env "$rollout")
+settings=(--gpu-ids "$gpu_ids" --env.scene.num-envs "$num_envs" --agent.num-steps-per-env "$rollout" --physics-mode eager)
 run_check train "${trainer[@]}" Jsblab-Heading-C172P --log-root "$output_dir/training" \
     --agent.run-name initial "${settings[@]}" --agent.max-iterations "$iterations" --agent.save-interval 1
 training_run=$(find "$output_dir/training/c172p_track" -mindepth 1 -maxdepth 1 -type d -print -quit)
 checkpoint="$training_run/model_$((iterations - 1)).pt"
 run_check inference "${player[@]}" Jsblab-Heading-C172P --checkpoint-file "$checkpoint" \
-    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --output "$output_dir/evaluation.json"
+    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --episode-length-s 59.8 --physics-mode eager --output "$output_dir/evaluation.json"
 run_check export-inference "${player[@]}" Jsblab-Heading-C172P --policy-file "$training_run/exported/policy.pt" \
-    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --output "$output_dir/export-evaluation.json"
+    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --episode-length-s 59.8 --physics-mode eager --output "$output_dir/export-evaluation.json"
 run_check baseline "${player[@]}" Jsblab-Heading-C172P --agent zero \
-    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --output "$output_dir/baseline.json"
+    --device "$device" --num-envs "$evaluation_envs" --steps "$evaluation_steps" --episode-length-s 59.8 --physics-mode eager --output "$output_dir/baseline.json"
 if [[ $mode == full ]]; then
     run_check tracking-improvement uv run --locked --no-sync --package jsblab \
         tests/integration/check_tracking_reports.py "$output_dir/evaluation.json" "$output_dir/baseline.json" \

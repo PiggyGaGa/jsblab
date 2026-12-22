@@ -7,8 +7,9 @@ from torch import Tensor
 
 from ..dynamics.auxiliary import FlightEnvironment, FlightSample
 from ..dynamics.state import Wrench
-from ..math.rotation import rotate, wind_to_body
+from ..math.rotation import apply_matrix, wind_to_body
 from ..math.units import FT_TO_M, LBF_TO_N, SLUG_TO_KG
+from ..profiling import physics_phase
 from ..sim.composition import (
     SampledComponent,
     SampledContext,
@@ -117,7 +118,7 @@ class AirborneAerodynamics:
         self.component = SampledComponent(self.history_name, 3, 1, self._sample_history)
 
     def _sample_history(self, context: SampledContext) -> Tensor:
-        alpha = self.environment.sample(context.state, context.time).air.alpha
+        alpha = self.environment.angle_of_attack(context.state, context.time)
         previous, _, stall = context.local_state.unbind(-1)
         assert context.ticks is not None
         alpha_rate = torch.where(
@@ -165,11 +166,19 @@ class AirborneAerodynamics:
             "aero/stall-hyst-norm": torch.zeros_like(alpha),
             "fcs/mag-elevator-pos-rad": torch.zeros_like(alpha),
         }
-        result.update(
-            (key, speed / FT_TO_M)
-            for key, speed in zip(self._induced_keys, induced, strict=True)
-        )
+        for key, induced_speed in zip(self._induced_keys, induced, strict=True):
+            result[key] = induced_speed / FT_TO_M
         return result
+
+    def _surface_properties(self, commands: Tensor, layout: StateLayout):
+        """The XML subset here is feedforward with fixed position locks."""
+        values = self.fcs.evaluate(
+            {name: layout.view(commands, name)[:, 0] for name in self.controls},
+            commands.new_empty((commands.shape[0],)),
+        )
+        if "fcs/mag-elevator-pos-rad" in self.graph.required_properties:
+            values["fcs/mag-elevator-pos-rad"] = values["fcs/elevator-pos-rad"].abs()
+        return values
 
     def evaluate(
         self,
@@ -181,9 +190,41 @@ class AirborneAerodynamics:
         state, air = context.state, flight.air
         _, alpha_rate, stall = context.system(self.history_name).unbind(-1)
         cg = context.mass_properties.cg_body
-        height = (
-            flight.height_agl - rotate(state.quaternion, self._reference - cg)[:, 2]
+        body_to_ned = flight.rotation_for(state)
+        surfaces = context.map_controls(self._surface_properties, controls)
+        return self._loads(
+            air,
+            flight.atmosphere.density,
+            flight.height_agl,
+            body_to_ned,
+            cg,
+            state.omega_body,
+            alpha_rate,
+            stall,
+            induced,
+            surfaces,
         )
+
+    @physics_phase("Aerodynamics", kernel=True)
+    def _loads(
+        self,
+        air,
+        density,
+        height_agl,
+        body_to_ned,
+        cg,
+        rates,
+        alpha_rate,
+        stall,
+        induced,
+        surfaces,
+    ) -> Wrench:
+        """Fuse XML-derived properties, expression graph and wrench reduction.
+
+        Stage-dependent tensors and the held surface map are explicit inputs.
+        The graph topology is fixed by the XML loader.
+        """
+        height = height_agl - apply_matrix(body_to_ned, self._reference - cg)[:, 2]
         properties = self._properties(
             air.alpha,
             alpha_rate,
@@ -191,25 +232,13 @@ class AirborneAerodynamics:
             air.speed,
             air.dynamic_pressure,
             air.velocity_body,
-            state.omega_body,
-            flight.atmosphere.density,
+            rates,
+            density,
             height / self.geometry.wingspan_m,
             induced,
         )
-        properties.update(
-            self.fcs.evaluate(
-                {
-                    name: controls.view(context.controls, name)[:, 0]
-                    for name in self.controls
-                },
-                air.alpha,
-            )
-        )
+        properties.update(surfaces)
         properties["aero/stall-hyst-norm"] = stall
-        if "fcs/mag-elevator-pos-rad" in self.graph.required_properties:
-            properties["fcs/mag-elevator-pos-rad"] = properties[
-                "fcs/elevator-pos-rad"
-            ].abs()
         outputs = self.graph.evaluate(properties, air.alpha)
         zeros = torch.zeros_like(air.alpha)
         drag, side, lift, roll, pitch, yaw = (

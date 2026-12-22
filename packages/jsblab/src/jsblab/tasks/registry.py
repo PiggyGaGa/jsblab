@@ -13,6 +13,7 @@ class _TaskCfg:
     play_env_cfg: ManagerBasedRlEnvCfg
     rl_cfg: RslRlBaseRunnerCfg
     runner_cls: type | None
+    post_train_eval_steps: int
 
 
 # Private module-level registry: task_id -> task config.
@@ -25,6 +26,8 @@ def register_jsblab_task(
     play_env_cfg: ManagerBasedRlEnvCfg,
     rl_cfg: RslRlBaseRunnerCfg,
     runner_cls: type | None = None,
+    *,
+    post_train_eval_steps: int = 0,
 ) -> None:
     """Register an environment task.
 
@@ -34,10 +37,19 @@ def register_jsblab_task(
       play_env_cfg: Environment configuration in "play" mode.
       rl_cfg: RL runner configuration.
       runner_cls: Optional custom runner class. If None, uses OnPolicyRunner.
+      post_train_eval_steps: Optional final headless rollout of the exported policy.
     """
     if task_id in _REGISTRY:
         raise ValueError(f"Task '{task_id}' is already registered")
-    _REGISTRY[task_id] = _TaskCfg(env_cfg, play_env_cfg, rl_cfg, runner_cls)
+    if post_train_eval_steps < 0:
+        raise ValueError("post_train_eval_steps must be nonnegative.")
+    _REGISTRY[task_id] = _TaskCfg(
+        env_cfg, play_env_cfg, rl_cfg, runner_cls, post_train_eval_steps
+    )
+
+
+def load_post_train_eval_steps(task_name: str) -> int:
+    return _REGISTRY[task_name].post_train_eval_steps
 
 
 def list_tasks() -> list[str]:

@@ -15,5 +15,8 @@ if TYPE_CHECKING:
 
 
 def time_out(env: ManagerBasedRlEnv) -> torch.Tensor:
-    """Terminate when the episode length exceeds its maximum."""
-    return env.episode_length_buf >= env.max_episode_length
+    """Flag rows that have reached their configured episode limit."""
+    limit = env.max_episode_length
+    if limit is None:
+        return torch.zeros_like(env.episode_length_buf, dtype=torch.bool)
+    return env.episode_length_buf >= limit
