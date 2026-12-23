@@ -9,6 +9,28 @@ from jsblab.rl.exporter_utils import attach_metadata_to_onnx, get_base_metadata
 from jsblab.rl.vecenv_wrapper import RslRlVecEnvWrapper
 
 
+def observation_normalization_samples(observations, group_std):
+    """Two symmetric samples per reset row, used only to initialize moments."""
+    samples = torch.cat((observations, observations), dim=0)
+    for name, std in group_std.items():
+        if name not in observations:
+            raise ValueError(f"Unknown observation group for normalization: {name}")
+        values = observations[name]
+        if not isinstance(values, torch.Tensor) or values.ndim != 2:
+            raise ValueError(
+                "Normalization priors require flat batched observation groups."
+            )
+        scale = values.new_tensor(std)
+        if scale.shape != (values.shape[1],) or not bool(
+            (torch.isfinite(scale) & (scale > 0)).all()
+        ):
+            raise ValueError(
+                f"Normalization prior must give one positive finite std per column: {name}"
+            )
+        samples[name] = torch.cat((values - scale, values + scale), dim=0)
+    return samples
+
+
 class JsblabOnPolicyRunner(OnPolicyRunner):
     """Base runner that persists environment state across checkpoints."""
 
@@ -41,6 +63,15 @@ class JsblabOnPolicyRunner(OnPolicyRunner):
         elif logger != "tensorboard":
             train_cfg["logger"] = {"class_name": logger}
         super().__init__(env, train_cfg, log_dir, device)
+
+    @torch.no_grad()
+    def initialize_observation_normalization(self, group_std):
+        """Initialize rsl-rl's public empirical normalizers without stepping physics."""
+        observations = self.env.get_observations().to(self.device)
+        samples = observation_normalization_samples(observations, group_std)
+        self.alg.train_mode()
+        self.alg.actor.update_normalization(samples)
+        self.alg.critic.update_normalization(samples)
 
     def export_policy_to_onnx(
         self, path: str, filename: str = "policy.onnx", verbose: bool = False

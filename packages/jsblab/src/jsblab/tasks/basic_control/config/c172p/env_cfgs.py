@@ -6,9 +6,12 @@ from jsblab.entity import PistonAircraftCfg
 from jsblab.envs.mdp.events import reset_flight_state_uniform
 from jsblab.managers import EventTermCfg, TerminationTermCfg
 from jsblab.tasks.basic_control.basic_control_env_cfg import (
+    configure_attitude_control,
     configure_cruise,
+    configure_joint_cruise,
     track_env_cfg,
 )
+from jsblab.tasks.basic_control.mdp.attitude_control import AttitudeControlCommandCfg
 
 
 def c172p_cfg(
@@ -84,4 +87,39 @@ def cruise_cfg(*, play=False, terminations=None):
     aircraft = cfg.scene.entities["aircraft"]
     return configure_cruise(
         cfg, airspeed_m_s=aircraft.velocity_body[0], throttle=aircraft.trim.throttle
+    )
+
+
+def joint_cruise_cfg(*, play=False, terminations=None):
+    cfg = cruise_cfg(play=play, terminations=terminations)
+    return configure_joint_cruise(
+        cfg,
+        envelope={
+            "altitude_ft": (2500.0, 10000.0),
+            "airspeed_m_s": (30.0, 80.0),
+            "max_bank_rad": math.radians(45.0),
+            "max_pitch_rad": math.radians(25.0),
+        },
+    )
+
+
+def attitude_control_cfg(*, play=False):
+    """Sample independent nearby commands from a disturbed level trim."""
+    cfg = randomized_start_cfg(play=play, episode_length_s=None if play else 60.0)
+    aircraft = cfg.scene.entities["aircraft"]
+    return configure_attitude_control(
+        cfg,
+        command=AttitudeControlCommandCfg(
+            resampling_time_range=(1e9, 1e9),
+            pitch_rad=(math.radians(-2.0), math.radians(5.0)),
+            heading_deg=(240.0, 300.0),
+            airspeed_m_s=(47.0, 53.0),
+        ),
+        envelope={
+            "altitude_ft": (2500.0, 10000.0),
+            "airspeed_m_s": (30.0, 80.0),
+            "max_bank_rad": math.radians(65.0),
+            "max_pitch_rad": math.radians(35.0),
+        },
+        throttle=aircraft.trim.throttle,
     )

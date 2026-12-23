@@ -92,6 +92,12 @@ class RslRlBaseRunnerCfg:
     obs_groups: dict[str, tuple[str, ...]] = field(
         default_factory=lambda: {"actor": ("actor",), "critic": ("critic",)},
     )
+    initial_observation_std: dict[str, tuple[float, ...]] = field(default_factory=dict)
+    """Optional physical-unit standard-deviation prior per observation group.
+
+    Seed empirical normalization from reset observations before the first PPO
+    rollout. Applied only to fresh training runs, never checkpoint loading.
+    """
     save_interval: int = 50
     """The number of iterations between saves."""
     experiment_name: str = "exp1"

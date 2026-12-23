@@ -20,6 +20,14 @@ def cruise_tracking(env, column, scale):
     return scale / (scale + error.abs())
 
 
+def joint_tracking(env, command_name, columns, scales):
+    """Worst tracking score across configured physical error channels."""
+    sample = env.command_manager.get_term(command_name).flight_sample()
+    tolerance = sample.new_tensor(scales)
+    scores = tolerance / (tolerance + sample[:, columns].abs())
+    return scores.amin(dim=-1)
+
+
 def recovery_rate(env, error_column, rate_column, gain, limit, std):
     """Adapt mjlab velocity tracking to a bounded flight recovery rate."""
     sample = cruise_observation(env)

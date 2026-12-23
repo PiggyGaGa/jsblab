@@ -1,5 +1,8 @@
 """Aircraft-independent altitude/ground-track configuration (ENV-016/017)."""
 
+import math
+
+from jsblab.analysis.evaluation import TrackingEvaluationRecorder
 from jsblab.envs import ManagerBasedRlEnvCfg
 from jsblab.envs.mdp.flight_actions import NamedControlActionCfg
 from jsblab.managers import (
@@ -106,6 +109,107 @@ def track_env_cfg(
     return cfg
 
 
+def configure_attitude_control(
+    cfg: ManagerBasedRlEnvCfg,
+    *,
+    command,
+    envelope: dict,
+    throttle: str = "throttle",
+    pitch_tolerance_rad: float = math.radians(2.0),
+    heading_tolerance_deg: float = 8.0,
+    airspeed_tolerance_m_s: float = 3.0,
+) -> ManagerBasedRlEnvCfg:
+    """Reuse the base flight task and power action for pitch/heading/TAS tracking."""
+    from jsblab.envs.mdp.rewards import action_rate_l2, is_terminated
+
+    from .mdp.attitude_control import (
+        HEADING_ERROR,
+        PITCH_ERROR,
+        SPEED_ERROR,
+        control_observation,
+        control_tracking,
+    )
+    from .mdp.rewards import joint_tracking
+    from .mdp.terminations import flight_envelope
+
+    cfg.commands = {"control": command}
+    cfg.observations["actor"].terms["flight"].func = control_observation
+    cfg.actions["power"] = NamedControlActionCfg(
+        entity_name=cfg.actions["surfaces"].entity_name,
+        control_names=(throttle,),
+        use_default_offset=True,
+        clip={".*": (0.0, 1.0)},
+    )
+    channels = {
+        "pitch_rad": (PITCH_ERROR, pitch_tolerance_rad, 0.0),
+        "heading_deg": (HEADING_ERROR, heading_tolerance_deg, 360.0),
+        "airspeed_m_s": (SPEED_ERROR, airspeed_tolerance_m_s, 0.0),
+    }
+    cfg.rewards = {
+        name: RewardTermCfg(
+            func=control_tracking,
+            weight=weight,
+            params={"column": column, "scale": tolerance},
+        )
+        for (name, (column, tolerance, _)), weight in zip(
+            channels.items(), (0.25, 0.25, 0.20), strict=True
+        )
+    }
+    cfg.rewards["joint_tracking"] = RewardTermCfg(
+        func=joint_tracking,
+        weight=0.30,
+        params={
+            "command_name": "control",
+            "columns": tuple(column for column, _, _ in channels.values()),
+            "scales": tuple(tolerance for _, tolerance, _ in channels.values()),
+        },
+    )
+    cfg.rewards["action_rate"] = RewardTermCfg(func=action_rate_l2, weight=-0.01)
+    cfg.rewards["envelope_violation"] = RewardTermCfg(func=is_terminated, weight=-2.0)
+    cfg.terminations = {
+        "flight_envelope": TerminationTermCfg(
+            func=flight_envelope, params={"command_name": "control", **envelope}
+        )
+    }
+    cfg.viewer.signal_names = {
+        "Targets/control": (
+            ("Target pitch", "rad"),
+            ("Target heading", "deg"),
+            ("Target true airspeed", "m/s"),
+        ),
+        "Observations/actor/flight": (
+            *cfg.viewer.signal_names["Observations/actor/flight"][:9],
+            ("Pitch error", "rad"),
+            ("Heading error", "deg"),
+            ("True airspeed", "m/s"),
+            ("Airspeed error", "m/s"),
+        ),
+    }
+    cfg.viewer.signal_comparisons = {
+        "Pitch": (
+            "Targets/Target pitch",
+            "Observations/Pitch",
+            "Observations/Pitch error",
+        ),
+        "Heading": (
+            "Targets/Target heading",
+            "Attitude/Heading (nose)",
+            "Observations/Heading error",
+        ),
+        "Airspeed": (
+            "Targets/Target true airspeed",
+            "Observations/True airspeed",
+            "Observations/Airspeed error",
+        ),
+    }
+    if "evaluation" in cfg.recorders:
+        cfg.recorders["evaluation"] = RecorderTermCfg(
+            func=TrackingEvaluationRecorder,
+            params={"channels": channels, "window_s": 5.0, "stability_s": 20.0},
+        )
+    return cfg
+
+
 def configure_cruise(
     cfg: ManagerBasedRlEnvCfg,
     *,
@@ -197,4 +301,32 @@ def configure_cruise(
     )
     if "evaluation" in cfg.recorders:
         cfg.recorders["evaluation"].params["airspeed_tolerance_m_s"] = 3.0
+    return cfg
+
+
+def configure_joint_cruise(cfg: ManagerBasedRlEnvCfg, *, envelope: dict):
+    """Add simultaneous tracking and envelope protection to a fresh Cruise task."""
+    from jsblab.envs.mdp.rewards import is_terminated
+
+    from .mdp.observations import AIRSPEED_ERROR, ALTITUDE_ERROR, TRACK_ERROR
+    from .mdp.rewards import joint_tracking
+    from .mdp.terminations import flight_envelope
+
+    joint_weight = 0.35
+    for term in cfg.rewards.values():
+        if term.weight > 0:
+            term.weight *= 1.0 - joint_weight
+    cfg.rewards["joint_tracking"] = RewardTermCfg(
+        func=joint_tracking,
+        weight=joint_weight,
+        params={
+            "command_name": "track",
+            "columns": (ALTITUDE_ERROR, TRACK_ERROR, AIRSPEED_ERROR),
+            "scales": (150.0, 8.0, 3.0),
+        },
+    )
+    cfg.terminations["flight_envelope"] = TerminationTermCfg(
+        func=flight_envelope, params={"command_name": "track", **envelope}
+    )
+    cfg.rewards["envelope_violation"] = RewardTermCfg(func=is_terminated, weight=-2.0)
     return cfg

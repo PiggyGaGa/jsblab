@@ -15,8 +15,15 @@ import torch
 import tyro
 from jsblab.envs import ManagerBasedRlEnv
 from jsblab.rl import JsblabOnPolicyRunner, RslRlVecEnvWrapper
+from jsblab.rl.policies import load_exported_policy
 from jsblab.scripts._cli import maybe_print_top_level_help
-from jsblab.tasks.registry import list_tasks, load_env_cfg, load_rl_cfg, load_runner_cls
+from jsblab.tasks.registry import (
+    list_tasks,
+    load_baseline_policy_cfg,
+    load_env_cfg,
+    load_rl_cfg,
+    load_runner_cls,
+)
 from jsblab.utils.os import get_wandb_checkpoint_path
 from jsblab.utils.torch import configure_torch_backends, prepare_physics
 from jsbsim_torch import PhysicsMode, PhysicsProfiler
@@ -24,7 +31,7 @@ from jsbsim_torch import PhysicsMode, PhysicsProfiler
 
 @dataclass(frozen=True)
 class PlayConfig:
-    agent: Literal["zero", "random", "trained"] = "trained"
+    agent: Literal["zero", "random", "trained", "baseline"] = "trained"
     checkpoint_file: str | None = None
     wandb_run_path: str | None = None
     wandb_checkpoint_name: str | None = None
@@ -78,6 +85,11 @@ def run_play(task_id: str, cfg: PlayConfig):
         env_cfg.terminations = {}
     if cfg.checkpoint_file is not None and cfg.policy_file is not None:
         raise ValueError("Select a checkpoint or an exported policy, not both.")
+    if cfg.agent == "baseline" and any(
+        value is not None
+        for value in (cfg.checkpoint_file, cfg.policy_file, cfg.wandb_run_path)
+    ):
+        raise ValueError("A baseline policy is selected by task registration.")
     env = ManagerBasedRlEnv(cfg=env_cfg, device=device)
     env.task_id = task_id
     wrapped = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
@@ -85,28 +97,20 @@ def run_play(task_id: str, cfg: PlayConfig):
         trim = env.runtime.trim_result
         metadata = {"trim": trim.summary(env.runtime)} if trim is not None else {}
         metadata["episode_length_s"] = env_cfg.episode_length_s
+        metadata["device"] = str(env.device)
+        metadata["control_dt"] = env.step_dt
+        metadata["clip_actions"] = agent_cfg.clip_actions
+        metadata["terminations_enabled"] = not cfg.no_terminations
+        metadata["policy_file"] = cfg.policy_file
         if cfg.agent == "trained":
             if cfg.policy_file is not None:
-                policy_path = Path(cfg.policy_file)
-                record = json.loads(
-                    (policy_path.parent.parent / "run.json").read_text()
+                policy = load_exported_policy(
+                    cfg.policy_file,
+                    task_id=task_id,
+                    model_id=env.sim.model_id,
+                    actor_groups=agent_cfg.obs_groups["actor"],
+                    device=device,
                 )
-                if (
-                    record["backend_model_id"] != env.sim.model_id
-                    or record["task_id"] != task_id
-                ):
-                    raise ValueError(
-                        "Exported policy model or task differs from the selected flight task."
-                    )
-                exported = torch.jit.load(str(policy_path), map_location=device).eval()
-
-                def policy(obs):
-                    return exported(
-                        torch.cat(
-                            [obs[name] for name in agent_cfg.obs_groups["actor"]],
-                            dim=-1,
-                        )
-                    )
             else:
                 if cfg.checkpoint_file is not None:
                     checkpoint = Path(cfg.checkpoint_file)
@@ -121,11 +125,18 @@ def run_play(task_id: str, cfg: PlayConfig):
                         "Provide --checkpoint-file, --policy-file or --wandb-run-path."
                     )
                 runner_cls = load_runner_cls(task_id) or JsblabOnPolicyRunner
+                metadata["checkpoint_file"] = str(checkpoint)
                 # Runner construction creates trainable tensors; only rollout uses inference mode.
                 with torch.inference_mode(False):
                     runner = runner_cls(wrapped, asdict(agent_cfg), device=device)
                     runner.load(str(checkpoint), map_location=device)
                 policy = runner.get_inference_policy(device=device)
+        elif cfg.agent == "baseline":
+            baseline_cfg = load_baseline_policy_cfg(task_id)
+            if baseline_cfg is None:
+                raise ValueError(f"Task {task_id!r} has no registered baseline policy.")
+            policy = baseline_cfg.build(env)
+            metadata["baseline_policy"] = asdict(baseline_cfg)
         elif cfg.agent == "zero":
 
             def policy(obs):

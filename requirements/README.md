@@ -40,6 +40,7 @@ Viser adaptation and user-run acceptance (VIS-001–004, TST-372–375, CHG-072)
 | [29-level-trim.md](29-level-trim.md) | Batched level trim, aircraft configuration, reset and reporting. TRM-001–003, TST-402/403, CHG-090. |
 | [30-cruise-control.md](30-cruise-control.md) | Trimmed cruise, generic tracking statistics and post-training evaluation. ENV-021–023, TST-424–427, CHG-107. |
 | [31-physics-profiling.md](31-physics-profiling.md) | Batched profiling, Viser capture, fused regional compilation, CUDA graph and automatic mode selection. PRF-001–008, VIS-029–032, TST-428–444, CHG-108–112. |
+| [32-hierarchical-flight-control.md](32-hierarchical-flight-control.md) | Milestone 3 priorities, shared controller policy and evaluation, basic control, hierarchical tracking and later tasks. CTL-001–007, TST-446–453, CHG-114. |
 | [implementation-status.md](implementation-status.md) | Separate implementation/verification ledger. |
 | [test.md](test.md) | Requirement–test links, plans and evidence status. |
 | [changes.md](changes.md) | Traceable change records. |

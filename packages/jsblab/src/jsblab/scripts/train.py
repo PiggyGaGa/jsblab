@@ -120,6 +120,12 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
         runner.load(str(resume_path), map_location=device)
     add_wandb_tags(cfg.agent.wandb_tags)
     try:
+        if resume_path is None and cfg.agent.initial_observation_std:
+            runner.initialize_observation_normalization(
+                cfg.agent.initial_observation_std
+            )
+            if rank == 0:
+                record["initial_observation_std"] = cfg.agent.initial_observation_std
         # rsl-rl collects every rollout under inference_mode.
         with torch.inference_mode():
             physics = prepare_physics(

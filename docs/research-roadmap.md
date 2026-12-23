@@ -152,7 +152,7 @@ the broader name `control`.
 
 | Family | Objective and boundary |
 | --- | --- |
-| `basic_control` | Follow basic body-rate, attitude or flight-state commands. The existing C172P variants target altitude and ground track with fixed throttle; separate rate/attitude/airspeed tasks are not added by this reorganization. |
+| `basic_control` | Follow basic body-rate, attitude or flight-state commands. C172P examples include altitude and ground track, Cruise and pitch/heading/TAS Control. |
 | `tracking` | Follow a supplied position/path/timed-trajectory reference. Distinguish point arrival, path following and time-parameterized tracking in each task contract. |
 | `takeoff_landing` | Control phase-specific takeoff, approach, flare and ground interaction. |
 | `navigation` | Select destinations, routes or actions for search/obstacle-aware missions, possibly over a lower-level tracking/controller layer. |
@@ -174,6 +174,12 @@ numeric contracts are preserved by the relocation; runtime checks remain Pending
 user execution. Historical module paths in archived evidence are not rewritten.
 
 ## Staged development plan
+
+The [Milestone 3 contract](../requirements/32-hierarchical-flight-control.md)
+defines the requested P0–P5 development order and acceptance: controller policy
+interface and evaluation, basic control, hierarchical tracking, disturbance
+robustness, navigation and multi-aircraft tasks. This workstream spans the
+existing objective-based families.
 
 The stages are cross-cutting development workstreams, not task directories or
 completion claims. The README additionally

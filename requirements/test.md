@@ -776,3 +776,23 @@ See [the shared resource configuration contract](27-flight-viewer.md#aircraft-in
 | TST-443 | PRF-008, CHG-112 | All four CPU and CUDA compiler checks Passed, including CUDA graph to compiled and compiled to eager fallback, strict overrides, state/profiler isolation, invalid inputs and broken callbacks. [Evidence](31-physics-profiling.md#automatic-mode-acceptance-2026-12-22). | Passed |
 | TST-444 | PRF-008, VIS-032, CHG-112 | [Unified acceptance](31-physics-profiling.md#automatic-mode-acceptance-2026-12-22) selected compiled by default on CPU (99.95 ms mean) and cuda-graph on CUDA (18.63 ms mean for 2,048 rows). Both training and play checks Passed. | Passed |
 | TST-445 | SCP-024, CHG-113 | Static documentation review confirmed all five task-guide paths exist, the relocated training, play and resume sections are present, and the root README has no inline train/play commands. | Passed |
+
+## Milestone 3 flight control (CHG-114)
+
+| Test ID | Requirement | Acceptance and evidence | Status |
+| --- | --- | --- | --- |
+| TST-446 | CTL-001 | CPU feedback-controller direction, reordered action channels, bounds, baseline play for Heading/Cruise/Control and matched comparison. `test_flight_control.py`. | Passed (CHG-114) |
+| TST-447 | CTL-002 | Shared evaluation channels, committed terminal observations, partial reset, joint coverage, wrap and legacy tracking fields. `test_flight_control.py`, `test_cruise.py`, `test_track_task.py`, `test_flight_reset.py`. | Passed (CHG-114) |
+| TST-448 | CTL-003 | Control command ranges and errors, batch reset isolation, train/play limits, action/reward layout and safety envelope. `test_flight_control.py`. | Passed (CHG-114) |
+| TST-449 | CTL-001–003 | CPU short PPO/export/checkpoint tests and CUDA batched smoke training, matched classical rollout and report. `verify_milestone3.sh`. | Passed (CHG-114) |
+| TST-450 | CTL-003 | Full Control and revised Cruise-Joint training and held-out evaluations with declared joint and sustained-hold thresholds and zero faults/envelope terminations. The legacy Cruise failure remains recorded in contract 30. | Passed (CHG-116) |
+| TST-451 | CTL-004 | Load a validated frozen controller within higher-level position/path tracking; check independent command frequencies, reset isolation and compatibility on CPU/CUDA. | Planned |
+| TST-452 | CTL-005 | Reproducible disturbance/randomization and matched policy robustness comparisons. | Planned |
+| TST-453 | CTL-006/007 | Navigation obstacle avoidance under explicit flight and sensing constraints; later multi-aircraft formation and shared-world interaction tests. | Planned |
+| TST-454 | CTL-003 | Physical-unit normalization priors, unchanged reset samples, bounded actions, new reward/envelope configuration and legacy regressions. CPU `verify_milestone3.sh cpu`. | Passed (CHG-116, 25 CPU methods) |
+| TST-455 | CTL-003 | Conditioned fresh Control and Cruise-Joint PPO, CPU export/checkpoint equality and CUDA two-update smoke comparisons. Check seed, normalization record, actual physics mode and faults. `verify_milestone3.sh cpu/cuda`. | Passed (CHG-116) |
+| TST-456 | CTL-003 | Full P1 quality runs with 300 updates and three matched held-out evaluation seeds per task, 80% joint coverage and sustained hold, zero faults/task terminations. `verify_milestone3.sh p1-control` and `p1-cruise`. | Passed (CHG-116, six quality comparisons) |
+
+Commands, resource estimates and output locations are in [contract 32](32-hierarchical-flight-control.md#user-verification).
+The [CHG-116 evidence record](test-results/2026-12-23-milestone3-p1-acceptance.md)
+preserves the actual user-run results and the accepted scope.

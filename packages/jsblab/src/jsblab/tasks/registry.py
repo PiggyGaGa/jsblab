@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from jsblab.envs import ManagerBasedRlEnvCfg
 from jsblab.rl import RslRlBaseRunnerCfg
+from jsblab.rl.policies import FlightPolicyCfg
 
 
 @dataclass
@@ -14,6 +15,7 @@ class _TaskCfg:
     rl_cfg: RslRlBaseRunnerCfg
     runner_cls: type | None
     post_train_eval_steps: int
+    baseline_policy_cfg: FlightPolicyCfg | None
 
 
 # Private module-level registry: task_id -> task config.
@@ -28,6 +30,7 @@ def register_jsblab_task(
     runner_cls: type | None = None,
     *,
     post_train_eval_steps: int = 0,
+    baseline_policy_cfg: FlightPolicyCfg | None = None,
 ) -> None:
     """Register an environment task.
 
@@ -38,18 +41,28 @@ def register_jsblab_task(
       rl_cfg: RL runner configuration.
       runner_cls: Optional custom runner class. If None, uses OnPolicyRunner.
       post_train_eval_steps: Optional final headless rollout of the exported policy.
+      baseline_policy_cfg: Optional classical policy for the same task action space.
     """
     if task_id in _REGISTRY:
         raise ValueError(f"Task '{task_id}' is already registered")
     if post_train_eval_steps < 0:
         raise ValueError("post_train_eval_steps must be nonnegative.")
     _REGISTRY[task_id] = _TaskCfg(
-        env_cfg, play_env_cfg, rl_cfg, runner_cls, post_train_eval_steps
+        env_cfg,
+        play_env_cfg,
+        rl_cfg,
+        runner_cls,
+        post_train_eval_steps,
+        baseline_policy_cfg,
     )
 
 
 def load_post_train_eval_steps(task_name: str) -> int:
     return _REGISTRY[task_name].post_train_eval_steps
+
+
+def load_baseline_policy_cfg(task_name: str) -> FlightPolicyCfg | None:
+    return deepcopy(_REGISTRY[task_name].baseline_policy_cfg)
 
 
 def list_tasks() -> list[str]:

@@ -939,3 +939,77 @@
   checkpoint playback and continuation examples in their owning guides.
   Redirect references to the previous README sections. TST-445 Passed
   static documentation review of the task links and moved commands.
+
+## CHG-114: Start Milestone 3 with shared flight policies and basic control
+
+- 2026-12-22. CTL-001–007, SCP-022/023/024, ENV-001/002/003/007/009/011,
+  RL-001/006, TST-446–453. Establish the user-selected P0–P5 order in contract 32.
+- Extend the existing mjlab-style registry and play policy callable with a
+  configurable cascaded feedback baseline and shared exported-policy loader;
+  retain the existing ActionManager, named actions, VecEnv and simulation schedule.
+- Reuse tracking statistics and RecorderManager to configure arbitrary tracking
+  channels and termination counts. Preserve legacy Heading/Cruise report fields
+  and add a matched reporting mode to the existing comparison tool.
+- Add the shared pitch/heading/TAS task factory, command sampler, observation
+  builder, reward and flight-envelope termination, plus the C172P task
+  registration, baseline configuration and task guide. Add a joint tracking
+  reward for this new task. Keep existing task IDs and numerical definitions.
+- Reference paths and rationales are in [contract 32](32-hierarchical-flight-control.md).
+  The mjlab PD actuator targets joint effort; the existing backend sampled PID
+  uses explicit integral/derivative memory. The stateless flight baseline uses
+  measured body-rate damping and aircraft control directions instead. It reuses
+  the original action and policy lifecycle and introduces no dependency.
+- P0 interface and P1 initial task checks TST-446–449 are Pending user execution.
+  P1 quality tests TST-450 are Pending user execution after full training.
+  CTL-004–007 and TST-451–453 are Planned. No tests, simulation, inference,
+  training or numerical verification were executed by the assistant.
+- Scoped Ruff formatting and static lint completed. The lint invocation ignored
+  EXE002 because the mounted workspace presents Python files as executable;
+  all other enabled checks passed. Runtime acceptance remains pending.
+
+## CHG-115: Condition basic flight control training from user-run evidence
+
+- 2026-12-23. CTL-001–003, ENV-001/002/003/004/005, RL-001/006, SCP-022/023/024,
+  TST-446–450/454–456. Read the user-run CPU and CUDA artifacts in
+  `outputs/milestone3/cpu.eM72Te/` and `outputs/milestone3/cuda.ualgCm/`.
+- All 22 CPU tests and the CUDA two-update training/export/rollout comparison
+  Passed the CHG-114 smoke gates. Classical Control achieved 94.29% joint
+  tracking, 16/16 sustained holds and zero terminations; two-update PPO
+  achieved 1.35%, zero sustained holds and 28 envelope terminations. Both
+  were fault-free. [Evidence](32-hierarchical-flight-control.md#user-run-p0p1-smoke-evidence-2026-12-23-chg-114).
+- Inspect the installed rsl-rl 6.1.0 public model normalization and PPO update
+  lifecycle. Seed empirical actor/critic moments with the configured physical
+  priors before fresh training only; preserve the shared VecEnv observation
+  interface and saved normalizer state. The initial raw action-rate reward
+  was unusually large in the existing smoke log.
+- Reuse the mjlab-derived VecEnv clipping and termination/action-rate reward
+  terms. Configure conservative exploration and one-shot envelope penalties.
+  Share joint tracking and envelope terms between Control and the new
+  Cruise-Joint task. Preserve old Cruise configuration/checkpoint identity.
+- Update task guides, registration, matched comparison and user-run CPU/CUDA
+  smoke and separate full P1 acceptance modes. Record the new test IDs and
+  proposed 80% quality gates. No new dependencies.
+- TST-446–449 Passed for the preceding CHG-114 snapshot. TST-450 and
+  TST-454–456 Pending user execution on CHG-115. No simulation, inference,
+  training or executable verification was performed by the assistant.
+- Scoped Ruff formatting/lint and shell syntax review completed. Lint
+  excludes the mounted-file EXE002 warning and the pre-existing optional
+  ONNX export exception handler (BLE001).
+
+## CHG-116: Record P0/P1 acceptance from complete user-run evidence
+
+- 2026-12-23. CTL-001–003, VAL-005/006/009, TST-450/454–456. All four user-run
+  modes of `verify_milestone3.sh` completed. CPU 25 methods Passed, both CUDA
+  smoke comparisons Passed and all six full P1 quality comparisons Passed.
+- Both full runs completed 300 PPO updates (14,745,600 transitions per task)
+  and exported their policies. Control averaged 93.08% joint coverage and
+  46/48 sustained rows; Cruise-Joint averaged 98.87% and 48/48. No task
+  terminations or physics/observation faults in the full evaluations.
+- P1 Passed under the declared still-air C172P task envelopes. The classical
+  baseline comparison identifies remaining tracking and action-smoothness
+  differences. P2 command-transition and hierarchical tracking acceptance is
+  Planned. The original Cruise failure under contract 30 remains historical.
+- Archive [evidence and policy paths](test-results/2026-12-23-milestone3-p1-acceptance.md)
+  and update the requirement, acceptance and implementation ledgers. This
+  change is documentation only. No assistant training, inference, simulation
+  or test execution.

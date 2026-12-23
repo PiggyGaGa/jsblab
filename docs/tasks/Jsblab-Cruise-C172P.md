@@ -4,6 +4,10 @@ Basic control · C172P · Experiment `c172p_cruise`
 
 ## Objective and start
 
+See [Cruise-Joint](Jsblab-Cruise-Joint-C172P.md) for the related task with a
+joint tracking reward, additional flight-envelope limits and conditioned PPO
+startup. This guide describes the original Cruise task.
+
 Recover from a disturbed airborne start and sustain level flight at 5,000 ft
 above the local north-east-down (NED) origin, 270° ground track clockwise
 from north and 50 m/s true airspeed. Track is the direction of travel.
@@ -151,6 +155,28 @@ uv run --locked --package jsblab --extra viewer play Jsblab-Cruise-C172P \
 ```
 
 ## Play and evaluation
+
+The classical cascaded feedback policy uses the same actor observation values,
+action channels and reset conditions as PPO. Select it with `--agent baseline`.
+To compare the existing exported Cruise strategy against this controller on
+the 300 s evaluation horizon, regenerate both reports with the current source:
+
+```bash
+uv run --locked --package jsblab play Jsblab-Cruise-C172P \
+  --agent baseline --device cuda:0 --num-envs 16 --seed 100 --steps 1500 \
+  --output "$RUN/feedback-baseline.json"
+uv run --locked --package jsblab play Jsblab-Cruise-C172P \
+  --agent trained --policy-file "$RUN/exported/policy.pt" \
+  --device cuda:0 --num-envs 16 --seed 100 --steps 1500 \
+  --output "$RUN/feedback-comparison-policy.json"
+uv run --locked --package jsblab tests/integration/check_tracking_reports.py \
+  "$RUN/feedback-comparison-policy.json" "$RUN/feedback-baseline.json" \
+  --mode tracking --output "$RUN/feedback-comparison.json"
+```
+
+The comparison includes per-channel errors, joint tolerance coverage, drift,
+action smoothness and the 120 s sustained-hold result. The baseline's gains
+are initial settings and require evaluation.
 
 In Analysis compare the three targets, actual values and signed errors.
 Inspect Climb rate, Ground track rate, RL Actions and RL Clipping. For

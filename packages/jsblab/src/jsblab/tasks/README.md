@@ -17,7 +17,7 @@ Traceability: ENV-015–017, SCP-022/023, TST-393/394, CHG-082.
 
 | Directory | Objective | Contents |
 | --- | --- | --- |
-| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | C172P heading, turn, trim, recovery and cruise. |
+| `basic_control/` | Body-rate, attitude and basic flight-state commands such as altitude, airspeed and heading/ground track. | C172P heading, turn, trim, recovery, cruise and pitch/heading/airspeed control. |
 | `tracking/` | Follow a given position, geometric path or time-referenced trajectory. | Scaffold only; no registered tasks. |
 | `takeoff_landing/` | Control takeoff, approach, flare and landing phases. | Scaffold only; no registered tasks. |
 | `navigation/` | Choose destinations/routes or actions for search and obstacle-aware navigation. | Scaffold only; no registered tasks. |
@@ -37,6 +37,7 @@ basic_control/
 ├── mdp/
 │   ├── __init__.py
 │   ├── commands.py
+│   ├── attitude_control.py
 │   ├── observations.py
 │   ├── rewards.py
 │   ├── terminations.py

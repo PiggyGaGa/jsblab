@@ -53,10 +53,13 @@ sets position, body velocity, attitude, engine speed, controls and optional trim
 | [Jsblab-Heading-Trim-C172P](docs/tasks/Jsblab-Heading-Trim-C172P.md) | Still-air level trim at 50 m/s true airspeed and 270° heading | Hold 5,000 ft and 270° ground track | `c172p_track_trim` |
 | [Jsblab-Heading-Random-C172P](docs/tasks/Jsblab-Heading-Random-C172P.md) | Offsets around trim, altitude ±30 m, roll ±10°, pitch ±3°, heading ±15°, still-air speed 48–52 m/s | Recover to 5,000 ft and 270° ground track | `c172p_track_random` |
 | [Jsblab-Cruise-C172P](docs/tasks/Jsblab-Cruise-C172P.md) | Same disturbances plus an independent ±1 m/s climb offset | Recover to 5,000 ft, 270° ground track and 50 m/s true airspeed | `c172p_cruise` |
+| [Jsblab-Control-C172P](docs/tasks/Jsblab-Control-C172P.md) | Disturbed level trim | Track sampled pitch, nose heading and true airspeed commands | `c172p_control` |
+| [Jsblab-Cruise-Joint-C172P](docs/tasks/Jsblab-Cruise-Joint-C172P.md) | Cruise reset disturbances | Simultaneous altitude, ground track and airspeed control within a flight envelope | `c172p_cruise_joint` |
 
 Use the linked guide for each task's train, play and evaluation commands.
-Cruise includes throttle control and automatically evaluates the exported
-policy after training. Keep checkpoints associated with their original tasks.
+Cruise and Control include throttle control and automatically evaluate exported
+policies after training. Each registered task also offers a classical feedback
+baseline through `--agent baseline`. Keep checkpoints associated with their original tasks.
 
 ### Continuous flight in Viser
 
@@ -220,13 +223,16 @@ remain configuration; algorithms do not define task directories.
 
 | Task directory | Objective | Suitable method types | mjlab reuse | jsblab capability snapshot |
 | --- | --- | --- | --- | --- |
-| [basic_control/](packages/jsblab/src/jsblab/tasks/basic_control/) | Rate, attitude, altitude, airspeed and heading/ground-track commands. | Mature PID/LQR and energy-control baselines; PPO or learned corrections for comparison. | Shared environment factory, managers, per-aircraft registration and rsl-rl lifecycle. | Partial: current C172P altitude/ground-track variants live here. Rate, attitude and airspeed objectives are not yet independent tasks. Historical heading-policy evidence is against zero actions; post-relocation regression is Pending user execution. |
+| [basic_control/](packages/jsblab/src/jsblab/tasks/basic_control/) | Rate, attitude, altitude, airspeed and heading/ground-track commands. | Mature PID/LQR and energy-control baselines; PPO or learned corrections for comparison. | Shared environment factory, managers, per-aircraft registration and rsl-rl lifecycle. | C172P Heading, Cruise and Control variants with classical and learned policy evaluation. |
 | [tracking/](packages/jsblab/src/jsblab/tasks/tracking/) | Follow a supplied position, geometric path or time-referenced trajectory. | Position/trajectory control, guidance and MPC; hierarchical RL where appropriate. | Reuse command/reward/observation mechanisms with flight-specific reference semantics. | Scaffold only; no registered tasks. Hover/position, path following and timed trajectory tracking must have distinct contracts. |
 | [takeoff_landing/](packages/jsblab/src/jsblab/tasks/takeoff_landing/) | Takeoff, approach, flare and touchdown phases. | Mature phase logic plus classical control/MPC; compare RL or hybrid control after physical validation. | Reuse managers and task configuration; flight-phase and ground models need adaptation. | Scaffold only; generic backend contact exists, but no complete takeoff/landing task. |
 | [navigation/](packages/jsblab/src/jsblab/tasks/navigation/) | Choose destinations/routes for missions, search and obstacle-aware flight. | Mature planning with low-level control; hierarchical RL for complex decisions. | Command/observation lifecycle is reusable; MuJoCo camera/raycast code remains a port reference. | Scaffold only; no registered navigation or native perception task. |
 | [multi_agent/](packages/jsblab/src/jsblab/tasks/multi_agent/) | Coordinate or compete with interacting aircraft. | Formation/distributed control or planning; multi-agent RL for interaction studies. | Reuse common task mechanisms; shared-world and agent contracts need separate work. | Scaffold only; independent parallel environments are not interacting agents. |
 
 `tracking` follows a given reference; `navigation` decides where/how to go.
+The [hierarchical flight control contract](requirements/32-hierarchical-flight-control.md)
+defines shared policy interfaces and the progression from basic control to
+tracking, navigation and multi-aircraft tasks.
 Wind, uncertainty and degradation are scenario configurations over these
 families. Physical models stay in the backend/assets rather than task folders.
 Existing `Jsblab-Heading-C172P` and `Jsblab-Turn-C172P` IDs and CLI commands
